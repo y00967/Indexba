@@ -47,7 +47,39 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 </style>
 </head>
 <body>
+<button id="profileBtn" onclick="openMyProfile()" class="profile-button">
+  👤 الصفحة الشخصية
+</button>
 
+<style>
+.profile-button {
+  background: #174b75;
+  color: white;
+  border: none;
+  padding: 11px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 15px;
+  margin: 5px;
+}
+.profile-button:hover {
+  background: #0d3556;
+}
+</style>
+
+<script>
+function openMyProfile() {
+  if (typeof currentUser !== "undefined" && currentUser) {
+    if (typeof showProfile === "function") {
+      showProfile(currentUser.id);
+    } else {
+      alert("يرجى ربط الزر بدالة عرض الصفحة الشخصية.");
+    }
+  } else {
+    alert("يرجى تسجيل الدخول أولاً.");
+  }
+}
+</script>
 <header>
  <div class="logo">
   <div class="logo-icon">م</div>
