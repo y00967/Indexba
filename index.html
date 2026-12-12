@@ -1,736 +1,648 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>منصة وسيط للاستشارات القانونية والتطوير الرقمي</title>
-<!-- Google Fonts & FontAwesome Icons -->
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mstchrk | منصة العدالة والمحاماة</title>
 <style>
-:root {
-  --primary: #102a43;
-  --primary-hover: #0b1d30;
-  --accent: #d9b44a;
-  --accent-hover: #c4a13d;
-  --bg-color: #f4f6f8;
-  --card-bg: #ffffff;
-  --text-main: #17202a;
-  --text-muted: #627d98;
-  --border-color: #bcccdc;
-  --shadow: 0 10px 30px rgba(16, 42, 67, 0.08);
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  font-family: 'Tajawal', Tahoma, Arial, sans-serif;
-  background: var(--bg-color);
-  color: var(--text-main);
-  line-height: 1.8;
-}
-
-/* Header & Nav */
-header {
-  background: var(--primary);
-  color: white;
-  padding: 15px 6%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-}
-
-header b {
-  font-size: 22px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-header b i {
-  color: var(--accent);
-}
-
-nav {
-  display: flex;
-  gap: 20px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-nav a {
-  color: white;
-  text-decoration: none;
-  font-weight: 500;
-  transition: color 0.3s;
-}
-
-nav a:hover {
-  color: var(--accent);
-}
-
-/* Dynamic Buttons */
-.btn {
-  border: 0;
-  border-radius: 10px;
-  padding: 12px 24px;
-  background: var(--accent);
-  color: var(--primary);
-  font-weight: bold;
-  cursor: pointer;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 12px rgba(217, 180, 74, 0.3);
-}
-
-.btn:hover {
-  background: var(--accent-hover);
-  transform: translateY(-2px);
-}
-
-.btn-outline {
-  background: transparent;
-  border: 2px solid var(--accent);
-  color: var(--accent);
-  box-shadow: none;
-}
-
-.btn-outline:hover {
-  background: var(--accent);
-  color: var(--primary);
-}
-
-.badge {
-  background: var(--accent);
-  color: var(--primary);
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-weight: bold;
-  font-size: 14px;
-  display: inline-block;
-}
-
-/* Hero Section */
-.hero {
-  padding: 80px 8%;
-  display: grid;
-  grid-template-columns: 1.3fr 1fr;
-  gap: 40px;
-  background: linear-gradient(135deg, var(--primary) 0%, #1e3a5f 100%);
-  color: white;
-  align-items: center;
-}
-
-.hero h1 {
-  font-size: 42px;
-  margin: 15px 0;
-  line-height: 1.3;
-}
-
-.hero p {
-  font-size: 18px;
-  opacity: 0.9;
-  margin-bottom: 25px;
-}
-
-/* Cards & Grid */
-section {
-  max-width: 1200px;
-  margin: auto;
-  padding: 60px 20px;
-}
-
-h2 {
-  font-size: 32px;
-  color: var(--primary);
-  text-align: center;
-  margin-bottom: 40px;
-  position: relative;
-}
-
-h2::after {
-  content: '';
-  display: block;
-  width: 60px;
-  height: 4px;
-  background: var(--accent);
-  margin: 10px auto 0;
-  border-radius: 2px;
-}
-
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 25px;
-}
-
-.card {
-  background: var(--card-bg);
-  border-radius: 16px;
-  padding: 28px;
-  box-shadow: var(--shadow);
-  border: 1px solid rgba(0,0,0,0.04);
-  transition: transform 0.3s ease;
-}
-
-.card:hover {
-  transform: translateY(-5px);
-}
-
-.card h3 {
-  margin-top: 0;
-  color: var(--primary);
-}
-
-/* Interactive Modules */
-.game-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 25px;
-}
-
-.score {
-  background: var(--primary);
-  color: white;
-  padding: 10px 20px;
-  border-radius: 10px;
-  font-size: 18px;
-  font-weight: bold;
-}
-
-.game {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 25px;
-}
-
-.evidence div {
-  padding: 12px;
-  background: #eef2f6;
-  border-radius: 8px;
-  margin: 10px 0;
-  border-right: 4px solid var(--primary);
-}
-
-.choice {
-  display: block;
-  width: 100%;
-  margin: 12px 0;
-  padding: 14px;
-  border: 1px solid var(--border-color);
-  background: white;
-  border-radius: 10px;
-  text-align: right;
-  cursor: pointer;
-  font-size: 16px;
-  font-family: inherit;
-  transition: all 0.2s ease;
-}
-
-.choice:hover {
-  background: #eef3f7;
-  border-color: var(--primary);
-}
-
-.feedback {
-  min-height: 60px;
-  padding: 15px;
-  margin-top: 15px;
-  background: #f4f6f8;
-  border-radius: 10px;
-  font-weight: bold;
-}
-
-/* Petition Tracker & Form Controls */
-.form-group {
-  margin-bottom: 15px;
-}
-
-.form-group label {
-  display: block;
-  font-weight: bold;
-  margin-bottom: 5px;
-  color: var(--primary);
-}
-
-.form-control {
-  width: 100%;
-  padding: 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
-  font-family: inherit;
-  font-size: 15px;
-}
-
-.form-control:focus {
-  outline: none;
-  border-color: var(--primary);
-}
-
-.tracker-result {
-  margin-top: 15px;
-  padding: 15px;
-  background: #eef9f1;
-  border-right: 5px solid #2e7d32;
-  border-radius: 8px;
-  font-weight: bold;
-  color: #1b5e20;
-}
-
-/* Modals & Social Login */
-.modal {
-  display: none;
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0,0,0,0.6);
-  z-index: 1000;
-  justify-content: center;
-  align-items: center;
-  backdrop-filter: blur(4px);
-}
-
-.modal-content {
-  background: white;
-  padding: 40px;
-  border-radius: 20px;
-  width: 100%;
-  max-width: 440px;
-  position: relative;
-  box-shadow: 0 20px 40px rgba(0,0,0,0.2);
-}
-
-.close-modal {
-  position: absolute;
-  top: 15px;
-  left: 20px;
-  font-size: 24px;
-  cursor: pointer;
-  color: var(--text-muted);
-}
-
-.social-btns {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-  margin-top: 25px;
-}
-
-.social-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border-color);
-  font-weight: bold;
-  cursor: pointer;
-  background: white;
-  font-family: inherit;
-  transition: background 0.2s;
-}
-
-.social-btn.google { color: #db4437; border-color: #db4437; }
-.social-btn.google:hover { background: #fce8e6; }
-.social-btn.facebook { color: #4267B2; border-color: #4267B2; }
-.social-btn.facebook:hover { background: #e8f0fe; }
-
-/* Upload & Form Controls */
-.upload-zone {
-  border: 2px dashed var(--border-color);
-  padding: 20px;
-  text-align: center;
-  border-radius: 12px;
-  background: #fafbfc;
-  cursor: pointer;
-}
-
-.upload-zone:hover {
-  border-color: var(--primary);
-}
-
-.payment-gateways {
-  display: flex;
-  gap: 15px;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-top: 20px;
-}
-
-.payment-card {
-  border: 1px solid var(--border-color);
-  padding: 10px 20px;
-  border-radius: 8px;
-  font-weight: bold;
-  background: white;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.ad {
-  max-width: 900px;
-  min-height: 90px;
-  margin: 30px auto;
-  border: 2px dashed #9fb3c8;
-  border-radius: 14px;
-  background: white;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
-}
-
-.hidden { display: none !important; }
-
-footer {
-  text-align: center;
-  background: var(--primary);
-  color: white;
-  padding: 30px;
-  margin-top: 50px;
-}
-
-@media(max-width:760px) {
-  .hero, .game, .cards { grid-template-columns: 1fr; }
-  header { flex-direction: column; gap: 15px; }
-  .hero h1 { font-size: 30px; }
-}
+*{box-sizing:border-box}
+body{margin:0;background:#f0f2f5;font-family:Tahoma,Arial;color:#202b3c}
+button,input,textarea,select{font:inherit}
+button{border:0;border-radius:8px;padding:10px 15px;background:#1877f2;color:white;cursor:pointer;margin:3px}
+input,textarea,select{width:100%;padding:11px;border:1px solid #ccd2dc;border-radius:8px;margin:5px 0}
+header{background:white;padding:12px;display:flex;align-items:center;gap:15px;flex-wrap:wrap;position:sticky;top:0;z-index:5;border-bottom:1px solid #ddd}
+.logo{font-size:25px;color:#1877f2;font-weight:bold}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:#e8f0fe;color:#1769c2}
+main{max-width:1250px;margin:20px auto;padding:10px}
+.card{background:white;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px #0001}
+h2,h3{margin-top:5px}
+.hidden,.page{display:none!important}
+.page.active{display:block!important}
+.grid{display:grid;grid-template-columns:220px minmax(0,1fr);gap:15px}
+.side button{display:block;width:100%;background:white;color:#26364a;text-align:right;border-bottom:1px solid #eee}
+.side button:hover{background:#edf3ff}
+.profile{background:white;text-align:center;padding:20px;border-radius:12px}
+.avatar{width:85px;height:85px;border-radius:50%;object-fit:cover;background:#ddd;margin:8px}
+.cover{height:140px;background:linear-gradient(120deg,#124b91,#52a4ed);border-radius:10px}
+.post{background:white;padding:15px;border-radius:12px;margin:12px 0}
+.muted{color:#777;font-size:13px}
+.actions{display:flex;flex-wrap:wrap;gap:5px}
+.alt{background:#e9edf4;color:#26364a}
+.good{background:#16834b}
+.danger{background:#c62828}
+.notice{padding:12px;background:#fff4d9;border-radius:8px;font-size:13px;line-height:1.8}
+.row{display:flex;gap:10px;align-items:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.item{border-bottom:1px solid #eee;padding:12px 0}
+iframe{width:100%;height:330px;border:0;border-radius:10px}
+#toast{position:fixed;bottom:15px;left:15px;background:#172033;color:white;padding:12px;border-radius:8px;display:none;z-index:20}
+@media(max-width:750px){.grid{grid-template-columns:1fr}.side{display:none}.two{grid-template-columns:1fr}header{position:relative}nav{width:100%}}
 </style>
 </head>
 <body>
 
-<!-- Header -->
 <header>
-<b><i class="fa-solid fa-scale-balanced"></i> وسيط للاستشارات القانونية</b>
-<nav>
-<a href="#services">الخدمات</a>
-<a href="#trainee">قسم المتدربين</a>
-<a href="#petitions">الالتماسات</a>
-<a href="#game">التحقيق التفاعلي</a>
-<a href="#payments">طرق الدفع</a>
-<button class="btn btn-outline" id="userBtn" onclick="openAuthModal()"><i class="fa-solid fa-user"></i> تسجيل الدخول</button>
-</nav>
+ <div class="logo">Mstchrk</div>
+ <input id="search" style="max-width:270px" placeholder="بحث..." oninput="searchAll(this.value)">
+ <nav>
+  <button onclick="showPage('home')">الرئيسية</button>
+  <button onclick="showPage('directory')">المحامون</button>
+  <button onclick="showPage('library')">المكتبة</button>
+  <button onclick="showPage('map')">الخريطة</button>
+  <button onclick="showPage('profile')">صفحتي</button>
+ </nav>
+ <button id="logoutBtn" class="hidden" onclick="logout()">خروج</button>
 </header>
 
 <main>
-<!-- Hero -->
-<section class="hero">
+
+<!-- تسجيل الدخول -->
+<section id="auth">
+ <div class="card" style="max-width:650px;margin:30px auto">
+  <h1 style="color:#1877f2">مرحباً بك في Mstchrk</h1>
+  <p>منصة العدالة والمحاماة الرقمية الذكية</p>
+  <div class="two">
+   <button onclick="authTab('login')">تسجيل الدخول</button>
+   <button onclick="authTab('register')">إنشاء حساب جديد</button>
+  </div>
+
+  <div id="login">
+   <h3>تسجيل الدخول</h3>
+   <input id="loginEmail" placeholder="البريد الإلكتروني">
+   <input id="loginPassword" type="password" placeholder="كلمة المرور">
+   <button onclick="login()">دخول</button>
+   <p class="muted">المدير التجريبي: admin@mstchrk.test</p>
+   <p class="muted">كلمة المرور: Admin123!</p>
+  </div>
+
+  <div id="register" class="hidden">
+   <h3>إنشاء حساب</h3>
+   <label>نوع الحساب</label>
+   <select id="role" onchange="roleChange()">
+    <option value="client">عميل</option>
+    <option value="lawyer">محامٍ</option>
+    <option value="judge">قاضٍ</option>
+    <option value="researcher">باحث قانوني</option>
+    <option value="trainee">محامٍ تحت التمرين</option>
+   </select>
+   <input id="name" placeholder="الاسم الكامل">
+   <input id="phone" placeholder="رقم الهاتف">
+   <input id="email" type="email" placeholder="البريد الإلكتروني">
+   <div id="professional">
+    <input id="license" placeholder="رقم بطاقة مزاولة المهنة">
+    <input id="office" placeholder="اسم المكتب أو الجهة">
+    <input id="specialty" placeholder="التخصص القانوني">
+    <input id="address" placeholder="العنوان والمدينة">
+   </div>
+   <div id="agreement" class="hidden">
+    <div class="notice">
+     اتفاقية بين مؤسس منصة Mstchrk والمحامي:
+     يلتزم المحامي بدفع عمولة قدرها 2000 ريال يمني عن كل قضية يحصل عليها من خلال المنصة.
+     ويقر بصحة بياناته، ويوافق على مراجعتها والتحقق منها قبل تفعيل حسابه.
+     تخضع الاتفاقية للمراجعة القانونية قبل اعتمادها رسمياً.
+    </div>
+    <input id="signature" placeholder="أدخل اسمك كتوقيع إلكتروني">
+    <label><input type="checkbox" id="agree" style="width:auto"> أوافق على الاتفاقية</label>
+   </div>
+   <input id="password" type="password" placeholder="كلمة المرور">
+   <input id="password2" type="password" placeholder="تأكيد كلمة المرور">
+   <p class="muted">إرسال رمز البريد والتحقق الفعلي يتطلب ربط خادم بريد إلكتروني.</p>
+   <button onclick="registerUser()">تسجيل الحساب</button>
+  </div>
+  <p id="authError" style="color:red"></p>
+ </div>
+</section>
+
+<!-- التطبيق -->
+<section id="application" class="hidden">
+<div class="grid">
+ <aside class="side card">
+  <div class="profile">
+   <img id="sidePhoto" class="avatar">
+   <h3 id="sideName"></h3>
+   <p id="sideRole" class="muted"></p>
+  </div>
+  <button onclick="showPage('home')">🏠 الرئيسية</button>
+  <button onclick="showPage('profile')">👤 الصفحة الشخصية</button>
+  <button onclick="showPage('directory')">⚖️ دليل المحامين</button>
+  <button onclick="showPage('friends')">🤝 الأصدقاء</button>
+  <button onclick="showPage('messages')">✉️ الرسائل</button>
+  <button onclick="showPage('cases')">📁 القضايا</button>
+  <button onclick="showPage('editor')">📝 تحرير المذكرات</button>
+  <button onclick="showPage('sessions')">📅 الجلسات</button>
+  <button onclick="showPage('library')">📚 المكتبة القانونية</button>
+  <button onclick="showPage('map')">📍 الخريطة</button>
+  <button onclick="showPage('settings')">⚙️ الإعدادات</button>
+  <button id="adminLink" class="hidden" onclick="showPage('admin')">🛡️ إدارة الموقع</button>
+ </aside>
+
 <div>
-<span class="badge">المنصة الأولى محلياً ورقمياً</span>
-<h1>حلول واستشارات قانونية متكاملة</h1>
-<p>ربط النخب القانونية بالعملاء، وتوفير بيئة تدريبية تفاعلية للمحامين تحت التمرين مع تتبع رقمي لعرائض الانتقال وقيد الممارسين.</p>
-<div style="display: flex; gap: 15px;">
-  <a class="btn" href="#game"><i class="fa-solid fa-magnifying-glass"></i> ابدأ التحقيق</a>
-  <a class="btn btn-outline" style="color:white; border-color:white;" href="#petitions">متابعة الالتماسات</a>
-</div>
-</div>
-<div class="card" style="color: var(--text-main);">
-<h3><i class="fa-solid fa-gavel"></i> طلب استشارة سريعة</h3>
-<p>احصل على رأي قانوني موثق من مكاتب المحاماة المعتمدة خلال دقائق.</p>
-<button class="btn" style="width:100%; justify-content:center;" onclick="openAuthModal()">احجز استشارتك الآن</button>
-</div>
+
+<!-- الرئيسية -->
+<section id="home" class="page active">
+ <div class="card">
+  <h2>إنشاء منشور</h2>
+  <textarea id="postText" rows="4" placeholder="بماذا تفكر؟ شارك بحثاً أو معلومة قانونية..."></textarea>
+  <button onclick="publish()">نشر</button>
+ </div>
+ <div id="feed"></div>
 </section>
 
-<!-- Ad Banner -->
-<div class="ad">
-<strong><i class="fa-solid fa-rectangle-ad"></i> مساحة إعلانية للمكاتب والشركات الراعية</strong>
-<small>إعلانات خدمات قانونية / دورات تدريبية</small>
-</div>
-
-<!-- Services -->
-<section id="services">
-<h2>خدمات المنصة الشاملة</h2>
-<div class="cards">
-<div class="card">
-<h3><i class="fa-solid fa-user-tie"></i> استشارات قانونية</h3>
-<p>طلب وحجز استشارات قانونية مباشرة عبر المنصة مع نخب المحاماة.</p>
-</div>
-<div class="card">
-<h3><i class="fa-solid fa-folder-open"></i> إدارة ملفات القضايا</h3>
-<p>تنظيم ومتابعة المستندات والأوراق الإجرائية للقضايا بكل أمان وتشفير.</p>
-</div>
-<div class="card">
-<h3><i class="fa-solid fa-graduation-cap"></i> أكاديمية التدريب</h3>
-<p>بيئة كاملة مخصصة لتدريب المحامين تحت التمرين وتطوير المهارات التحليلية.</p>
-</div>
-</div>
-</section>
-
-<!-- Trainee Module (خاص بالمحامين تحت التمرين) -->
-<section id="trainee" style="background: #eef3f8; border-radius: 20px; padding: 40px 20px;">
-<h2>مساحة المحامين تحت التمرين</h2>
-<div class="cards">
-<div class="card">
-<h3><i class="fa-solid fa-file-arrow-up"></i> رفع ودراسة قضايا (PDF)</h3>
-<p>قم برفع ملفات القضايا والمستندات لتحليلها وإعداد المذكرات.</p>
-<div class="upload-zone" onclick="alert('يرجى تسجيل الدخول لرفع الملفات إلى خادم المنصة')">
-  <i class="fa-solid fa-cloud-arrow-up" style="font-size: 30px; color: var(--primary);"></i>
-  <p style="font-size: 14px; margin: 5px 0;">اسحب الملف هنا أو اضغط للتصفح</p>
-</div>
-</div>
-<div class="card">
-<h3><i class="fa-solid fa-list-check"></i> تقييم الأداء والمذكرات</h3>
-<p>احصل على مراجعات قانونية لمذكراتك من قبل محامين ممارسين ومقيدين.</p>
-<button class="btn btn-outline" style="width: 100%; margin-top: 15px;">عرض النماذج المتاحة</button>
-</div>
-</div>
-</section>
-
-<!-- New Section: Petitions & Transition (نظام متابعة الالتماسات وعرائض الانتقال) -->
-<section id="petitions">
-<h2>نظام متابعة الالتماسات وعرائض الانتقال</h2>
-<div class="card" style="max-width: 800px; margin: auto;">
-  <h3><i class="fa-solid fa-file-signature"></i> تتبع طلب التحول من متدرب إلى محامي أساسي</h3>
-  <p>أدخل رقم القيد أو رقم الالتماس الخاص بك لمتابعة حالة اعتماد الطلب وإحالته للجنة القيد.</p>
-  
-  <div class="form-group" style="margin-top: 20px;">
-    <label>رقم القيد / الالتماس:</label>
-    <input type="text" id="petitionInput" class="form-control" placeholder="مثال: PET-2026-9041">
+<!-- الصفحة الشخصية -->
+<section id="profile" class="page">
+ <div class="card">
+  <div class="cover"></div>
+  <div class="profile">
+   <img id="profilePhoto" class="avatar">
+   <h2 id="profileName"></h2>
+   <p id="profileRole"></p>
+   <p id="profilePhone"></p>
+   <p id="profileEmail"></p>
+   <p id="profileOffice"></p>
+   <p id="profileAddress"></p>
   </div>
-  <button class="btn" onclick="trackPetition()"><i class="fa-solid fa-magnifying-glass"></i> استعلام عن الحالة</button>
-  
-  <div id="trackerResult" class="tracker-result hidden">
-    <!-- Result displayed dynamically -->
+  <h3>منشوراتي</h3>
+  <div id="myPosts"></div>
+ </div>
+</section>
+
+<!-- دليل المحامين -->
+<section id="directory" class="page">
+ <div class="card">
+  <h2>دليل المحامين</h2>
+  <input id="directorySearch" placeholder="ابحث عن المحامي أو المكتب أو المدينة" oninput="renderDirectory()">
+  <div id="directoryList"></div>
+ </div>
+</section>
+
+<!-- الأصدقاء -->
+<section id="friends" class="page">
+ <div class="card">
+  <h2>طلبات الصداقة</h2>
+  <div id="requests"></div>
+ </div>
+ <div class="card">
+  <h2>الأصدقاء</h2>
+  <div id="friendList"></div>
+ </div>
+</section>
+
+<!-- الرسائل -->
+<section id="messages" class="page">
+ <div class="card">
+  <h2>التواصل والرسائل</h2>
+  <select id="messageTo"></select>
+  <div id="chat" style="height:250px;overflow:auto;background:#f7f8fa;padding:10px"></div>
+  <input id="messageText" placeholder="اكتب رسالتك">
+  <button onclick="sendMessage()">إرسال</button>
+  <p class="muted">الرسائل هنا تجريبية ومحلية وليست اتصالاً بين أجهزة مختلفة.</p>
+ </div>
+</section>
+
+<!-- القضايا -->
+<section id="cases" class="page">
+ <div class="card">
+  <h2>إدارة القضايا</h2>
+  <input id="caseNumber" placeholder="رقم القضية">
+  <input id="caseCourt" placeholder="المحكمة">
+  <input id="caseParties" placeholder="أطراف القضية">
+  <input id="caseSubject" placeholder="موضوع القضية">
+  <label>الوقائع</label>
+  <textarea id="caseFacts" rows="4"></textarea>
+  <label>الطلبات</label>
+  <textarea id="caseRequests" rows="3"></textarea>
+  <label>الدفوع والأسانيد</label>
+  <textarea id="caseDefenses" rows="3"></textarea>
+  <button onclick="saveCase()">حفظ القضية</button>
+ </div>
+ <div class="card">
+  <h3>القضايا المسجلة</h3>
+  <div id="caseList"></div>
+ </div>
+</section>
+
+<!-- محرر المذكرات -->
+<section id="editor" class="page">
+ <div class="card">
+  <h2>محرر المذكرات القانونية</h2>
+  <select id="docType">
+   <option>مذكرة قانونية</option>
+   <option>عريضة دعوى</option>
+   <option>دفع قانوني</option>
+   <option>طلب قضائي</option>
+   <option>محضر جلسة</option>
+   <option>محضر تحقيق</option>
+   <option>بحث قانوني</option>
+  </select>
+  <input id="docTitle" placeholder="عنوان المستند">
+  <textarea id="docBody" rows="16" placeholder="اكتب المذكرة أو العريضة أو المحضر هنا..."></textarea>
+  <div class="actions">
+   <button onclick="voiceWrite()">🎙️ كتابة بالصوت</button>
+   <button onclick="saveDoc()">حفظ</button>
+   <button onclick="printDoc()">طباعة / PDF</button>
+   <button onclick="wordDoc()">Word</button>
   </div>
-</div>
+  <p class="muted">اختر حفظ PDF من نافذة الطباعة. دعم الإملاء الصوتي يعتمد على المتصفح.</p>
+ </div>
+ <div class="card">
+  <h3>مستنداتي</h3>
+  <div id="docList"></div>
+ </div>
 </section>
 
-<!-- Interactive Game -->
-<section id="game">
-<div class="game-head">
-<h2>ملف القضية — التحقيق الذكي التفاعلي</h2>
-<div class="score">النقاط: <span id="score">0</span></div>
-</div>
-<div class="game">
-<div class="card">
-<h3 id="caseTitle">القضية</h3>
-<p id="caseText">جاري تحميل القضية...</p>
-<h3>الأدلة المتاحة</h3>
-<div id="evidence" class="evidence"></div>
-</div>
-<div class="card">
-<h3 id="question">السؤال التحليلي</h3>
-<div id="choices"></div>
-<div id="feedback" class="feedback">اختر إجابتك لتطبيق التكييف القانوني.</div>
-<button id="nextButton" class="btn hidden" style="margin-top: 15px;">القضية التالية <i class="fa-solid fa-arrow-left"></i></button>
+<!-- الجلسات -->
+<section id="sessions" class="page">
+ <div class="card">
+  <h2>الجلسات والمحاضر</h2>
+  <input id="sessionCase" placeholder="رقم القضية">
+  <input id="sessionDate" type="date">
+  <input id="sessionCourt" placeholder="المحكمة">
+  <textarea id="sessionText" rows="7" placeholder="اكتب محضر الجلسة..."></textarea>
+  <button onclick="voiceTarget('sessionText')">🎙️ إملاء صوتي</button>
+  <button onclick="saveSession()">حفظ المحضر</button>
+  <div id="sessionList"></div>
+ </div>
+</section>
+
+<!-- المكتبة -->
+<section id="library" class="page">
+ <div class="card">
+  <h2>المكتبة القانونية العامة</h2>
+  <input id="bookTitle" placeholder="عنوان الكتاب أو البحث">
+  <select id="bookCategory">
+   <option>القانون المدني</option>
+   <option>القانون الجنائي</option>
+   <option>القانون التجاري</option>
+   <option>قانون المرافعات</option>
+   <option>القانون اليمني</option>
+   <option>أبحاث قانونية</option>
+  </select>
+  <input id="bookLink" placeholder="رابط مرجعي اختياري">
+  <textarea id="bookText" rows="4" placeholder="الملخص أو النص المسموح بنشره"></textarea>
+  <button onclick="addBook()">نشر في المكتبة</button>
+ </div>
+ <div class="card">
+  <input id="bookSearch" placeholder="بحث في المكتبة" oninput="renderLibrary()">
+  <div id="bookList"></div>
+ </div>
+</section>
+
+<!-- الخريطة -->
+<section id="map" class="page">
+ <div class="card">
+  <h2>خريطة المحامين والمكاتب</h2>
+  <p class="muted">تظهر المواقع التي وافق أصحاب الحسابات على مشاركتها فقط.</p>
+  <input id="mapSearch" placeholder="اسم المحامي أو المكتب أو المدينة" oninput="renderMap()">
+  <button onclick="myLocation()">تحديد موقعي ومشاركته</button>
+  <div id="mapList"></div>
+  <iframe id="mapFrame" loading="lazy"></iframe>
+ </div>
+</section>
+
+<!-- الإعدادات -->
+<section id="settings" class="page">
+ <div class="card">
+  <h2>إعدادات الحساب</h2>
+  <input id="editName" placeholder="الاسم الكامل">
+  <input id="editPhone" placeholder="رقم الهاتف">
+  <input id="editEmail" placeholder="البريد الإلكتروني">
+  <label>تغيير الصورة الشخصية</label>
+  <input type="file" id="editPhoto" accept="image/*">
+  <input id="editPassword" type="password" placeholder="كلمة مرور جديدة">
+  <input id="editOffice" placeholder="اسم المكتب">
+  <input id="editSpecialty" placeholder="التخصص">
+  <input id="editAddress" placeholder="العنوان والمدينة">
+  <button onclick="saveSettings()">حفظ التغييرات</button>
+  <button class="danger" onclick="removeLocation()">إزالة موقعي من الخريطة</button>
+ </div>
+</section>
+
+<!-- الإدارة -->
+<section id="admin" class="page">
+ <div class="card">
+  <h2>لوحة مؤسس الموقع</h2>
+  <div id="adminStats"></div>
+ </div>
+ <div class="card">
+  <h3>طلبات اعتماد المحامين</h3>
+  <div id="pendingList"></div>
+ </div>
+ <div class="card">
+  <h3>إدارة المستخدمين</h3>
+  <div id="usersList"></div>
+ </div>
+ <div class="card">
+  <h3>متابعة العمولة</h3>
+  <p>العمولة المتفق عليها: 2000 ريال يمني عن كل قضية يحصل عليها المحامي من الموقع.</p>
+  <div id="commissions"></div>
+ </div>
+</section>
+
 </div>
 </div>
 </section>
-
-<!-- Payment Options -->
-<section id="payments">
-<h2>أنظمة الدفع المحلي والالكتروني المدعومة</h2>
-<p style="text-align: center;">دعم كامل للمحافط والخدمات المالية اليمنية لتسهيل التعاملات</p>
-<div class="payment-gateways">
-  <div class="payment-card"><i class="fa-solid fa-building-columns"></i> بنك الكريمي (الكريمي جوال)</div>
-  <div class="payment-card"><i class="fa-solid fa-wallet"></i> محفظة جيب (Jeeb)</div>
-  <div class="payment-card"><i class="fa-solid fa-mobile-screen"></i> محفظة ون كاش (OneCash)</div>
-  <div class="payment-card"><i class="fa-solid fa-money-bill-transfer"></i> بنك اليمن والبحر الأحمر</div>
-</div>
-</section>
-
 </main>
 
-<!-- Auth Modal (تسجيل الدخول عبر Google وفيس بوك) -->
-<div class="modal" id="authModal">
-<div class="modal-content">
-<span class="close-modal" onclick="closeAuthModal()">&times;</span>
-<h3 style="text-align: center; color: var(--primary); margin-bottom: 10px;">تسجيل الدخول إلى المنصة</h3>
-<p style="text-align: center; color: var(--text-muted); font-size: 14px;">اختر وسيلة الدخول للوصول لحسابك</p>
-
-<div class="social-btns">
-  <button class="social-btn google" onclick="loginSocial('Google')">
-    <i class="fa-brands fa-google"></i> المتابعة بواسطة Google
-  </button>
-  <button class="social-btn facebook" onclick="loginSocial('Facebook')">
-    <i class="fa-brands fa-facebook-f"></i> المتابعة بواسطة Facebook
-  </button>
-</div>
-
-<div style="text-align: center; margin-top: 20px; font-size: 12px; color: var(--text-muted);">
-  تسجيلك للدخول يعني موافقتك على شروط الاستخدام وسياسة الخصوصية للمنصة.
-</div>
-</div>
-</div>
-
-<footer>
-<p>© 2026 منصة وسيط للاستشارات القانونية - جميع الحقوق محفوظة</p>
-</footer>
+<div id="toast"></div>
 
 <script>
-// Cases Data
-const cases = [
-  {
-    title: "القضية 01: العقد المفقود والتوقيع المزور",
-    text: "اختفى أصل عقد عقاري مهم قبل جلسة المحكمة بأيام. يوجد 3 أطراف متهمين، وتم استرجاع صورة ضوئية للطلب تحمل توقيعاً مشبوهاً.",
-    evidence: [
-      "سجل دخول المكتب: الدخول الساعة 09:12 صباحاً",
-      "رسالة بريد إلكتروني أُرسلت من الخادم الساعة 09:18 صباحاً",
-      "تقرير الخبرة الخطية: التوقيع الموجود على النسخة لا يطابق بصمة اليد الحيوية"
-    ],
-    question: "ما هو الإجراء القانوني والتكتيكي الأول الواجب اتخاذه؟",
-    choices: [
-      "توجيه الاتهام المباشر لأحدث يد دخلت المكتب",
-      "طلب طعن بالتزوير وتطبيق التسلسل الزمني للأدلة الرقمية",
-      "إلغاء القضية واعتبار المستند المفقود غير هام"
-    ],
-    correct: 1,
-    explain: "إجراء صحيح! الطعن بالتزوير واستخدام الأدلة الرقمية والزمنية هو السبيل القانوني المعتمد لإثبات حقيقة المستند."
-  },
-  {
-    title: "القضية 02: الشاهد المتناقض وتناقض الإفادات",
-    text: "شاهد في قضية تجارية ادعى عدم وجوده في مجلس العقد، ولكن توجد إشعار استلام بنكي يحمل توقيعه بنفس التاريخ.",
-    evidence: [
-      "إفادة الشاهد المكتوبة أمام النيابة",
-      "سجل الاستقبال والحركات المالية للبنك",
-      "رسالة هاتفية مؤرخة وموثقة من شركة الاتصالات"
-    ],
-    question: "كيف تتعامل مع الشاهد أمام هيئة المحكمة؟",
-    choices: [
-      "طلب تجريح الشاهد ومواجهته بالمستندات الكتابية والمؤرخة",
-      "تجاهل شهادته والاعتماد على الكلام الشفهي",
-      "الموافقة على شهادته ودعمها"
-    ],
-    correct: 0,
-    explain: "أحسنت! الإثبات الكتابي يعلو على الشهادة الشفهية، ومواجهة الشاهد بالتناقض تجرح في مصداقية شهادته."
-  }
-];
-
-let currentCase = 0;
-let score = 0;
-let answered = false;
-
-// DOM Elements
-const scoreElement = document.getElementById("score");
-const caseTitle = document.getElementById("caseTitle");
-const caseText = document.getElementById("caseText");
-const evidence = document.getElementById("evidence");
-const question = document.getElementById("question");
-const choices = document.getElementById("choices");
-const feedback = document.getElementById("feedback");
-const nextButton = document.getElementById("nextButton");
-const authModal = document.getElementById("authModal");
-const userBtn = document.getElementById("userBtn");
-
-function loadCase() {
-  const current = cases[currentCase];
-  answered = false;
-  caseTitle.textContent = current.title;
-  caseText.textContent = current.text;
-  question.textContent = current.question;
-  
-  evidence.innerHTML = "";
-  current.evidence.forEach((item, index) => {
-    const div = document.createElement("div");
-    div.innerHTML = "<i class='fa-solid fa-magnifying-glass'></i> <strong>دليل " + (index + 1) + ":</strong> " + item;
-    evidence.appendChild(div);
-  });
-
-  choices.innerHTML = "";
-  current.choices.forEach((choice, index) => {
-    const button = document.createElement("button");
-    button.className = "choice";
-    button.textContent = choice;
-    button.onclick = function() { checkAnswer(index); };
-    choices.appendChild(button);
-  });
-
-  feedback.textContent = "اختر إجابتك لتطبيق التكييف القانوني.";
-  nextButton.classList.add("hidden");
-}
-
-function checkAnswer(answer) {
-  if(answered) return;
-  answered = true;
-  const current = cases[currentCase];
-  
-  if(answer === current.correct) {
-    score += 100;
-    scoreElement.textContent = score;
-    feedback.style.color = "#2e7d32";
-    feedback.textContent = "✅ تحليل قانوني سليم! (+100 نقطة) - " + current.explain;
-  } else {
-    feedback.style.color = "#c62828";
-    feedback.textContent = "❌ تكييف خاطئ. " + current.explain;
-  }
-  nextButton.classList.remove("hidden");
-}
-
-nextButton.onclick = function() {
-  if(currentCase < cases.length - 1) {
-    currentCase++;
-    loadCase();
-  } else {
-    feedback.style.color = "var(--primary)";
-    feedback.textContent = "🎉 التهاني! أنجزت جميع القضايا المتاحة في هذه الجلسة التدريبية. مجموع النقاط: " + score;
-    nextButton.classList.add("hidden");
-  }
+const KEY="mstchrk_database_v1";
+let db=JSON.parse(localStorage.getItem(KEY)||"null")||{
+ users:[{id:"admin",name:"مدير المنصة",email:"admin@mstchrk.test",password:"Admin123!",role:"admin",approved:true,friends:[],location:null}],
+ posts:[],cases:[],docs:[],sessions:[],books:[],messages:[],requests:[],commissions:[]
 };
+let current=null;
 
-// Petition Tracker Function
-function trackPetition() {
-  const inputVal = document.getElementById('petitionInput').value.trim();
-  const resultDiv = document.getElementById('trackerResult');
-  
-  if(!inputVal) {
-    resultDiv.style.background = "#fce8e6";
-    resultDiv.style.borderRightColor = "#db4437";
-    resultDiv.style.color = "#c62828";
-    resultDiv.innerHTML = "⚠️ الرجاء إدخال رقم القيد أو الالتماس الصحيح.";
-    resultDiv.classList.remove('hidden');
-    return;
-  }
-  
-  resultDiv.style.background = "#eef9f1";
-  resultDiv.style.borderRightColor = "#2e7d32";
-  resultDiv.style.color = "#1b5e20";
-  resultDiv.innerHTML = `✅ حالة الالتماس (${inputVal}): <strong>تمت إحالة الطلب إلى لجنة قيد وترقية المحامين، والملف في مرحلة المراجعة النهائية للاستاصال بصفة محامي أساسي.</strong>`;
-  resultDiv.classList.remove('hidden');
+function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+function msg(t){let x=document.getElementById("toast");x.textContent=t;x.style.display="block";setTimeout(()=>x.style.display="none",2500)}
+function getUser(){return db.users.find(x=>x.id===current)}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function authTab(t){
+ document.getElementById("login").classList.toggle("hidden",t!=="login");
+ document.getElementById("register").classList.toggle("hidden",t!=="register");
 }
-
-// Auth Functions
-function openAuthModal() {
-  authModal.style.display = "flex";
+function roleChange(){
+ let r=document.getElementById("role").value;
+ document.getElementById("professional").classList.toggle("hidden",r==="client");
+ document.getElementById("agreement").classList.toggle("hidden",r!=="lawyer");
 }
-
-function closeAuthModal() {
-  authModal.style.display = "none";
+function registerUser(){
+ let name=document.getElementById("name").value.trim();
+ let email=document.getElementById("email").value.trim().toLowerCase();
+ let phone=document.getElementById("phone").value.trim();
+ let pass=document.getElementById("password").value;
+ let pass2=document.getElementById("password2").value;
+ let role=document.getElementById("role").value;
+ let error=document.getElementById("authError");
+ error.textContent="";
+ if(!name||!email||!phone||!pass){error.textContent="يرجى استكمال البيانات المطلوبة.";return}
+ if(pass.length<8||pass!==pass2){error.textContent="تحقق من كلمة المرور وتأكيدها.";return}
+ if(db.users.some(u=>u.email===email)){error.textContent="البريد الإلكتروني مسجل مسبقاً.";return}
+ if(role==="lawyer"&&(!document.getElementById("license").value.trim()||!document.getElementById("signature").value.trim()||!document.getElementById("agree").checked)){
+ error.textContent="يجب إدخال رقم الترخيص والتوقيع والموافقة على الاتفاقية.";return}
+ let u={
+ id:"u"+Date.now(),name,email,phone,password:pass,role,
+ license:document.getElementById("license").value,
+ office:document.getElementById("office").value,
+ specialty:document.getElementById("specialty").value,
+ address:document.getElementById("address").value,
+ signature:document.getElementById("signature").value,
+ approved:role!=="lawyer",photo:"",friends:[],location:null
+ };
+ db.users.push(u);save();
+ if(role==="lawyer"){msg("تم التسجيل. حساب المحامي بانتظار اعتماد الإدارة.");}
+ else msg("تم إنشاء الحساب بنجاح.");
+ current=u.id;openApp();
 }
-
-function loginSocial(provider) {
-  closeAuthModal();
-  userBtn.innerHTML = `<i class="fa-solid fa-user-check"></i> مرحباً (عبر ${provider})`;
-  userBtn.style.background = "#2e7d32";
-  userBtn.style.borderColor = "#2e7d32";
-  userBtn.style.color = "white";
-  alert(`تم تسجيل الدخول بنجاح عبر حساب ${provider}!`);
+function login(){
+ let email=document.getElementById("loginEmail").value.trim().toLowerCase();
+ let pass=document.getElementById("loginPassword").value;
+ let u=db.users.find(x=>x.email===email&&x.password===pass);
+ if(!u){document.getElementById("authError").textContent="بيانات الدخول غير صحيحة.";return}
+ if(u.role==="lawyer"&&!u.approved){document.getElementById("authError").textContent="الحساب بانتظار مراجعة واعتماد الإدارة.";return}
+ current=u.id;openApp();
 }
-
-// Window click to close modal
-window.onclick = function(event) {
-  if (event.target == authModal) {
-    closeAuthModal();
-  }
+function openApp(){
+ document.getElementById("auth").classList.add("hidden");
+ document.getElementById("application").classList.remove("hidden");
+ document.getElementById("logoutBtn").classList.remove("hidden");
+ document.getElementById("adminLink").classList.toggle("hidden",getUser().role!=="admin");
+ updateProfile();renderAll();showPage("home");
 }
-
-// Init
-loadCase();
+function logout(){current=null;document.getElementById("application").classList.add("hidden");document.getElementById("auth").classList.remove("hidden");document.getElementById("logoutBtn").classList.add("hidden")}
+function showPage(id){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ let p=document.getElementById(id);if(p)p.classList.add("active");
+ if(id==="directory")renderDirectory();
+ if(id==="profile")renderProfile();
+ if(id==="friends")renderFriends();
+ if(id==="messages")renderMessages();
+ if(id==="cases")renderCases();
+ if(id==="editor")renderDocs();
+ if(id==="sessions")renderSessions();
+ if(id==="library")renderLibrary();
+ if(id==="map")renderMap();
+ if(id==="settings")loadSettings();
+ if(id==="admin")renderAdmin();
+}
+function updateProfile(){
+ let u=getUser();if(!u)return;
+ ["sideName","profileName"].forEach(id=>document.getElementById(id).textContent=u.name);
+ document.getElementById("sideRole").textContent=u.role;
+ document.getElementById("profileRole").textContent=u.role;
+ document.getElementById("profilePhone").textContent=u.phone||"";
+ document.getElementById("profileEmail").textContent=u.email;
+ document.getElementById("profileOffice").textContent=u.office||"";
+ document.getElementById("profileAddress").textContent=u.address||"";
+ document.getElementById("sidePhoto").src=u.photo||"";
+ document.getElementById("profilePhoto").src=u.photo||"";
+}
+function publish(){
+ let t=document.getElementById("postText").value.trim();if(!t)return;
+ db.posts.unshift({id:Date.now(),user:current,text:t,date:new Date().toLocaleString(),likes:[],comments:[]});
+ document.getElementById("postText").value="";save();renderFeed();msg("تم نشر المنشور");
+}
+function renderFeed(){
+ let box=document.getElementById("feed");
+ box.innerHTML=db.posts.map(p=>postHTML(p)).join("")||"<div class='card'>لا توجد منشورات بعد.</div>";
+}
+function postHTML(p){
+ let u=db.users.find(x=>x.id===p.user);
+ return `<div class="post"><b>${esc(u?.name||"مستخدم")}</b><p class="muted">${esc(p.date)}</p><p style="white-space:pre-wrap;line-height:1.8">${esc(p.text)}</p>
+ <div class="actions"><button class="alt" onclick="likePost(${p.id})">👍 إعجاب (${p.likes.length})</button><button class="alt" onclick="commentPost(${p.id})">💬 تعليق (${p.comments.length})</button><button class="alt" onclick="sharePost(${p.id})">مشاركة</button></div>
+ ${p.comments.map(c=>`<div class="item"><b>${esc(c.name)}:</b> ${esc(c.text)}</div>`).join("")}
+ </div>`;
+}
+function likePost(id){
+ let p=db.posts.find(x=>x.id===id);if(!p)return;
+ p.likes=p.likes.includes(current)?p.likes.filter(x=>x!==current):[...p.likes,current];
+ save();renderFeed();
+}
+function commentPost(id){
+ let t=prompt("اكتب تعليقك:");if(!t)return;
+ let p=db.posts.find(x=>x.id===id);p.comments.push({name:getUser().name,text:t});save();renderFeed();
+}
+function sharePost(id){
+ let p=db.posts.find(x=>x.id===id);if(!p)return;
+ db.posts.unshift({id:Date.now(),user:current,text:"مشاركة منشور: "+p.text,date:new Date().toLocaleString(),likes:[],comments:[]});save();renderFeed();msg("تمت المشاركة");
+}
+function renderProfile(){
+ updateProfile();
+ document.getElementById("myPosts").innerHTML=db.posts.filter(p=>p.user===current).map(postHTML).join("")||"لا توجد منشورات.";
+}
+function renderDirectory(){
+ let q=(document.getElementById("directorySearch")?.value||"").toLowerCase();
+ let users=db.users.filter(u=>u.role==="lawyer"&&u.approved&&[u.name,u.office,u.specialty,u.address].join(" ").toLowerCase().includes(q));
+ document.getElementById("directoryList").innerHTML=users.map(u=>`
+ <div class="card">
+ <h3>${esc(u.name)}</h3><p>${esc(u.office||"")}</p>
+ <p class="muted">${esc(u.specialty||"")} — ${esc(u.address||"")}</p>
+ <p>${esc(u.phone||"")} — ${esc(u.email)}</p>
+ <button onclick="addFriend('${u.id}')">طلب صداقة</button>
+ <button class="alt" onclick="contactUser('${u.id}')">مراسلة</button>
+ </div>`).join("")||"لا توجد نتائج.";
+}
+function addFriend(id){
+ if(id===current)return;
+ if(db.requests.some(r=>r.from===current&&r.to===id))return msg("الطلب مرسل مسبقاً");
+ db.requests.push({from:current,to:id});save();msg("تم إرسال طلب الصداقة");
+}
+function renderFriends(){
+ let incoming=db.requests.filter(r=>r.to===current);
+ document.getElementById("requests").innerHTML=incoming.map(r=>{
+ let u=db.users.find(x=>x.id===r.from);
+ return `<div class="item">${esc(u?.name)} <button onclick="acceptFriend('${r.from}')">قبول</button></div>`;
+ }).join("")||"لا توجد طلبات.";
+ let friends=getUser().friends||[];
+ document.getElementById("friendList").innerHTML=friends.map(id=>`<div class="item">${esc(db.users.find(x=>x.id===id)?.name||"")}</div>`).join("")||"لا يوجد أصدقاء.";
+}
+function acceptFriend(id){
+ let u=getUser(),other=db.users.find(x=>x.id===id);
+ u.friends=u.friends||[];other.friends=other.friends||[];
+ if(!u.friends.includes(id))u.friends.push(id);
+ if(!other.friends.includes(current))other.friends.push(current);
+ db.requests=db.requests.filter(r=>!(r.from===id&&r.to===current));save();renderFriends();
+}
+function contactUser(id){showPage("messages");document.getElementById("messageTo").value=id;renderMessages()}
+function renderMessages(){
+ let sel=document.getElementById("messageTo");
+ sel.innerHTML=db.users.filter(u=>u.id!==current).map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join("");
+ sel.onchange=drawChat;drawChat();
+}
+function drawChat(){
+ let to=document.getElementById("messageTo").value;
+ document.getElementById("chat").innerHTML=db.messages.filter(m=>(m.from===current&&m.to===to)||(m.from===to&&m.to===current)).map(m=>`<p>${m.from===current?"أنا":"الطرف الآخر"}: ${esc(m.text)}</p>`).join("");
+}
+function sendMessage(){
+ let to=document.getElementById("messageTo").value,t=document.getElementById("messageText").value.trim();
+ if(!to||!t)return;
+ db.messages.push({from:current,to,text:t});document.getElementById("messageText").value="";save();drawChat();
+}
+function saveCase(){
+ let x={id:Date.now(),user:current,number:caseNumber.value,court:caseCourt.value,parties:caseParties.value,subject:caseSubject.value,facts:caseFacts.value,requests:caseRequests.value,defenses:caseDefenses.value};
+ if(!x.number||!x.subject)return msg("أدخل رقم القضية والموضوع");
+ db.cases.push(x);save();renderCases();msg("تم حفظ القضية");
+}
+function renderCases(){
+ document.getElementById("caseList").innerHTML=db.cases.filter(x=>x.user===current).map(x=>`<div class="item"><b>القضية: ${esc(x.number)}</b><p>${esc(x.subject)}</p><p>${esc(x.court)}</p><button onclick="printText('ملف القضية '+x.number+'\\n'+x.facts+'\\nالطلبات: '+x.requests+'\\nالدفوع: '+x.defenses)">طباعة</button><button class="danger" onclick="deleteRecord('cases',${x.id})">حذف</button></div>`).join("")||"لا توجد قضايا.";
+}
+function deleteRecord(type,id){
+ if(!confirm("هل تريد الحذف؟"))return;
+ db[type]=db[type].filter(x=>x.id!==id);save();renderAll();
+}
+function saveDoc(){
+ let x={id:Date.now(),user:current,type:docType.value,title:docTitle.value,body:docBody.value};
+ if(!x.title||!x.body)return msg("أدخل العنوان والنص");
+ db.docs.push(x);save();renderDocs();msg("تم حفظ المستند");
+}
+function renderDocs(){
+ document.getElementById("docList").innerHTML=db.docs.filter(x=>x.user===current).map(x=>`<div class="item"><b>${esc(x.title)}</b><p>${esc(x.type)}</p><button onclick="loadDoc(${x.id})">فتح</button><button class="alt" onclick="printText('${""}')">طباعة</button><button class="danger" onclick="deleteRecord('docs',${x.id})">حذف</button></div>`).join("")||"لا توجد مستندات.";
+}
+function loadDoc(id){
+ let x=db.docs.find(x=>x.id===id);docType.value=x.type;docTitle.value=x.title;docBody.value=x.body;
+}
+function printDoc(){printText(docTitle.value+"\n\n"+docBody.value)}
+function printText(t){
+ let w=window.open("","_blank");
+ if(!w)return msg("اسمح بفتح نافذة الطباعة");
+ w.document.write(`<html dir="rtl"><meta charset="utf-8"><title>مستند</title><style>body{font-family:Tahoma,Arial;padding:35px;line-height:2;white-space:pre-wrap}</style><h2>${esc(t.split("\n")[0])}</h2><p>${esc(t)}</p></html>`);
+ w.document.close();w.print();
+}
+function wordDoc(){
+ let text=docBody.value;
+ let blob=new Blob(["\ufeff"+`<html dir="rtl"><meta charset="utf-8"><body><h2>${esc(docTitle.value)}</h2><p>${esc(text).replace(/\n/g,"<br>")}</p></body></html>`],{type:"application/msword"});
+ downloadBlob(blob,(docTitle.value||"مستند")+".doc");
+}
+function downloadBlob(blob,name){
+ let a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href);
+}
+function voiceWrite(){voiceTarget("docBody")}
+function voiceTarget(id){
+ let R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!R)return msg("الإملاء الصوتي غير مدعوم في هذا المتصفح");
+ let r=new R();r.lang="ar-SA";r.interimResults=false;
+ r.onresult=e=>{document.getElementById(id).value+=" "+e.results[0][0].transcript};
+ r.onerror=()=>msg("تعذر استخدام الميكروفون");
+ r.start();
+}
+function saveSession(){
+ let x={id:Date.now(),user:current,number:sessionCase.value,date:sessionDate.value,court:sessionCourt.value,text:sessionText.value};
+ if(!x.number||!x.text)return msg("أدخل رقم القضية والمحضر");
+ db.sessions.push(x);save();renderSessions();msg("تم الحفظ");
+}
+function renderSessions(){
+ document.getElementById("sessionList").innerHTML=db.sessions.filter(x=>x.user===current).map(x=>`<div class="item"><b>${esc(x.number)}</b> — ${esc(x.date)}<p>${esc(x.text)}</p><button onclick="printText('${""}')">طباعة</button></div>`).join("")||"لا توجد جلسات.";
+}
+function addBook(){
+ let x={id:Date.now(),user:current,title:bookTitle.value,category:bookCategory.value,url:bookLink.value,text:bookText.value};
+ if(!x.title)return msg("أدخل عنوان الكتاب أو البحث");
+ db.books.unshift(x);save();renderLibrary();msg("تمت الإضافة");
+}
+function renderLibrary(){
+ let q=(document.getElementById("bookSearch")?.value||"").toLowerCase();
+ document.getElementById("bookList").innerHTML=db.books.filter(x=>(x.title+x.category+x.text).toLowerCase().includes(q)).map(x=>`<div class="item"><h3>${esc(x.title)}</h3><span>${esc(x.category)}</span><p>${esc(x.text)}</p>${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">فتح المرجع</a>`:""}</div>`).join("")||"المكتبة فارغة.";
+}
+function loadSettings(){
+ let u=getUser();
+ editName.value=u.name;editPhone.value=u.phone||"";editEmail.value=u.email;
+ editOffice.value=u.office||"";editSpecialty.value=u.specialty||"";editAddress.value=u.address||"";
+}
+function saveSettings(){
+ let u=getUser();
+ u.name=editName.value.trim();u.phone=editPhone.value.trim();u.email=editEmail.value.trim().toLowerCase();
+ if(editPassword.value)u.password=editPassword.value;
+ let file=editPhoto.files[0];
+ if(file){
+  let reader=new FileReader();
+  reader.onload=()=>{u.photo=reader.result;save();updateProfile();msg("تم تحديث الصورة");};
+  reader.readAsDataURL(file);
+ }
+ save();updateProfile();msg("تم حفظ الإعدادات");
+}
+function saveProfessional(){
+ let u=getUser();u.office=editOffice.value;u.specialty=editSpecialty.value;u.address=editAddress.value;save();updateProfile();msg("تم تحديث المعلومات المهنية");
+}
+function myLocation(){
+ if(!navigator.geolocation)return msg("المتصفح لا يدعم تحديد الموقع");
+ navigator.geolocation.getCurrentPosition(pos=>{
+ getUser().location={lat:pos.coords.latitude,lon:pos.coords.longitude};
+ save();renderMap();msg("تم حفظ موقعك بعد موافقتك");
+ },()=>msg("تعذر تحديد الموقع. تحقق من صلاحية المتصفح"),{enableHighAccuracy:false});
+}
+function removeLocation(){getUser().location=null;save();renderMap();msg("تم حذف الموقع")}
+function renderMap(){
+ let q=(document.getElementById("mapSearch")?.value||"").toLowerCase();
+ let users=db.users.filter(u=>u.location&&[u.name,u.office,u.address].join(" ").toLowerCase().includes(q));
+ document.getElementById("mapList").innerHTML=users.map(u=>`<div class="item"><b>${esc(u.name)}</b> — ${esc(u.office||"")} <button onclick="openMap(${u.location.lat},${u.location.lon})">عرض على الخريطة</button></div>`).join("")||"لا توجد مواقع مشاركة مطابقة.";
+ if(users.length)openMap(users[0].location.lat,users[0].location.lon);
+}
+function openMap(lat,lon){
+ document.getElementById("mapFrame").src=`https://www.openstreetmap.org/export/embed.html?bbox=${lon-.02}%2C${lat-.02}%2C${lon+.02}%2C${lat+.02}&layer=mapnik&marker=${lat}%2C${lon}`;
+}
+function renderAdmin(){
+ if(getUser().role!=="admin")return showPage("home");
+ let lawyers=db.users.filter(u=>u.role==="lawyer");
+ adminStats.innerHTML=`عدد المستخدمين: ${db.users.length}<br>عدد المحامين: ${lawyers.length}<br>عدد المنشورات: ${db.posts.length}`;
+ pendingList.innerHTML=lawyers.filter(u=>!u.approved).map(u=>`<div class="item"><b>${esc(u.name)}</b><p>رقم الترخيص: ${esc(u.license)}</p><p>الهاتف: ${esc(u.phone)}</p><button class="good" onclick="approve('${u.id}')">اعتماد المحامي</button><button class="danger" onclick="rejectUser('${u.id}')">رفض الطلب</button></div>`).join("")||"لا توجد طلبات معلقة.";
+ usersList.innerHTML=db.users.map(u=>`<div class="item">${esc(u.name)} — ${esc(u.role)} ${u.approved?"معتمد":"غير معتمد"}</div>`).join("");
+ commissions.innerHTML=db.commissions.map(c=>`<div class="item">${esc(c.lawyer)} — القضية ${esc(c.case)} — 2000 ريال</div>`).join("")||"لا توجد عمولات مسجلة.";
+}
+function approve(id){
+ let u=db.users.find(x=>x.id===id);u.approved=true;save();renderAdmin();msg("تم اعتماد المحامي");
+}
+function rejectUser(id){
+ if(!confirm("حذف طلب الحساب؟"))return;
+ db.users=db.users.filter(u=>u.id!==id);save();renderAdmin();
+}
+function renderAll(){
+ renderFeed();renderDirectory();renderLibrary();renderCases();renderDocs();renderSessions();updateProfile();
+}
+function searchAll(q){
+ if(!current)return;
+ showPage("directory");directorySearch.value=q;renderDirectory();
+}
 </script>
 </body>
 </html>
