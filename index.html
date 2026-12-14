@@ -54,7 +54,8 @@
   <button class="tab active" data-panel="home" onclick="go('home')">الرئيسية</button>
   <button class="tab" data-panel="lawyers" onclick="go('lawyers')">دليل المحامين</button>
   <button class="tab" data-panel="properties" onclick="go('properties')">العقارات</button>
-  <button class="tab" data-panel="feed" onclick="go('feed')">المنشورات</button>\n<button class="tab hidden" data-panel="profile" id="profileTab" onclick="openMyProfile()">ملفي الشخصي</button>
+  <button class="tab" data-panel="feed" onclick="go('feed')">المنشورات</button>
+  <button class="tab" data-panel="library" onclick="go('library')">المكتبة والأبحاث</button>\n<button class="tab hidden" data-panel="profile" id="profileTab" onclick="openMyProfile()">ملفي الشخصي</button>
   <button class="tab" data-panel="announcements" onclick="go('announcements')">الإعلانات والتعميمات</button>
   <button class="tab" data-panel="contact" onclick="go('contact')">تواصل مع الإدارة</button>
   <button class="tab hidden" data-panel="workspace" id="workspaceTab" onclick="go('workspace')">مساحتي</button>
@@ -92,13 +93,36 @@
   <div id="postComposer" class="card post-composer hidden">
     <h3>إنشاء منشور جديد</h3>
     <form id="socialPostForm" onsubmit="publishSocialPost(event)">
-      <div class="field"><label>ماذا تريد أن تنشر؟</label><textarea id="socialPostContent" maxlength="5000" placeholder="اكتب منشورك هنا..."></textarea></div>
+      <div class="field"><label>ماذا تريد أن تنشر؟</label><textarea id="socialPostContent" maxlength="5000" placeholder="اكتب منشورك هنا..."></textarea><button type="button" class="btn light" onclick="startVoiceInput('socialPostContent')">🎙️ إملاء المنشور بالصوت</button></div>
       <div class="field"><label>إرفاق صور (حتى 7 صور، 5 ميجابايت للصورة)</label><input id="socialPostImages" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onchange="previewPostImages()"><div id="postImagePreview" class="image-preview"></div></div>
       <div class="row" style="margin-top:12px"><button class="btn" id="publishPostBtn" type="submit">نشر المنشور</button><span class="muted small">يمكن نشر نص أو صور أو الاثنين معاً.</span></div>
     </form>
   </div>
   <div id="feedLoginPrompt" class="notice hidden">سجّل الدخول لإنشاء منشور أو التعليق أو الإعجاب. <button class="btn light" onclick="openAuth('login')">تسجيل الدخول</button></div>
   <div id="feedList" class="list"><div class="empty">جارٍ تحميل المنشورات...</div></div>
+</section>
+
+<section class="panel" id="panel-library">
+  <div class="section-head"><h2>المكتبة القانونية والبحوث</h2><button class="btn light" onclick="loadPublicLibrary()">تحديث</button></div>
+  <div class="notice">انشر كتابك أو بحثك بصيغة PDF. سيبقى قيد المراجعة حتى تعتمده الإدارة، ولن يظهر للزوار قبل الموافقة.</div>
+  <div id="librarySubmitPrompt" class="notice hidden">سجّل الدخول لإرسال كتاب أو بحث. <button class="btn light" onclick="openAuth('login')">تسجيل الدخول</button></div>
+  <div id="librarySubmitCard" class="card hidden">
+    <h3>إرسال كتاب أو بحث للنشر</h3>
+    <form id="publicationForm" onsubmit="submitPublication(event)">
+      <div class="form-grid">
+        <div class="field"><label>عنوان الكتاب أو البحث</label><input id="publicationTitle" required maxlength="180"></div>
+        <div class="field"><label>اسم المؤلف</label><input id="publicationAuthor" required maxlength="150"></div>
+        <div class="field"><label>نوع المادة</label><select id="publicationType"><option value="research">بحث قانوني</option><option value="book">كتاب</option></select></div>
+        <div class="field"><label>التخصص</label><select id="publicationCategory"><option>القانون المدني</option><option>القانون الجنائي</option><option>القانون التجاري</option><option>الأحوال الشخصية</option><option>القانون الإداري</option><option>القانون الدستوري</option><option>الشريعة والفقه</option><option>دراسات عامة</option></select></div>
+        <div class="field full"><label>ملخص الكتاب أو البحث</label><textarea id="publicationAbstract" required maxlength="5000" placeholder="اكتب نبذة مختصرة عن المحتوى وأهم موضوعاته"></textarea><button type="button" class="btn light" onclick="startVoiceInput('publicationAbstract')">🎙️ إملاء الملخص بالصوت</button></div>
+        <div class="field full"><label>ملف PDF (حتى 20 ميجابايت)</label><input id="publicationFile" type="file" accept="application/pdf,.pdf" required></div>
+      </div>
+      <button class="btn" type="submit" id="publicationSubmitBtn" style="margin-top:12px">إرسال للمراجعة</button>
+    </form>
+    <div id="publicationNotice"></div>
+  </div>
+  <div class="section-head"><h3>الكتب والأبحاث المعتمدة</h3></div>
+  <div id="publicLibraryList" class="grid"><div class="empty">جارٍ تحميل المكتبة...</div></div>
 </section>
 
 <section class="panel" id="panel-profile"><div class="section-head"><h2>الصفحة الشخصية</h2><button class="btn light" onclick="go('feed')">العودة للمنشورات</button></div><div id="profilePageContent"><div class="empty">اختر حساباً لعرض صفحته الشخصية.</div></div></section>\n<section class="panel" id="panel-announcements">
@@ -163,6 +187,7 @@
     <button class="tab active" onclick="adminTab('users',this)">الحسابات</button>
     <button class="tab" onclick="adminTab('applications',this)">طلبات الاعتماد</button>
     <button class="tab" onclick="adminTab('content',this)">نشر المحتوى</button>
+    <button class="tab" onclick="adminTab('publications',this)">مراجعة الكتب والأبحاث</button>
     <button class="tab" onclick="adminTab('messages',this)">رسائل التواصل</button>
   </div>
   <div id="admin-users" class="admin-sub">
@@ -185,6 +210,7 @@
       </form></div>
     </div>
   </div>
+  <div id="admin-publications" class="admin-sub hidden"><div class="section-head"><h3>مراجعة الكتب والأبحاث</h3><button class="btn light" onclick="loadPendingPublications()">تحديث</button></div><div id="pendingPublicationsList" class="list"></div></div>
   <div id="admin-messages" class="admin-sub hidden"><div class="section-head"><h3>رسائل المستخدمين</h3></div><div id="messagesList" class="list"></div></div>
 </section>
 </main>
@@ -246,11 +272,28 @@ function go(name){
   document.querySelectorAll("#mainTabs .tab").forEach(t=>t.classList.toggle("active",t.dataset.panel===name));
   $("panel-"+name)?.classList.add("active");
   if(name==="lawyers")loadLawyers(); if(name==="properties")loadProperties();
-  if(name==="feed")loadArticles(); if(name==="announcements")loadAnnouncements();
+  if(name==="feed")loadArticles(); if(name==="library"){renderPublicationForm();loadPublicLibrary();} if(name==="announcements")loadAnnouncements();
   if(name==="admin"&&isAdmin)loadAdminData();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function openAuth(mode){setAuthMode(mode);$("authModal").classList.add("show");}
+function renderPublicationForm(){
+  $("librarySubmitCard")?.classList.toggle("hidden",!currentUser);
+  $("librarySubmitPrompt")?.classList.toggle("hidden",!!currentUser);
+  if(currentUser&&$("publicationAuthor")&&!$("publicationAuthor").value)$("publicationAuthor").value=profile?.full_name||"";
+}
+function startVoiceInput(targetId){
+  const target=$(targetId),Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!target)return;
+  if(!Speech){showGlobal("الإملاء الصوتي غير مدعوم في هذا المتصفح. جرّب Chrome أو استخدم لوحة المفاتيح الصوتية في هاتفك.","warn");return;}
+  const recognition=new Speech();recognition.lang="ar-YE";recognition.continuous=true;recognition.interimResults=true;
+  const original=target.value;let finalText="";
+  recognition.onresult=event=>{let interim="";for(let i=event.resultIndex;i<event.results.length;i++){const part=event.results[i][0].transcript;if(event.results[i].isFinal)finalText+=part+" ";else interim+=part;}target.value=original+(original&&finalText?" ":"")+finalText+interim;};
+  recognition.onerror=event=>showGlobal("تعذر التقاط الصوت: "+(event.error||"تحقق من إذن الميكروفون واتصال الإنترنت."),"error");
+  recognition.onend=()=>{target.value=(original+(original&&finalText?" ":"")+finalText).trim();};
+  try{recognition.start();showGlobal("تحدث الآن. عند الانتهاء انتظر توقف التسجيل.","success");}
+  catch(err){showGlobal("تعذر بدء الإملاء. تحقق من إذن الميكروفون.","error");}
+}
 function closeModal(){$("authModal").classList.remove("show");}
 function setAuthMode(mode){
   authMode=mode; $("authTitle").textContent=mode==="login"?"تسجيل الدخول":"إنشاء حساب جديد";
@@ -487,6 +530,64 @@ function openImageViewer(url){
 function closeImageViewer(){
   $("imageViewer").classList.remove("show");$("imageViewerImg").src="";
 }
+async function submitPublication(e){
+  e.preventDefault();if(!currentUser){openAuth("login");return;}
+  const file=$("publicationFile").files[0],title=$("publicationTitle").value.trim(),author=$("publicationAuthor").value.trim(),abstractText=$("publicationAbstract").value.trim(),type=$("publicationType").value,category=$("publicationCategory").value;
+  if(!file||file.type!=="application/pdf"||file.size>20*1024*1024){$("publicationNotice").innerHTML='<div class="notice error">اختر ملف PDF صالحاً لا يتجاوز 20 ميجابايت.</div>';return;}
+  const btn=$("publicationSubmitBtn");btn.disabled=true;btn.textContent="جارٍ رفع الملف...";
+  let path=null;
+  try{
+    path=currentUser.id+"/"+crypto.randomUUID()+".pdf";
+    const upload=await sb.storage.from("research-library").upload(path,file,{upsert:false,contentType:"application/pdf"});
+    if(upload.error)throw upload.error;
+    const ins=await sb.from("articles").insert({author_id:currentUser.id,title,content:"المؤلف: "+author+"\n\nالملخص:\n"+abstractText,category,publication_type:type,file_path:path,image_paths:[],status:"pending"});
+    if(ins.error)throw ins.error;
+    e.target.reset();$("publicationAuthor").value=profile?.full_name||"";
+    $("publicationNotice").innerHTML='<div class="notice success">تم استلام المادة بنجاح، وهي الآن قيد مراجعة الإدارة قبل النشر.</div>';
+    await loadPublicLibrary();
+  }catch(err){
+    if(path)await sb.storage.from("research-library").remove([path]);
+    $("publicationNotice").innerHTML='<div class="notice error">تعذر إرسال المادة: '+esc(err.message||err)+'</div>';
+  }finally{btn.disabled=false;btn.textContent="إرسال للمراجعة";}
+}
+async function loadPublicLibrary(){
+  const el=$("publicLibraryList");if(!el||!ready())return;
+  el.innerHTML='<div class="empty">جارٍ تحميل الكتب والأبحاث...</div>';
+  const {data,error}=await sb.from("articles").select("id,author_id,title,content,category,publication_type,file_path,created_at").in("publication_type",["book","research"]).eq("status","published").order("created_at",{ascending:false}).limit(100);
+  if(error){el.innerHTML='<div class="notice error">تعذر تحميل المكتبة: '+esc(error.message)+'</div>';return;}
+  if(!data?.length){el.innerHTML='<div class="empty">لا توجد كتب أو أبحاث معتمدة حالياً.</div>';return;}
+  const authors=[...new Set(data.map(x=>x.author_id))],profilesResult=await sb.from("public_profiles").select("id,full_name").in("id",authors),map=Object.fromEntries((profilesResult.data||[]).map(x=>[x.id,x.full_name]));
+  const cards=await Promise.all(data.map(async x=>{
+    let url=null;if(x.file_path){const signed=await sb.storage.from("research-library").createSignedUrl(x.file_path,3600);if(!signed.error)url=signed.data.signedUrl;}
+    const abstract=(x.content||"").replace(/^المؤلف:.*?\n\nالملخص:\n/s,"");
+    return '<article class="card"><span class="badge published">'+(x.publication_type==="book"?"كتاب معتمد":"بحث معتمد")+'</span><h3 style="margin-top:9px">'+esc(x.title)+'</h3><p class="muted">المؤلف: '+esc(map[x.author_id]||"عضو مستشارك")+' • '+esc(x.category||"دراسات عامة")+'</p><p>'+esc(abstract.slice(0,700))+'</p><div class="row"><button class="btn" '+(!url?'disabled':'')+' onclick="window.open(\''+esc(url||"")+'\',\'_blank\',\'noopener\')">قراءة / تنزيل PDF</button><button class="btn light" onclick="printPublication(\''+esc(x.id)+'\')">طباعة بيانات البحث</button></div></article>';
+  }));
+  el.innerHTML=cards.join("");
+}
+async function printPublication(id){
+  const win=window.open("","_blank");if(!win){showGlobal("اسمح بفتح النوافذ المنبثقة للطباعة.","warn");return;}
+  const {data,error}=await sb.from("articles").select("title,content,category,publication_type").eq("id",id).eq("status","published").single();
+  if(error||!data){win.close();showGlobal("تعذر تحميل بيانات المادة للطباعة.","error");return;}
+  win.document.write('<html lang="ar" dir="rtl"><meta charset="utf-8"><title>'+esc(data.title)+'</title><body style="font-family:Tahoma,Arial;padding:35px;line-height:1.9"><h1>'+esc(data.title)+'</h1><p>'+esc(data.category||"")+'</p><pre style="white-space:pre-wrap;font:inherit">'+esc(data.content||"")+'</pre><script>window.onload=function(){window.print()}<\\/script></body></html>');win.document.close();
+}
+async function loadPendingPublications(){
+  const el=$("pendingPublicationsList");if(!isAdmin||!el)return;
+  const {data,error}=await sb.from("articles").select("id,author_id,title,content,category,publication_type,file_path,created_at").in("publication_type",["book","research"]).eq("status","pending").order("created_at",{ascending:false});
+  if(error){el.innerHTML='<div class="notice error">'+esc(error.message)+'</div>';return;}
+  if(!data?.length){el.innerHTML='<div class="empty">لا توجد كتب أو أبحاث بانتظار المراجعة.</div>';return;}
+  const rows=await Promise.all(data.map(async x=>{
+    const signed=await sb.storage.from("research-library").createSignedUrl(x.file_path,1800);
+    const author=(await sb.from("public_profiles").select("full_name").eq("id",x.author_id).maybeSingle()).data?.full_name||"عضو";
+    return '<div class="list-item"><span class="badge pending">قيد المراجعة</span><h3>'+esc(x.title)+'</h3><p class="muted">'+esc(author)+' • '+esc(x.publication_type==="book"?"كتاب":"بحث")+' • '+esc(x.category||"")+'</p><p>'+esc((x.content||"").slice(0,900))+'</p><div class="row"><button class="btn light" '+(signed.error?'disabled':'')+' onclick="window.open(\''+esc(signed.data?.signedUrl||"")+'\',\'_blank\',\'noopener\')">معاينة PDF</button><button class="btn" onclick="reviewPublication(\''+x.id+'\',\'published\')">اعتماد ونشر</button><button class="btn danger" onclick="reviewPublication(\''+x.id+'\',\'rejected\')">رفض</button></div></div>';
+  }));
+  el.innerHTML=rows.join("");
+}
+async function reviewPublication(id,status){
+  if(!isAdmin)return;
+  const {error}=await sb.from("articles").update({status}).eq("id",id).in("publication_type",["book","research"]).eq("status","pending");
+  if(error){showGlobal("تعذر تحديث حالة المادة: "+error.message,"error");return;}
+  await loadPendingPublications();await loadPublicLibrary();showGlobal(status==="published"?"تم اعتماد المادة ونشرها.":"تم رفض المادة.","success");
+}
 async function loadAnnouncements(){
   const el=$("announcementsList");
   if(!ready()){el.innerHTML='<div class="empty">تعذر الاتصال بالخدمة حالياً.</div>';return;}
@@ -562,6 +663,7 @@ function adminTab(name,btn){
   document.querySelectorAll(".admin-sub").forEach(x=>x.classList.add("hidden"));
   $("admin-"+name).classList.remove("hidden");
   btn.parentElement.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));btn.classList.add("active");
+  if(name==="publications")loadPendingPublications();
 }
 async function changeUserStatus(id,status){
   if(!isAdmin)return;
@@ -611,7 +713,7 @@ async function replyMessage(id){
 function memoKey(){return "mstchrk_memos_"+(currentUser?.id||"guest");}
 async function showMemo(){
   if(!currentUser){notify("سجّل الدخول لاستخدام المفكرة.","error");return;}
-  $("workspaceTool").innerHTML=`<div class="card"><h3>المفكرة القانونية</h3><form onsubmit="saveMemo(event)"><div class="field"><label>عنوان الملاحظة أو المهمة</label><input id="memoTitle" required maxlength="150"></div><div class="field"><label>التفاصيل</label><textarea id="memoBody"></textarea></div><div class="field"><label>التاريخ</label><input id="memoDate" type="date"></div><button class="btn" style="margin-top:10px">حفظ</button></form><div id="memoNotice"></div><div id="memoList" class="list" style="margin-top:14px">جارٍ تحميل المفكرة...</div></div>`;
+  $("workspaceTool").innerHTML=`<div class="card"><h3>المفكرة القانونية</h3><form onsubmit="saveMemo(event)"><div class="field"><label>عنوان الملاحظة أو المهمة</label><input id="memoTitle" required maxlength="150"></div><div class="field"><label>التفاصيل</label><textarea id="memoBody"></textarea><button type="button" class="btn light" onclick="startVoiceInput('memoBody')">🎙️ إملاء الملاحظة بالصوت</button></div><div class="field"><label>التاريخ</label><input id="memoDate" type="date"></div><button class="btn" style="margin-top:10px">حفظ</button></form><div id="memoNotice"></div><div id="memoList" class="list" style="margin-top:14px">جارٍ تحميل المفكرة...</div></div>`;
   await migrateLegacyMemos();
   await renderMemos();
 }
@@ -645,7 +747,7 @@ async function deleteMemo(id){
   await renderMemos();
 }
 function showEditor(){
-  $("workspaceTool").innerHTML=`<div class="card"><h3>محرر المستندات</h3><div class="tool-row"><button class="btn light" onclick="document.execCommand('bold')">عريض</button><button class="btn light" onclick="document.execCommand('italic')">مائل</button><button class="btn light" onclick="window.print()">طباعة / PDF</button><button class="btn light" onclick="downloadText()">تنزيل TXT</button></div><div id="docEditor" class="editor" contenteditable="true" dir="rtl">اكتب مسودتك هنا...</div></div>`;
+  $("workspaceTool").innerHTML=`<div class="card"><h3>محرر المستندات</h3><div class="tool-row"><button class="btn light" onclick="document.execCommand('bold')">عريض</button><button class="btn light" onclick="document.execCommand('italic')">مائل</button><button class="btn light" onclick="startVoiceInput('docEditor')">🎙️ إملاء المستند بالصوت</button><button class="btn light" onclick="window.print()">طباعة / PDF</button><button class="btn light" onclick="downloadText()">تنزيل TXT</button></div><div id="docEditor" class="editor" contenteditable="true" dir="rtl">اكتب مسودتك هنا...</div></div>`;
 }
 function downloadText(){const textContent=$("docEditor")?.innerText||"";const blob=new Blob([textContent],{type:"text/plain;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="mstchrk-document.txt";a.click();URL.revokeObjectURL(a.href);}
 async function showLibrary(){
