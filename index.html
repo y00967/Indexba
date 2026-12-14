@@ -1,453 +1,621 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#142b45">
-<title>مستشارك | منصة الخدمات القانونية والعقارية</title>
+<title>Mstchrk | مستشارك</title>
 <style>
-:root{--navy:#142b45;--blue:#2468a5;--gold:#c69b45;--bg:#f3f5f8;--card:#fff;--text:#1e293b;--muted:#64748b;--line:#e2e8f0;--green:#16845b;--red:#b42318;--shadow:0 8px 28px rgba(20,43,69,.08)}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;line-height:1.7}button,input,select,textarea{font:inherit}button{cursor:pointer}.topbar{background:var(--navy);color:#fff;padding:13px 4%;display:flex;align-items:center;justify-content:space-between;gap:14px;position:sticky;top:0;z-index:20;box-shadow:var(--shadow)}.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px}.brand-mark{width:39px;height:39px;border-radius:12px;background:var(--gold);display:grid;place-items:center;color:var(--navy);font-weight:900}.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.container{max-width:1200px;margin:22px auto;padding:0 16px}.hero{background:linear-gradient(120deg,#142b45,#2468a5);color:#fff;border-radius:20px;padding:30px;display:grid;grid-template-columns:1.5fr 1fr;gap:20px;align-items:center}.hero h1{font-size:clamp(25px,4vw,39px);line-height:1.35;margin:0 0 10px}.hero p{color:#e5edf7;margin:0 0 18px}.hero-art{min-height:150px;border:1px solid #ffffff35;border-radius:18px;display:grid;place-items:center;font-size:68px;background:#ffffff0c}.btn{border:0;border-radius:10px;padding:10px 16px;font-weight:700;background:var(--blue);color:#fff}.btn.gold{background:var(--gold);color:var(--navy)}.btn.light{background:#eaf1f8;color:var(--navy)}.btn.danger{background:#fff0ef;color:var(--red)}.btn.ghost{background:transparent;border:1px solid #ffffff55;color:#fff}.btn:disabled{opacity:.5;cursor:not-allowed}.muted{color:var(--muted)}.small{font-size:13px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:26px 0 12px}.section-head h2{font-size:21px;margin:0;color:var(--navy)}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 3px 12px rgba(15,23,42,.03)}.card h3{margin:0 0 8px;color:var(--navy)}.feature-icon{font-size:28px}.tabs{display:flex;gap:7px;overflow:auto;padding:8px 0 12px;margin:10px 0}.tab{white-space:nowrap;border:1px solid var(--line);background:#fff;color:var(--navy);padding:9px 14px;border-radius:10px;font-weight:700}.tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}.panel{display:none}.panel.active{display:block}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}label{font-weight:700;font-size:14px;color:#334155}input,select,textarea{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:var(--text);outline:none}input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2468a51c}textarea{min-height:110px;resize:vertical}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.notice{padding:12px 14px;border-radius:11px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;margin:12px 0}.notice.warn{background:#fff7ed;border-color:#fed7aa;color:#9a3412}.notice.success{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}.notice.error{background:#fef2f2;border-color:#fecaca;color:#991b1b}.hidden{display:none!important}.badge{display:inline-block;padding:3px 9px;border-radius:30px;font-size:12px;font-weight:700;background:#e2e8f0;color:#334155}.badge.pending{background:#fff7ed;color:#9a3412}.badge.approved,.badge.published{background:#dcfce7;color:#166534}.badge.rejected,.badge.suspended{background:#fee2e2;color:#991b1b}.list{display:grid;gap:10px}.list-item{padding:13px;border:1px solid var(--line);border-radius:12px;background:#fff}.list-item h4{margin:0 0 5px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.stat strong{font-size:25px;color:var(--navy);display:block}.empty{text-align:center;padding:25px;color:var(--muted);background:#fff;border:1px dashed #cbd5e1;border-radius:13px}.footer{text-align:center;color:var(--muted);padding:30px 15px;margin-top:30px}.modal-back{position:fixed;inset:0;background:#0f172acc;display:none;align-items:center;justify-content:center;padding:16px;z-index:50}.modal-back.show{display:flex}.modal{width:min(560px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:18px;padding:22px;box-shadow:var(--shadow)}.modal-head{display:flex;justify-content:space-between;align-items:center}.icon-btn{border:0;background:#eef2f7;border-radius:9px;padding:7px 11px}.feed-post{white-space:pre-wrap}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:580px}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:right;font-size:14px}th{background:#f8fafc;color:var(--navy)}.tool-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.editor{min-height:220px;border:1px solid var(--line);border-radius:10px;padding:14px;background:#fff}.editor:focus{outline:2px solid #bfdbfe}.mobile-menu{display:none}
-@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr}.hero-art{min-height:90px}.stats{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:560px){.grid,.form-grid{grid-template-columns:1fr}.topbar{padding:10px 14px}.brand{font-size:18px}.top-actions .desktop{display:none}.container{margin:14px auto}.hero{padding:22px}.section-head{align-items:flex-start}.stats{grid-template-columns:repeat(2,1fr)}}
+:root{--navy:#142b45;--blue:#2468a5;--gold:#c69b45;--bg:#f0f2f5;--line:#dce3ea;--green:#16804a;--red:#b42318}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#263445;font-family:Tahoma,Arial,sans-serif}
+button,input,textarea,select{font:inherit}
+button{border:0;padding:11px 16px;border-radius:8px;background:var(--blue);color:white;cursor:pointer}
+button:hover{opacity:.88}
+input,textarea,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:white}
+textarea{min-height:110px}
+header{background:var(--navy);color:white;padding:13px 4%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{width:44px;height:44px;border:2px solid var(--gold);color:var(--gold);border-radius:12px;display:grid;place-items:center;font-size:24px;font-weight:bold}
+.logo h1{font-size:21px;margin:0}
+.logo small{color:#cbd7e4}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:#29445f;padding:9px 12px;font-size:13px}
+main{max-width:1200px;margin:22px auto;padding:0 14px}
+.page{display:none}.page.active{display:block}
+.hero{background:linear-gradient(120deg,#142b45,#28649a);color:white;padding:35px;border-radius:15px;margin-bottom:18px}
+.hero p{line-height:2;color:#e4edf5}
+.card{background:white;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:15px;box-shadow:0 3px 12px #142b4508}
+.card h3{color:var(--navy);margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.field{margin:12px 0}.field label{display:block;font-weight:bold;font-size:14px;margin-bottom:7px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:200px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.secondary{background:#e7edf4;color:var(--navy)}
+.gold{background:var(--gold);color:var(--navy)}
+.green{background:var(--green)}.danger{background:var(--red)}
+.notice{background:#fff7e6;border:1px solid #f1d79e;color:#684c12;padding:12px;border-radius:9px;line-height:1.8;margin:12px 0}
+.muted{color:#718096;font-size:13px}
+.hidden{display:none!important}
+.avatar{width:65px;height:65px;border-radius:50%;object-fit:cover;background:#e8edf2}
+.post-image{max-width:100%;max-height:400px;object-fit:contain;border-radius:10px}
+footer{text-align:center;padding:25px;color:#718096;font-size:13px}
+footer button{font-size:12px;background:transparent;color:#718096;text-decoration:underline}
+hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+@media(max-width:600px){header{padding:12px}.hero{padding:22px}.hero h2{font-size:22px}nav button{font-size:11px;padding:8px}}
 </style>
 </head>
 <body>
-<header class="topbar">
-  <div class="brand"><span class="brand-mark">م</span><span>مستشارك</span></div>
-  <div class="top-actions">
-    <span id="userLabel" class="small desktop">زائر</span>
-    <button class="btn ghost" id="loginTop" onclick="openAuth('login')">دخول</button>
-    <button class="btn gold" id="registerTop" onclick="openAuth('register')">إنشاء حساب</button>
-    <button class="btn ghost hidden" id="logoutTop" onclick="logout()">خروج</button>
-  </div>
+
+<header>
+ <div class="logo">
+  <div class="logo-icon">م</div>
+  <div><h1>Mstchrk | مستشارك</h1><small>منصة العدالة والمحاماة</small></div>
+ </div>
+ <nav id="nav">
+  <button onclick="go('home')">الرئيسية</button>
+  <button onclick="go('register')">إنشاء حساب</button>
+  <button onclick="go('login')">دخول</button>
+ </nav>
 </header>
 
-<main class="container">
-<section class="hero">
-  <div>
-    <h1>مستشارك.. بوابتك للخدمات القانونية والعقارية</h1>
-    <p>منصة تجمع العملاء بالمحامين والوسطاء العقاريين، وتوفر مساحة منظمة للمحتوى والإعلانات والتواصل مع الإدارة.</p>
-    <div class="row">
-      <button class="btn gold" onclick="openAuth('register')">ابدأ الآن</button>
-      <button class="btn ghost" onclick="go('lawyers')">استعرض المحامين</button>
-    </div>
+<main>
+
+<section id="home" class="page active">
+ <div class="hero">
+  <h2>مرحباً بك في منصة مستشارك</h2>
+  <p>منصة تجمع المحامين والعملاء والباحثين والمتدربين والوسطاء العقاريين في بيئة رقمية للخدمات والتواصل القانوني.</p>
+  <div class="actions">
+   <button class="gold" onclick="go('register')">إنشاء حساب جديد</button>
+   <button class="secondary" onclick="go('login')">تسجيل الدخول</button>
   </div>
-  <div class="hero-art" aria-hidden="true">⚖️ 🏢</div>
+ </div>
+ <div class="grid">
+  <div class="card"><h3>⚖️ المحامون</h3><p>ملفات مهنية ومنشورات قانونية ومفكرة للمواعيد.</p></div>
+  <div class="card"><h3>👤 العملاء</h3><p>التعرف على المحامين والتفاعل مع المحتوى.</p></div>
+  <div class="card"><h3>🏢 الوسطاء العقاريون</h3><p>ملفات شخصية ونشر المعلومات العقارية.</p></div>
+  <div class="card"><h3>📚 الباحثون والمتدربون</h3><p>مساحة لتبادل المعرفة والمعلومات القانونية.</p></div>
+ </div>
+ <div class="card"><h3>آخر المنشورات</h3><div id="publicPosts"></div></div>
 </section>
 
-<div class="tabs" id="mainTabs">
-  <button class="tab active" data-panel="home" onclick="go('home')">الرئيسية</button>
-  <button class="tab" data-panel="lawyers" onclick="go('lawyers')">دليل المحامين</button>
-  <button class="tab" data-panel="properties" onclick="go('properties')">العقارات</button>
-  <button class="tab" data-panel="feed" onclick="go('feed')">المنشورات</button>
-  <button class="tab" data-panel="announcements" onclick="go('announcements')">الإعلانات والتعميمات</button>
-  <button class="tab" data-panel="contact" onclick="go('contact')">تواصل مع الإدارة</button>
-  <button class="tab hidden" data-panel="workspace" id="workspaceTab" onclick="go('workspace')">مساحتي</button>
-  <button class="tab hidden" data-panel="admin" id="adminTab" onclick="go('admin')">الإدارة</button>
-</div>
+<section id="register" class="page">
+ <div class="card">
+  <h3>إنشاء حساب جديد</h3>
+  <div class="notice">الحسابات الجديدة تبقى قيد المراجعة ولا تعمل إلا بعد موافقة المدير.</div>
+  <form id="registerForm">
+   <div class="row">
+    <div class="field"><label>نوع الحساب</label>
+     <select id="rRole">
+      <option value="lawyer">محامٍ</option><option value="client">عميل</option>
+      <option value="agent">وسيط عقاري</option><option value="researcher">باحث قانوني</option>
+      <option value="trainee">متدرب</option><option value="judge">قاضٍ</option>
+     </select>
+    </div>
+    <div class="field"><label>الاسم الكامل</label><input id="rName" required></div>
+   </div>
+   <div class="row">
+    <div class="field"><label>رقم البطاقة الشخصية</label><input id="rNational"></div>
+    <div class="field"><label>رقم بطاقة مزاولة المهنة</label><input id="rLicense"></div>
+   </div>
+   <div class="row">
+    <div class="field"><label>رقم الهاتف</label><input id="rPhone" required></div>
+    <div class="field"><label>البريد الإلكتروني</label><input id="rEmail" type="email" required></div>
+   </div>
+   <div class="row">
+    <div class="field"><label>المحافظة / المدينة</label><input id="rCity"></div>
+    <div class="field"><label>العنوان</label><input id="rAddress"></div>
+   </div>
+   <div class="row">
+    <div class="field"><label>كلمة المرور</label><input id="rPass" type="password" minlength="8" required></div>
+    <div class="field"><label>تأكيد كلمة المرور</label><input id="rConfirm" type="password" minlength="8" required></div>
+   </div>
+   <div class="field"><label>التوقيع الشخصي</label><input id="rSignature" required></div>
+   <div class="field"><label>الصورة الشخصية</label><input id="rPhoto" type="file" accept="image/*"></div>
+   <details class="notice">
+    <summary>وثيقة قبول الاشتراك وشروط الاستخدام</summary>
+    <p>أقر بصحة البيانات المقدمة، وأتعهد باستخدام المنصة استخداماً مشروعاً، واحترام خصوصية المستخدمين وحقوقهم، وعدم انتحال صفة مهنية أو نشر معلومات مضللة أو مخالفة.</p>
+    <p>أوافق على مراجعة الإدارة لطلب التسجيل، وأعلم أن الحساب لن يتم تفعيله إلا بعد موافقة المدير.</p>
+   </details>
+   <label><input id="rAgree" type="checkbox" style="width:auto" required> أوافق على وثيقة الاشتراك.</label>
+   <div class="actions"><button type="submit">إرسال طلب التسجيل</button></div>
+  </form>
+  <div id="registerMsg"></div>
+ </div>
+</section>
 
-<section class="panel active" id="panel-home">
-  <div class="section-head"><h2>خدمات المنصة</h2><span class="muted small">خدمات منظمة تحت إشراف الإدارة</span></div>
+<section id="login" class="page">
+ <div class="card" style="max-width:550px;margin:auto">
+  <h3>تسجيل الدخول</h3>
+  <div class="field"><label>البريد الإلكتروني</label><input id="lEmail" type="email"></div>
+  <div class="field"><label>كلمة المرور</label><input id="lPass" type="password"></div>
+  <button onclick="login()">دخول</button>
+  <div id="loginMsg"></div>
+ </div>
+</section>
+
+<section id="dashboard" class="page">
+ <div class="card">
+  <h2>لوحة المستخدم</h2><p id="welcome"></p>
+  <div class="actions">
+   <button onclick="go('profile')">ملفي الشخصي</button>
+   <button onclick="go('feed')">المنشورات</button>
+   <button onclick="go('calendar')">المفكرة والمواعيد</button>
+   <button onclick="go('documents')">الأدوات القانونية</button>
+   <button class="danger" onclick="logout()">تسجيل الخروج</button>
+  </div>
+ </div>
+ <div class="grid">
+  <div class="card"><h3>المنشورات</h3><p>شارك المقالات والمعلومات.</p><button onclick="go('feed')">فتح</button></div>
+  <div class="card"><h3>المفكرة</h3><p>سجل مواعيدك وملاحظاتك.</p><button onclick="go('calendar')">فتح</button></div>
+  <div class="card"><h3>الأدوات القانونية</h3><p>تحرير المستندات وتصديرها.</p><button onclick="go('documents')">فتح</button></div>
+ </div>
+</section>
+
+<section id="profile" class="page">
+ <div class="card">
+  <h3>ملفي الشخصي</h3><div id="profileDetails"></div>
+  <div class="field"><label>نبذة شخصية أو مهنية</label><textarea id="bio"></textarea></div>
+  <div class="field"><label>تحديث الصورة الشخصية</label><input id="newPhoto" type="file" accept="image/*"></div>
+  <button onclick="saveProfile()">حفظ التعديلات</button>
+  <hr>
+  <h3>تغيير كلمة المرور</h3>
+  <div class="field"><label>كلمة المرور الحالية</label><input id="oldPass" type="password"></div>
+  <div class="field"><label>كلمة المرور الجديدة</label><input id="newPass" type="password"></div>
+  <div class="field"><label>تأكيد كلمة المرور الجديدة</label><input id="confirmPass" type="password"></div>
+  <button onclick="changePassword()">تغيير كلمة المرور</button><p id="passMsg"></p>
+ </div>
+</section>
+
+<section id="feed" class="page">
+ <div class="card">
+  <h3>إنشاء منشور</h3>
+  <textarea id="postText" placeholder="اكتب منشورك هنا..."></textarea>
+  <div class="field"><label>إرفاق صورة</label><input id="postPhoto" type="file" accept="image/*"></div>
+  <button onclick="createPost()">نشر</button>
+ </div>
+ <div class="card"><h3>المنشورات</h3><div id="posts"></div></div>
+</section>
+
+<section id="calendar" class="page">
+ <div class="card">
+  <h3>المفكرة الخاصة</h3>
+  <div class="field"><label>عنوان الملاحظة أو القضية</label><input id="noteTitle"></div>
+  <div class="field"><label>التفاصيل</label><textarea id="noteBody"></textarea></div>
+  <div class="field"><label>تاريخ الموعد</label><input id="noteDate" type="date"></div>
+  <button onclick="addNote()">حفظ الملاحظة</button>
+ </div>
+ <div class="card"><h3>مواعيدي وملاحظاتي</h3><div id="notes"></div></div>
+</section>
+
+<section id="documents" class="page">
+ <div class="card">
+  <h3>محرر المستندات القانونية</h3>
+  <div class="field"><label>عنوان المستند</label><input id="docTitle" placeholder="عنوان المذكرة"></div>
+  <div class="field"><label>محتوى المستند</label><textarea id="docText" style="min-height:280px" placeholder="اكتب المستند هنا..."></textarea></div>
+  <div class="actions">
+   <button onclick="downloadTXT()">تنزيل TXT</button>
+   <button onclick="downloadWord()">تنزيل Word</button>
+   <button onclick="printDoc()">طباعة / حفظ PDF</button>
+  </div>
+  <hr>
+  <h3>الكتابة بالصوت</h3>
+  <p class="muted">تحتاج هذه الخاصية إلى متصفح يدعم التعرف على الصوت وإذن الميكروفون.</p>
+  <button onclick="startVoice()">🎙️ بدء الإملاء</button>
+  <button class="danger" onclick="stopVoice()">إيقاف</button>
+  <p id="voiceMsg"></p>
+ </div>
+</section>
+
+<section id="adminAccess" class="page">
+ <div class="card" style="max-width:550px;margin:auto">
+  <h3>إدارة المنصة</h3>
+  <div id="adminSetup">
+   <div class="notice">إنشاء المدير الأول لهذه النسخة التجريبية. اختر بيانات دخول خاصة بك.</div>
+   <div class="field"><label>اسم المدير</label><input id="aName"></div>
+   <div class="field"><label>البريد الإلكتروني</label><input id="aEmail" type="email"></div>
+   <div class="field"><label>كلمة المرور (10 أحرف على الأقل)</label><input id="aPass" type="password"></div>
+   <button onclick="createAdmin()">إنشاء المدير الأول</button>
+  </div>
+  <div id="adminLogin" class="hidden">
+   <div class="field"><label>البريد الإلكتروني للمدير</label><input id="alEmail" type="email"></div>
+   <div class="field"><label>كلمة المرور</label><input id="alPass" type="password"></div>
+   <button onclick="adminLogin()">دخول المدير</button>
+  </div>
+  <p id="adminMsg"></p>
+ </div>
+</section>
+
+<section id="admin" class="page">
+ <div class="card">
+  <h2>لوحة تحكم المدير</h2>
   <div class="grid">
-    <article class="card"><div class="feature-icon">⚖️</div><h3>دليل المحامين</h3><p class="muted">التعرّف على المحامين المعتمدين وتخصصاتهم ومناطق خدماتهم.</p><button class="btn light" onclick="go('lawyers')">عرض الدليل</button></article>
-    <article class="card"><div class="feature-icon">🏘️</div><h3>السوق العقاري</h3><p class="muted">استعراض العقارات المنشورة من الوسطاء المعتمدين.</p><button class="btn light" onclick="go('properties')">استعراض العقارات</button></article>
-    <article class="card"><div class="feature-icon">📢</div><h3>الإعلانات والتعميمات</h3><p class="muted">متابعة إعلانات وإشعارات إدارة المنصة.</p><button class="btn light" onclick="go('announcements')">مشاهدة الإعلانات</button></article>
+   <div class="card"><h3>طلبات الانتظار</h3><strong id="countPending">0</strong></div>
+   <div class="card"><h3>الحسابات المفعلة</h3><strong id="countApproved">0</strong></div>
+   <div class="card"><h3>الحسابات الموقوفة</h3><strong id="countSuspended">0</strong></div>
   </div>
-  <div class="section-head"><h2>ابدأ باستخدام مستشارك</h2></div>
-  <div class="card"><p>أنشئ حساباً مناسباً لك. حسابات المحامين والوسطاء العقاريين تبقى قيد المراجعة حتى اعتمادها من الإدارة.</p><div class="row"><button class="btn" onclick="openAuth('register')">إنشاء حساب جديد</button><button class="btn light" onclick="openAuth('login')">لدي حساب بالفعل</button></div></div>
+ </div>
+ <div class="card"><h3>إدارة الحسابات</h3><div id="adminUsers"></div></div>
+ <div class="card"><h3>إدارة المنشورات</h3><div id="adminPosts"></div></div>
+ <button class="danger" onclick="adminLogout()">تسجيل خروج المدير</button>
 </section>
 
-<section class="panel" id="panel-lawyers">
-  <div class="section-head"><h2>دليل المحامين المعتمدين</h2><button class="btn light" onclick="loadLawyers()">تحديث</button></div>
-  <div class="card"><div class="form-grid">
-    <div class="field"><label>بحث بالاسم</label><input id="lawyerSearch" placeholder="اسم المحامي" oninput="filterLawyers()"></div>
-    <div class="field"><label>التخصص</label><select id="lawyerSpecialty" onchange="filterLawyers()"><option value="">كل التخصصات</option><option>مدني</option><option>جنائي</option><option>تجاري</option><option>أحوال شخصية</option><option>عمالي</option><option>إداري</option><option>أخرى</option></select></div>
-  </div></div>
-  <div id="lawyersList" class="grid" style="margin-top:14px"><div class="empty">اضغط تحديث لعرض المحامين المعتمدين.</div></div>
-</section>
-
-<section class="panel" id="panel-properties">
-  <div class="section-head"><h2>العقارات المنشورة</h2><button class="btn light" onclick="loadProperties()">تحديث</button></div>
-  <div class="notice">للاستفسار عن أي عقار، استخدم زر «طلب تواصل عبر الإدارة». لا توجد مراسلات مباشرة أو تعليقات عامة على العقارات.</div>
-  <div class="grid" id="propertiesList"><div class="empty">اضغط تحديث لعرض العقارات المنشورة.</div></div>
-</section>
-
-<section class="panel" id="panel-feed">
-  <div class="section-head"><h2>المنشورات والمقالات</h2><button class="btn light" onclick="loadArticles()">تحديث</button></div>
-  <div id="feedList" class="list"><div class="empty">اضغط تحديث لعرض المنشورات المنشورة.</div></div>
-</section>
-
-<section class="panel" id="panel-announcements">
-  <div class="section-head"><h2>الإعلانات والتعميمات</h2><button class="btn light" onclick="loadAnnouncements()">تحديث</button></div>
-  <div id="announcementsList" class="list"><div class="empty">اضغط تحديث لعرض الإعلانات.</div></div>
-</section>
-
-<section class="panel" id="panel-contact">
-  <div class="section-head"><h2>التواصل مع الإدارة</h2></div>
-  <div class="card">
-    <p class="muted">أرسل استفسارك أو طلب التواصل مع محامٍ أو وسيط عقاري إلى إدارة مستشارك. ستتم متابعة الطلب من خلال المنصة.</p>
-    <form id="contactForm" onsubmit="sendContact(event)">
-      <div class="form-grid">
-        <div class="field"><label>الموضوع</label><input id="contactSubject" required maxlength="180" placeholder="موضوع الرسالة"></div>
-        <div class="field"><label>نوع الطلب</label><select id="contactKind"><option>استفسار عام</option><option>طلب التواصل مع محامٍ</option><option>طلب التواصل بشأن عقار</option><option>مشكلة في الحساب</option><option>اقتراح أو شكوى</option></select></div>
-        <div class="field full"><label>تفاصيل الرسالة</label><textarea id="contactMessage" required maxlength="5000" placeholder="اكتب تفاصيل طلبك"></textarea></div>
-      </div>
-      <div class="row" style="margin-top:12px"><button class="btn" type="submit">إرسال إلى الإدارة</button><span class="muted small">يمكنك إرسال رسالة دون حساب، لكن يفضّل تسجيل الدخول لمتابعة الطلب.</span></div>
-    </form>
-  </div>
-</section>
-
-<section class="panel" id="panel-workspace">
-  <div class="section-head"><h2>مساحتي</h2><span id="accountStatus" class="badge pending">قيد المراجعة</span></div>
-  <div id="workspaceStatus" class="notice warn">تظهر الأدوات المهنية بعد اعتماد الحساب من الإدارة.</div>
-  <div id="lawyerTools" class="hidden">
-    <div class="grid">
-      <div class="card"><h3>📒 المفكرة القانونية</h3><p class="muted">ملاحظات ومواعيد ومهام خاصة بحسابك.</p><button class="btn light" onclick="showMemo()">فتح المفكرة</button></div>
-      <div class="card"><h3>📝 محرر المستندات</h3><p class="muted">اكتب مسودة قانونية واحفظها أو اطبعها.</p><button class="btn light" onclick="showEditor()">فتح المحرر</button></div>
-      <div class="card"><h3>📚 مكتبتي</h3><p class="muted">مساحة تنظيمية للروابط والمراجع القانونية.</p><button class="btn light" onclick="showLibrary()">فتح مكتبتي</button></div>
-    </div>
-    <div id="workspaceTool" style="margin-top:14px"></div>
-  </div>
-  <div id="agentTools" class="hidden">
-    <div class="card"><h3>إضافة عقار</h3><p class="muted">يُرسل العقار للمراجعة، ولا يظهر للعامة قبل نشره واعتماده.</p>
-      <form id="propertyForm" onsubmit="submitProperty(event)"><div class="form-grid">
-        <div class="field"><label>عنوان العقار</label><input id="propertyTitle" required maxlength="180"></div>
-        <div class="field"><label>المدينة</label><input id="propertyCity" required maxlength="100"></div>
-        <div class="field"><label>نوع العقار</label><select id="propertyType"><option>سكني</option><option>تجاري</option><option>أرض</option><option>مزرعة</option><option>أخرى</option></select></div>
-        <div class="field"><label>نوع العملية</label><select id="transactionType"><option value="sale">بيع</option><option value="rent">إيجار</option></select></div>
-        <div class="field"><label>السعر</label><input id="propertyPrice" type="number" min="0"></div>
-        <div class="field full"><label>الوصف</label><textarea id="propertyDescription"></textarea></div>
-      </div><button class="btn" style="margin-top:12px">إرسال للمراجعة</button></form>
-    </div>
-  </div>
-  <div id="applicationArea" class="card hidden" style="margin-top:14px">
-    <h3>طلب اعتماد مهني</h3><p class="muted">أكمل بيانات طلب المحاماة أو الوساطة. لا يتم تفعيل الحساب المهني إلا بعد موافقة الإدارة.</p>
-    <form id="applicationForm" onsubmit="submitApplication(event)"><div class="form-grid">
-      <div class="field"><label>رقم الترخيص / القيد</label><input id="licenseNumber" required></div>
-      <div class="field"><label>التخصص أو مجال العمل</label><input id="applicationSpecialty"></div>
-      <div class="field"><label>المدينة</label><input id="applicationCity"></div>
-      <div class="field"><label>نطاق الخدمة</label><input id="applicationArea"></div>
-    </div><button class="btn" style="margin-top:12px">إرسال طلب الاعتماد</button></form>
-  </div>
-</section>
-
-<section class="panel" id="panel-admin">
-  <div class="section-head"><h2>لوحة الإدارة</h2><button class="btn light" onclick="loadAdminData()">تحديث البيانات</button></div>
-  <div class="notice warn">تظهر هذه اللوحة لحسابات الإدارة فقط. صلاحيات التعديل الفعلية يحددها Supabase RLS.</div>
-  <div class="stats" id="adminStats"></div>
-  <div class="tabs">
-    <button class="tab active" onclick="adminTab('users',this)">الحسابات</button>
-    <button class="tab" onclick="adminTab('applications',this)">طلبات الاعتماد</button>
-    <button class="tab" onclick="adminTab('content',this)">نشر المحتوى</button>
-    <button class="tab" onclick="adminTab('messages',this)">رسائل التواصل</button>
-  </div>
-  <div id="admin-users" class="admin-sub">
-    <div class="section-head"><h3>إدارة الحسابات</h3></div><div id="usersTable" class="table-wrap"></div>
-  </div>
-  <div id="admin-applications" class="admin-sub hidden">
-    <div class="section-head"><h3>طلبات المحامين والوسطاء</h3></div><div id="applicationsTable" class="list"></div>
-  </div>
-  <div id="admin-content" class="admin-sub hidden">
-    <div class="grid">
-      <div class="card"><h3>نشر منشور / مقال</h3><form id="articleForm" onsubmit="publishArticle(event)">
-        <div class="field"><label>العنوان</label><input id="articleTitle" required maxlength="180"></div>
-        <div class="field"><label>التصنيف</label><select id="articleCategory"><option>عام</option><option>قانوني</option><option>عقاري</option><option>إعلان</option><option>تعميم</option></select></div>
-        <div class="field"><label>المحتوى</label><textarea id="articleContent" required></textarea></div><button class="btn" style="margin-top:10px">نشر</button>
-      </form></div>
-      <div class="card"><h3>إضافة إعلان / تعميم</h3><form id="announcementForm" onsubmit="publishAnnouncement(event)">
-        <div class="field"><label>العنوان</label><input id="announcementTitle" required maxlength="180"></div>
-        <div class="field"><label>الفئة المستهدفة</label><select id="announcementAudience"><option value="all">الجميع</option><option value="lawyers">المحامون</option><option value="agents">الوسطاء</option><option value="clients">العملاء</option></select></div>
-        <div class="field"><label>المحتوى</label><textarea id="announcementContent" required></textarea></div><button class="btn" style="margin-top:10px">نشر الإعلان</button>
-      </form></div>
-    </div>
-  </div>
-  <div id="admin-messages" class="admin-sub hidden"><div class="section-head"><h3>رسائل المستخدمين</h3></div><div id="messagesList" class="list"></div></div>
-</section>
 </main>
 
-<footer class="footer">© <span id="year"></span> مستشارك — منصة الخدمات القانونية والعقارية<br><span class="small">تخضع الحسابات المهنية والمحتويات لمراجعة واعتماد الإدارة.</span></footer>
+<footer>
+ © Mstchrk | مستشارك
+ <br>
+ <button onclick="openAdmin()">دخول إدارة المنصة</button>
+</footer>
 
-<div class="modal-back" id="authModal" role="dialog" aria-modal="true">
- <div class="modal">
-  <div class="modal-head"><h2 id="authTitle">تسجيل الدخول</h2><button class="icon-btn" onclick="closeModal()">✕</button></div>
-  <div id="authNotice"></div>
-  <div class="tabs"><button class="tab active" id="loginMode" onclick="setAuthMode('login')">دخول</button><button class="tab" id="registerMode" onclick="setAuthMode('register')">حساب جديد</button></div>
-  <form id="authForm" onsubmit="submitAuth(event)">
-   <div id="registerFields" class="hidden">
-    <div class="field"><label>الاسم الكامل</label><input id="fullName" maxlength="120"></div>
-    <div class="field"><label>رقم الهاتف</label><input id="phone" maxlength="30"></div>
-    <div class="field"><label>نوع الحساب</label><select id="accountType"><option value="client">عميل</option><option value="lawyer">محامٍ</option><option value="agent">وسيط عقاري</option></select></div>
-   </div>
-   <div class="field"><label>البريد الإلكتروني</label><input id="authEmail" type="email" required autocomplete="email"></div>
-   <div class="field"><label>كلمة المرور</label><input id="authPassword" type="password" required minlength="8" autocomplete="current-password"></div>
-   <button class="btn" style="width:100%;margin-top:14px" id="authSubmit">دخول</button>
-   <button type="button" class="btn light" style="width:100%;margin-top:8px" onclick="resetPassword()">إرسال رابط إعادة تعيين كلمة المرور</button>
-  </form>
- </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-/* ========================= إعداد Supabase =========================
-   ضع رابط مشروعك ومفتاح anon/publishable هنا فقط.
-   ممنوع وضع service_role أو أي مفتاح سري داخل ملف HTML.
-*/
-const SUPABASE_URL = "ضع_رابط_مشروعك_هنا";
-const SUPABASE_ANON_KEY = "ضع_مفتاح_anon_او_publishable_هنا";
-let sb = null, currentUser = null, profile = null, isAdmin = false, authMode = "login";
-let lawyersCache = [], propertiesCache = [];
+// قاعدة بيانات النسخة التجريبية
+const KEY="MSTCHRK_SINGLE_FILE_V2";
+let db;
+try{
+ db=JSON.parse(localStorage.getItem(KEY))||{users:[],posts:[],notes:[],admin:null};
+}catch(e){
+ db={users:[],posts:[],notes:[],admin:null};
+}
+let current=null;
+let adminOn=false;
+let recognition=null;
 
-const $ = id => document.getElementById(id);
-const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const ready = () => !!sb;
-function initSupabase(){
-  if(!window.supabase){showGlobal("تعذر تحميل مكتبة Supabase. تحقق من الاتصال بالإنترنت.","error");return;}
-  if(SUPABASE_URL.startsWith("ضع_") || SUPABASE_ANON_KEY.startsWith("ضع_")){
-    showGlobal("الواجهة جاهزة. لإتاحة الحسابات والبيانات، أدخل رابط مشروع Supabase ومفتاح anon/publishable في إعدادات الكود.","warn");return;
-  }
-  try{sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);restoreSession();}
-  catch(e){showGlobal("تعذر تهيئة الاتصال: "+e.message,"error");}
+function save(){
+ try{
+  localStorage.setItem(KEY,JSON.stringify(db));
+ }catch(e){
+  alert("مساحة التخزين ممتلئة. حاول استخدام صور أصغر.");
+ }
 }
-function showGlobal(msg,type="notice"){
-  let el=document.getElementById("globalNotice");
-  if(!el){el=document.createElement("div");el.id="globalNotice";el.className="container";document.querySelector("main").prepend(el);}
-  el.innerHTML=`<div class="notice ${type}">${esc(msg)}</div>`;
+function go(id){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ window.scrollTo(0,0);
+ if(id==="dashboard")openDashboard();
+ if(id==="profile")renderProfile();
+ if(id==="feed")renderPosts();
+ if(id==="calendar")renderNotes();
+ if(id==="admin")renderAdmin();
 }
-function notify(msg,type="success"){
-  const el=$("authNotice"); if(el){el.innerHTML=`<div class="notice ${type}">${esc(msg)}</div>`;}
-  else showGlobal(msg,type);
+function esc(s){
+ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-function go(name){
-  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
-  document.querySelectorAll("#mainTabs .tab").forEach(t=>t.classList.toggle("active",t.dataset.panel===name));
-  $("panel-"+name)?.classList.add("active");
-  if(name==="lawyers")loadLawyers(); if(name==="properties")loadProperties();
-  if(name==="feed")loadArticles(); if(name==="announcements")loadAnnouncements();
-  if(name==="admin"&&isAdmin)loadAdminData();
-  window.scrollTo({top:0,behavior:"smooth"});
+function roleName(r){
+ return ({lawyer:"محامٍ",client:"عميل",agent:"وسيط عقاري",researcher:"باحث قانوني",trainee:"متدرب",judge:"قاضٍ"})[r]||r;
 }
-function openAuth(mode){setAuthMode(mode);$("authModal").classList.add("show");}
-function closeModal(){$("authModal").classList.remove("show");}
-function setAuthMode(mode){
-  authMode=mode; $("authTitle").textContent=mode==="login"?"تسجيل الدخول":"إنشاء حساب جديد";
-  $("registerFields").classList.toggle("hidden",mode!=="register");
-  $("loginMode").classList.toggle("active",mode==="login");$("registerMode").classList.toggle("active",mode==="register");
-  $("authSubmit").textContent=mode==="login"?"دخول":"إنشاء الحساب";$("authNotice").innerHTML="";
+function readImage(file,callback){
+ if(!file){callback("");return;}
+ if(!file.type.startsWith("image/")){alert("اختر ملف صورة صالحاً.");return;}
+ if(file.size>1200000){alert("حجم الصورة كبير. اختر صورة أقل من 1.2 ميجابايت.");return;}
+ const reader=new FileReader();
+ reader.onload=()=>callback(reader.result);
+ reader.readAsDataURL(file);
 }
-async function restoreSession(){
-  const {data,error}=await sb.auth.getSession(); if(error)console.warn(error);
-  if(data.session){currentUser=data.session.user;await loadProfile();}
-  else updateHeader();
-  sb.auth.onAuthStateChange(async (_event,session)=>{
-    currentUser=session?.user||null;
-    if(currentUser) await loadProfile(); else {profile=null;isAdmin=false;updateHeader();}
+
+// التسجيل
+document.getElementById("registerForm").addEventListener("submit",function(e){
+ e.preventDefault();
+ const email=document.getElementById("rEmail").value.trim().toLowerCase();
+ const password=document.getElementById("rPass").value;
+ const confirm=document.getElementById("rConfirm").value;
+ const msg=document.getElementById("registerMsg");
+ if(password!==confirm){msg.textContent="كلمتا المرور غير متطابقتين.";return;}
+ if(password.length<8){msg.textContent="كلمة المرور يجب أن تكون 8 أحرف على الأقل.";return;}
+ if(db.users.some(u=>u.email===email)){msg.textContent="البريد مسجل مسبقاً.";return;}
+ if(!document.getElementById("rAgree").checked){msg.textContent="يجب الموافقة على الشروط.";return;}
+ const file=document.getElementById("rPhoto").files[0];
+ readImage(file,photo=>{
+  const user={
+   id:Date.now(),role:document.getElementById("rRole").value,
+   name:document.getElementById("rName").value.trim(),
+   national:document.getElementById("rNational").value,
+   license:document.getElementById("rLicense").value,
+   phone:document.getElementById("rPhone").value,
+   email,city:document.getElementById("rCity").value,
+   address:document.getElementById("rAddress").value,
+   password,signature:document.getElementById("rSignature").value,
+   photo,bio:"",status:"pending",created:new Date().toISOString()
+  };
+  db.users.push(user);save();
+  document.getElementById("registerForm").reset();
+  msg.innerHTML='<div class="notice">تم إرسال طلبك بنجاح. انتظر موافقة المدير لتفعيل الحساب.</div>';
+ });
+});
+
+// الدخول والخروج
+function login(){
+ const email=document.getElementById("lEmail").value.trim().toLowerCase();
+ const pass=document.getElementById("lPass").value;
+ const u=db.users.find(x=>x.email===email&&x.password===pass);
+ const msg=document.getElementById("loginMsg");
+ if(!u){msg.textContent="بيانات الدخول غير صحيحة.";return;}
+ if(u.status==="pending"){msg.textContent="حسابك قيد مراجعة المدير.";return;}
+ if(u.status==="suspended"){msg.textContent="تم إيقاف الحساب. راجع الإدارة.";return;}
+ if(u.status!=="approved"){msg.textContent="لا يمكن الدخول بهذا الحساب.";return;}
+ current=u;go("dashboard");
+}
+function logout(){current=null;go("home");}
+function openDashboard(){
+ if(!current){go("login");return;}
+ document.getElementById("welcome").textContent="مرحباً "+current.name+" — "+roleName(current.role);
+}
+function needUser(){
+ if(!current){go("login");return false;}
+ if(current.status!=="approved"){current=null;go("login");return false;}
+ return true;
+}
+
+// الملف الشخصي
+function renderProfile(){
+ if(!needUser())return;
+ document.getElementById("profileDetails").innerHTML=`
+ ${current.photo?`<img class="avatar" src="${current.photo}" alt="الصورة الشخصية">`:""}
+ <p><b>الاسم:</b> ${esc(current.name)}</p>
+ <p><b>نوع الحساب:</b> ${roleName(current.role)}</p>
+ <p><b>البريد:</b> ${esc(current.email)}</p>
+ <p><b>الهاتف:</b> ${esc(current.phone)}</p>
+ <p><b>رقم الترخيص:</b> ${esc(current.license||"غير مسجل")}</p>
+ <p><b>المدينة:</b> ${esc(current.city)}</p>
+ <p><b>التوقيع:</b> ${esc(current.signature)}</p>`;
+ document.getElementById("bio").value=current.bio||"";
+}
+function saveProfile(){
+ if(!needUser())return;
+ current.bio=document.getElementById("bio").value;
+ const f=document.getElementById("newPhoto").files[0];
+ readImage(f,img=>{
+  if(img)current.photo=img;
+  save();renderProfile();alert("تم حفظ الملف الشخصي.");
+ });
+}
+function changePassword(){
+ if(!needUser())return;
+ const old=document.getElementById("oldPass").value;
+ const n=document.getElementById("newPass").value;
+ const c=document.getElementById("confirmPass").value;
+ const m=document.getElementById("passMsg");
+ if(old!==current.password){m.textContent="كلمة المرور الحالية غير صحيحة.";return;}
+ if(n.length<8){m.textContent="كلمة المرور الجديدة قصيرة.";return;}
+ if(n!==c){m.textContent="تأكيد كلمة المرور غير مطابق.";return;}
+ current.password=n;save();
+ m.textContent="تم تغيير كلمة المرور في هذه النسخة التجريبية.";
+}
+
+// المنشورات
+function createPost(){
+ if(!needUser())return;
+ const text=document.getElementById("postText").value.trim();
+ const f=document.getElementById("postPhoto").files[0];
+ if(!text&&!f){alert("اكتب نصاً أو اختر صورة.");return;}
+ readImage(f,img=>{
+  db.posts.unshift({id:Date.now(),userId:current.id,name:current.name,text,image:img,likes:[],comments:[],date:new Date().toLocaleString("ar")});
+  save();document.getElementById("postText").value="";
+  document.getElementById("postPhoto").value="";renderPosts();
+ });
+}
+function renderPosts(){
+ if(!needUser())return;
+ const box=document.getElementById("posts");box.innerHTML="";
+ if(!db.posts.length){box.textContent="لا توجد منشورات حتى الآن.";return;}
+ db.posts.forEach(p=>{
+  const liked=p.likes.includes(current.id);
+  const el=document.createElement("div");el.className="card";
+  el.innerHTML=`<b>${esc(p.name)}</b><p class="muted">${esc(p.date)}</p>
+  <p>${esc(p.text).replace(/\n/g,"<br>")}</p>
+  ${p.image?`<img class="post-image" src="${p.image}" alt="صورة المنشور">`:""}
+  <p>الإعجابات: ${p.likes.length}</p>
+  <div class="actions">
+   <button class="secondary" data-like>${liked?"إلغاء الإعجاب":"إعجاب"}</button>
+   ${p.userId===current.id?'<button class="danger" data-delete>حذف المنشور</button>':""}
+  </div>
+  <div class="field"><input data-comment placeholder="اكتب تعليقاً"><button data-send>إرسال التعليق</button></div>
+  <div data-comments></div>`;
+  const comments=el.querySelector("[data-comments]");
+  p.comments.forEach(c=>{
+   const line=document.createElement("p");line.className="notice";
+   line.textContent=c.name+": "+c.text;comments.appendChild(line);
   });
+  el.querySelector("[data-like]").onclick=()=>toggleLike(p.id);
+  const del=el.querySelector("[data-delete]");
+  if(del)del.onclick=()=>deletePost(p.id);
+  el.querySelector("[data-send]").onclick=()=>{
+   const input=el.querySelector("[data-comment]");
+   const value=input.value.trim();if(!value)return;
+   p.comments.push({name:current.name,userId:current.id,text:value});
+   save();renderPosts();
+  };
+  box.appendChild(el);
+ });
 }
-async function submitAuth(e){
-  e.preventDefault(); if(!ready()){notify("أدخل إعدادات Supabase أولاً.","error");return;}
-  const email=$("authEmail").value.trim(),password=$("authPassword").value;
-  $("authSubmit").disabled=true;
-  try{
-    if(authMode==="login"){
-      const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;
-      currentUser=data.user;await loadProfile();closeModal();notify("تم تسجيل الدخول.","success");
-    }else{
-      const name=$("fullName").value.trim(),phone=$("phone").value.trim(),type=$("accountType").value;
-      if(!name){throw new Error("يرجى إدخال الاسم الكامل.");}
-      const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:name}}});if(error)throw error;
-      if(data.user){
-        currentUser=data.user;
-        const {error:profileError}=await sb.from("profiles").upsert({
-          id:data.user.id,full_name:name,phone:phone||null,email,
-          account_type:type,status:"pending",account_status:"pending",updated_at:new Date().toISOString()
-        },{onConflict:"id"});
-        if(profileError)throw new Error("تم إنشاء حساب الدخول، لكن تعذر إنشاء الملف الشخصي بسبب صلاحيات قاعدة البيانات: "+profileError.message);
-        if(type==="lawyer"||type==="agent"){
-          const table=type==="lawyer"?"lawyer_applications":"real_estate_agents";
-          if(type==="lawyer"){
-            // يرسل طلب المحامي من النموذج المهني بعد تسجيل الدخول.
-          }else{
-            // إنشاء سجل الوسيط يتم من نموذج طلب الاعتماد أو بعد تجهيز بياناته.
-          }
-        }
-        await loadProfile();closeModal();
-        notify("تم إنشاء الحساب. سيبقى قيد المراجعة حتى اعتماد الإدارة.","success");
-      }
-    }
-  }catch(err){notify(err.message||"تعذر إتمام العملية.","error");}
-  finally{$("authSubmit").disabled=false;}
+function toggleLike(id){
+ const p=db.posts.find(x=>x.id===id);if(!p)return;
+ if(p.likes.includes(current.id))p.likes=p.likes.filter(x=>x!==current.id);
+ else p.likes.push(current.id);
+ save();renderPosts();
 }
-async function resetPassword(){
-  if(!ready()){notify("أدخل إعدادات Supabase أولاً.","error");return;}
-  const email=$("authEmail").value.trim();if(!email){notify("أدخل البريد الإلكتروني أولاً.","error");return;}
-  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
-  notify(error?error.message:"إذا كان البريد مسجلاً، فسيصل رابط إعادة تعيين كلمة المرور وفق إعدادات البريد في Supabase.",error?"error":"success");
+function deletePost(id){
+ const p=db.posts.find(x=>x.id===id);
+ if(!p||p.userId!==current.id)return;
+ if(confirm("هل تريد حذف المنشور؟")){
+  db.posts=db.posts.filter(x=>x.id!==id);save();renderPosts();
+ }
 }
-async function logout(){if(ready())await sb.auth.signOut();currentUser=null;profile=null;isAdmin=false;updateHeader();go("home");}
-async function loadProfile(){
-  if(!currentUser||!ready())return;
-  const {data,error}=await sb.from("profiles").select("*").eq("id",currentUser.id).maybeSingle();
-  profile=data||null;
-  if(error)console.warn("profile:",error.message);
-  const {data:adminData,error:adminError}=await sb.rpc("is_admin");
-  isAdmin=!adminError&&adminData===true;
-  updateHeader();
+
+// المفكرة
+function addNote(){
+ if(!needUser())return;
+ const title=document.getElementById("noteTitle").value.trim();
+ const body=document.getElementById("noteBody").value.trim();
+ if(!title||!body){alert("أدخل العنوان والتفاصيل.");return;}
+ db.notes.push({id:Date.now(),userId:current.id,title,body,date:document.getElementById("noteDate").value});
+ save();document.getElementById("noteTitle").value="";
+ document.getElementById("noteBody").value="";
+ document.getElementById("noteDate").value="";renderNotes();
 }
-function updateHeader(){
-  $("userLabel").textContent=currentUser?(profile?.full_name||currentUser.email):"زائر";
-  $("loginTop").classList.toggle("hidden",!!currentUser);$("registerTop").classList.toggle("hidden",!!currentUser);
-  $("logoutTop").classList.toggle("hidden",!currentUser);
-  $("workspaceTab").classList.toggle("hidden",!currentUser);
-  $("adminTab").classList.toggle("hidden",!isAdmin);
-  if(currentUser)prepareWorkspace();
+function renderNotes(){
+ if(!needUser())return;
+ const box=document.getElementById("notes");box.innerHTML="";
+ const list=db.notes.filter(n=>n.userId===current.id);
+ if(!list.length){box.textContent="لا توجد ملاحظات محفوظة.";return;}
+ list.forEach(n=>{
+  const el=document.createElement("div");el.className="card";
+  el.innerHTML=`<h3>${esc(n.title)}</h3><p>${esc(n.body)}</p><p class="muted">الموعد: ${esc(n.date||"غير محدد")}</p><button class="danger">حذف</button>`;
+  el.querySelector("button").onclick=()=>{
+   if(confirm("حذف هذه الملاحظة؟")){
+    db.notes=db.notes.filter(x=>x.id!==n.id);save();renderNotes();
+   }
+  };
+  box.appendChild(el);
+ });
 }
-function statusClass(s){return ["approved","published"].includes(s)?"approved":s==="rejected"||s==="suspended"?"rejected":"pending";}
-function statusText(s){return ({pending:"قيد المراجعة",approved:"معتمد",published:"منشور",rejected:"مرفوض",suspended:"موقوف",active:"نشط"})[s]||s||"غير محدد";}
-async function loadLawyers(){
-  if(!ready()){$("lawyersList").innerHTML='<div class="empty">اربط Supabase لعرض الدليل.</div>';return;}
-  const {data,error}=await sb.from("profiles").select("id,full_name,phone,account_type,status,city").eq("account_type","lawyer").eq("status","approved").order("full_name");
-  if(error){$("lawyersList").innerHTML=`<div class="empty">${esc(error.message)}</div>`;return;}
-  lawyersCache=data||[];filterLawyers();
+
+// المستندات
+function fileDownload(content,name,type){
+ const blob=new Blob([content],{type});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");a.href=url;a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function filterLawyers(){
-  const q=($("lawyerSearch")?.value||"").toLowerCase(),sp=$("lawyerSpecialty")?.value||"";
-  const rows=lawyersCache.filter(x=>(x.full_name||"").toLowerCase().includes(q));
-  $("lawyersList").innerHTML=rows.length?rows.map(x=>`<article class="card"><h3>${esc(x.full_name)}</h3><p class="muted">محامٍ معتمد ${x.city?"• "+esc(x.city):""}</p><span class="badge approved">معتمد</span><div style="margin-top:12px"><button class="btn light" onclick="requestContact('طلب التواصل مع المحامي: ${esc(x.full_name)}')">طلب تواصل عبر الإدارة</button></div></article>`).join(""):'<div class="empty">لا توجد نتائج مطابقة حالياً.</div>';
+function downloadTXT(){
+ const title=document.getElementById("docTitle").value||"مستند";
+ fileDownload(document.getElementById("docText").value,title+".txt","text/plain;charset=utf-8");
 }
-async function loadProperties(){
-  if(!ready()){$("propertiesList").innerHTML='<div class="empty">اربط Supabase لعرض العقارات.</div>';return;}
-  const {data,error}=await sb.from("properties").select("id,title,description,property_type,transaction_type,city,price,status,created_at").eq("status","published").order("created_at",{ascending:false});
-  if(error){$("propertiesList").innerHTML=`<div class="empty">${esc(error.message)}</div>`;return;}
-  propertiesCache=data||[];
-  $("propertiesList").innerHTML=propertiesCache.length?propertiesCache.map(p=>`<article class="card"><span class="badge published">منشور</span><h3 style="margin-top:9px">${esc(p.title)}</h3><p class="muted">${esc(p.city||"")} • ${esc(p.property_type||"عقار")} • ${p.transaction_type==="rent"?"إيجار":"بيع"}</p><p>${esc(p.description||"لا يوجد وصف.")}</p><strong>${p.price?Number(p.price).toLocaleString("ar")+" ر.ي":"السعر عند التواصل"}</strong><div style="margin-top:12px"><button class="btn" onclick="requestContact('طلب التواصل بشأن العقار: ${esc(p.title)}')">طلب تواصل عبر الإدارة</button></div></article>`).join(""):'<div class="empty">لا توجد عقارات منشورة حالياً.</div>';
+function downloadWord(){
+ const title=document.getElementById("docTitle").value||"مستند";
+ const text=document.getElementById("docText").value;
+ const html=`<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="UTF-8"><body><h2>${esc(title)}</h2><p>${esc(text).replace(/\n/g,"<br>")}</p></body></html>`;
+ fileDownload(html,title+".doc","application/msword");
 }
-async function loadArticles(){
-  if(!ready()){$("feedList").innerHTML='<div class="empty">اربط Supabase لعرض المنشورات.</div>';return;}
-  const {data,error}=await sb.from("articles").select("id,title,content,category,publication_type,status,created_at").eq("status","published").order("created_at",{ascending:false});
-  if(error){$("feedList").innerHTML=`<div class="empty">${esc(error.message)}</div>`;return;}
-  $("feedList").innerHTML=data?.length?data.map(a=>`<article class="list-item"><span class="badge published">${esc(a.category||"منشور")}</span><h3>${esc(a.title)}</h3><div class="feed-post">${esc(a.content||"")}</div><div class="muted small" style="margin-top:9px">${new Date(a.created_at).toLocaleDateString("ar")}</div></article>`).join(""):'<div class="empty">لا توجد منشورات منشورة حالياً.</div>';
+function printDoc(){
+ const title=document.getElementById("docTitle").value||"مستند";
+ const text=document.getElementById("docText").value;
+ const w=window.open("","_blank");
+ if(!w){alert("اسمح بفتح نافذة الطباعة.");return;}
+ w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="UTF-8"><title>${esc(title)}</title><style>body{font-family:Tahoma;padding:35px;line-height:2}h2{text-align:center}</style><h2>${esc(title)}</h2><p>${esc(text).replace(/\n/g,"<br>")}</p><script>window.onload=()=>window.print()<\/script></html>`);
+ w.document.close();
 }
-async function loadAnnouncements(){
-  if(!ready()){$("announcementsList").innerHTML='<div class="empty">اربط Supabase لعرض الإعلانات.</div>';return;}
-  const {data,error}=await sb.from("announcements").select("id,title,content,target_audience,created_at").eq("published",true).order("created_at",{ascending:false});
-  if(error){$("announcementsList").innerHTML=`<div class="empty">${esc(error.message)}</div>`;return;}
-  $("announcementsList").innerHTML=data?.length?data.map(a=>`<article class="list-item"><span class="badge published">إعلان إداري</span><h3>${esc(a.title)}</h3><div class="feed-post">${esc(a.content)}</div><div class="muted small">${new Date(a.created_at).toLocaleDateString("ar")}</div></article>`).join(""):'<div class="empty">لا توجد إعلانات حالياً.</div>';
+
+// الإملاء الصوتي
+function startVoice(){
+ const API=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!API){alert("المتصفح لا يدعم الإملاء الصوتي.");return;}
+ if(recognition){recognition.stop();}
+ recognition=new API();recognition.lang="ar-SA";
+ recognition.continuous=true;recognition.interimResults=false;
+ recognition.onresult=e=>{
+  let value="";
+  for(let i=e.resultIndex;i<e.results.length;i++){
+   if(e.results[i].isFinal)value+=e.results[i][0].transcript+" ";
+  }
+  document.getElementById("docText").value+=" "+value;
+ };
+ recognition.onerror=()=>document.getElementById("voiceMsg").textContent="تعذر استخدام الميكروفون أو التعرف على الصوت.";
+ recognition.onend=()=>document.getElementById("voiceMsg").textContent="توقف الإملاء الصوتي.";
+ try{recognition.start();document.getElementById("voiceMsg").textContent="الإملاء الصوتي يعمل.";}
+ catch(e){document.getElementById("voiceMsg").textContent="تعذر بدء الإملاء.";}
 }
-function requestContact(subject){$("contactSubject").value=subject;$("contactKind").value=subject.includes("عقار")?"طلب التواصل بشأن عقار":"طلب التواصل مع محامٍ";go("contact");}
-async function sendContact(e){
-  e.preventDefault();if(!ready()){showGlobal("اربط Supabase أولاً حتى يتم إرسال الرسالة.","warn");return;}
-  const payload={user_id:currentUser?.id||null,subject:$("contactSubject").value.trim(),message:"نوع الطلب: "+$("contactKind").value+"\n\n"+$("contactMessage").value.trim(),status:"open"};
-  const {error}=await sb.from("contact_messages").insert(payload);
-  if(error){showGlobal("تعذر إرسال الرسالة: "+error.message,"error");return;}
-  e.target.reset();showGlobal("تم إرسال طلبك إلى الإدارة.","success");
+function stopVoice(){
+ if(recognition){recognition.stop();recognition=null;}
+ document.getElementById("voiceMsg").textContent="تم إيقاف الإملاء.";
 }
-function prepareWorkspace(){
-  const s=profile?.status||profile?.account_status||"pending";
-  $("accountStatus").textContent=statusText(s);$("accountStatus").className="badge "+statusClass(s);
-  const approved=s==="approved";
-  $("workspaceStatus").textContent=approved?"تم اعتماد حسابك. الأدوات المتاحة تظهر أدناه.":"حسابك غير معتمد بعد. يمكنك متابعة طلب الاعتماد، وستُتاح الأدوات المهنية بعد موافقة الإدارة.";
-  $("lawyerTools").classList.toggle("hidden",!approved||profile?.account_type!=="lawyer");
-  $("agentTools").classList.toggle("hidden",!approved||profile?.account_type!=="agent");
-  $("applicationArea").classList.toggle("hidden",!currentUser||profile?.account_type==="client"||approved);
+
+// المدير
+function openAdmin(){
+ if(db.admin){
+  document.getElementById("adminSetup").classList.add("hidden");
+  document.getElementById("adminLogin").classList.remove("hidden");
+ }else{
+  document.getElementById("adminSetup").classList.remove("hidden");
+  document.getElementById("adminLogin").classList.add("hidden");
+ }
+ go("adminAccess");
 }
-async function submitApplication(e){
-  e.preventDefault();if(!currentUser){openAuth("login");return;}
-  if(!ready())return;
-  const type=profile?.account_type;
-  try{
-    if(type==="lawyer"){
-      const {error}=await sb.from("lawyer_applications").insert({user_id:currentUser.id,license_number:$("licenseNumber").value.trim(),specialty:$("applicationSpecialty").value.trim()||null,city:$("applicationCity").value.trim()||null,application_status:"pending"});
-      if(error)throw error;
-    }else if(type==="agent"){
-      const {error}=await sb.from("real_estate_agents").insert({user_id:currentUser.id,bio:null,city:$("applicationCity").value.trim()||null,service_area:$("applicationArea").value.trim()||null,approved:false});
-      if(error)throw error;
-    }else throw new Error("هذا النموذج مخصص للحسابات المهنية.");
-    notify("تم إرسال طلب الاعتماد للمراجعة.","success");e.target.reset();
-  }catch(err){showGlobal("تعذر إرسال الطلب: "+err.message,"error");}
+function createAdmin(){
+ if(db.admin){alert("تم إنشاء المدير مسبقاً.");return;}
+ const name=document.getElementById("aName").value.trim();
+ const email=document.getElementById("aEmail").value.trim().toLowerCase();
+ const pass=document.getElementById("aPass").value;
+ if(!name||!email||pass.length<10){alert("أدخل البيانات كاملة واجعل كلمة المرور 10 أحرف على الأقل.");return;}
+ db.admin={name,email,password:pass};save();
+ document.getElementById("adminSetup").classList.add("hidden");
+ document.getElementById("adminLogin").classList.remove("hidden");
+ document.getElementById("adminMsg").textContent="تم إعداد المدير. سجل الدخول.";
 }
-async function submitProperty(e){
-  e.preventDefault();if(!currentUser||profile?.status!=="approved"){showGlobal("يلزم تسجيل الدخول واعتماد حساب الوسيط أولاً.","warn");return;}
-  if(!ready())return;
-  const {data:agent,error:agentErr}=await sb.from("real_estate_agents").select("id").eq("user_id",currentUser.id).eq("approved",true).maybeSingle();
-  if(agentErr||!agent){showGlobal("لم يتم العثور على ملف وسيط معتمد لهذا الحساب.","error");return;}
-  const {error}=await sb.from("properties").insert({agent_id:agent.id,title:$("propertyTitle").value.trim(),description:$("propertyDescription").value.trim(),property_type:$("propertyType").value,transaction_type:$("transactionType").value,city:$("propertyCity").value.trim(),price:$("propertyPrice").value?Number($("propertyPrice").value):null,status:"pending"});
-  if(error){showGlobal("تعذر إرسال العقار: "+error.message,"error");return;}
-  e.target.reset();showGlobal("تم إرسال العقار للمراجعة. لن يظهر قبل نشره من الإدارة.","success");
+function adminLogin(){
+ if(!db.admin)return;
+ const email=document.getElementById("alEmail").value.trim().toLowerCase();
+ const pass=document.getElementById("alPass").value;
+ if(email!==db.admin.email||pass!==db.admin.password){
+  document.getElementById("adminMsg").textContent="بيانات المدير غير صحيحة.";return;
+ }
+ adminOn=true;go("admin");
 }
-async function loadAdminData(){
-  if(!isAdmin)return;
-  const [u,a,m,p,r]=await Promise.all([
-    sb.from("profiles").select("id,full_name,email,account_type,status,account_status,created_at").order("created_at",{ascending:false}).limit(200),
-    sb.from("lawyer_applications").select("id,user_id,license_number,specialty,city,application_status,created_at").order("created_at",{ascending:false}).limit(100),
-    sb.from("contact_messages").select("id,user_id,subject,message,status,created_at").order("created_at",{ascending:false}).limit(100),
-    sb.from("properties").select("id,status").limit(500),
-    sb.from("articles").select("id,status").limit(500)
-  ]);
-  const users=u.data||[],apps=a.data||[],msgs=m.data||[];
-  $("adminStats").innerHTML=[["الحسابات",users.length],["طلبات المحامين",apps.length],["رسائل التواصل",msgs.length],["العقارات",p.data?.length||0]].map(x=>`<div class="card stat"><span class="muted small">${x[0]}</span><strong>${x[1]}</strong></div>`).join("");
-  $("usersTable").innerHTML=u.error?`<div class="notice error">${esc(u.error.message)}</div>`:users.length?`<table><thead><tr><th>الاسم</th><th>البريد</th><th>النوع</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${users.map(x=>`<tr><td>${esc(x.full_name)}</td><td>${esc(x.email)}</td><td>${esc(x.account_type)}</td><td><span class="badge ${statusClass(x.status)}">${statusText(x.status)}</span></td><td><button class="btn light" onclick="changeUserStatus('${x.id}','approved')">اعتماد</button> <button class="btn danger" onclick="changeUserStatus('${x.id}','suspended')">إيقاف</button></td></tr>`).join("")}</tbody></table>`:'<div class="empty">لا توجد حسابات.</div>';
-  $("applicationsTable").innerHTML=a.error?`<div class="notice error">${esc(a.error.message)}</div>`:apps.length?apps.map(x=>`<div class="list-item"><h4>طلب محاماة — ${esc(x.license_number)}</h4><p class="muted">${esc(x.specialty||"") } • ${esc(x.city||"")} • ${statusText(x.application_status)}</p><div class="row"><button class="btn" onclick="reviewLawyer('${x.id}','${x.user_id}','approved')">اعتماد</button><button class="btn danger" onclick="reviewLawyer('${x.id}','${x.user_id}','rejected')">رفض</button></div></div>`).join(""):'<div class="empty">لا توجد طلبات محاماة.</div>';
-  $("messagesList").innerHTML=m.error?`<div class="notice error">${esc(m.error.message)}</div>`:msgs.length?msgs.map(x=>`<div class="list-item"><h4>${esc(x.subject)}</h4><p>${esc(x.message)}</p><div class="muted small">الحالة: ${esc(x.status)} • ${new Date(x.created_at).toLocaleString("ar")}</div><button class="btn light" onclick="replyMessage('${x.id}')">تحديث الحالة / الرد</button></div>`).join(""):'<div class="empty">لا توجد رسائل.</div>';
+function adminLogout(){adminOn=false;go("home");}
+function renderAdmin(){
+ if(!adminOn){go("adminAccess");return;}
+ document.getElementById("countPending").textContent=db.users.filter(u=>u.status==="pending").length;
+ document.getElementById("countApproved").textContent=db.users.filter(u=>u.status==="approved").length;
+ document.getElementById("countSuspended").textContent=db.users.filter(u=>u.status==="suspended").length;
+ const box=document.getElementById("adminUsers");box.innerHTML="";
+ db.users.forEach(u=>{
+  const el=document.createElement("div");el.className="card";
+  el.innerHTML=`<h3>${esc(u.name)}</h3>
+  <p>النوع: ${roleName(u.role)}</p>
+  <p>البريد: ${esc(u.email)}</p>
+  <p>الهاتف: ${esc(u.phone)}</p>
+  <p>رقم الترخيص: ${esc(u.license||"غير مسجل")}</p>
+  <p>الحالة: ${esc(u.status)}</p>
+  <div class="actions">
+   <button class="green" data-status="approved">موافقة</button>
+   <button class="secondary" data-status="rejected">رفض الطلب</button>
+   <button class="danger" data-status="suspended">إيقاف</button>
+   <button data-status="approved">إعادة تفعيل</button>
+   <button class="danger" data-delete>حذف الحساب</button>
+  </div>`;
+  el.querySelectorAll("[data-status]").forEach(b=>{
+   b.onclick=()=>setStatus(u.id,b.dataset.status);
+  });
+  el.querySelector("[data-delete]").onclick=()=>removeUser(u.id);
+  box.appendChild(el);
+ });
+ const posts=document.getElementById("adminPosts");posts.innerHTML="";
+ db.posts.forEach(p=>{
+  const el=document.createElement("div");el.className="card";
+  el.textContent=p.name+": "+p.text;
+  const b=document.createElement("button");b.className="danger";b.textContent="حذف المنشور";
+  b.onclick=()=>{db.posts=db.posts.filter(x=>x.id!==p.id);save();renderAdmin();};
+  el.appendChild(b);posts.appendChild(el);
+ });
 }
-function adminTab(name,btn){
-  document.querySelectorAll(".admin-sub").forEach(x=>x.classList.add("hidden"));
-  $("admin-"+name).classList.remove("hidden");
-  btn.parentElement.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));btn.classList.add("active");
+function setStatus(id,status){
+ if(!adminOn)return;
+ const u=db.users.find(x=>x.id===id);if(!u)return;
+ u.status=status;save();renderAdmin();
 }
-async function changeUserStatus(id,status){
-  if(!isAdmin)return;
-  const {error}=await sb.from("profiles").update({status,account_status:status,updated_at:new Date().toISOString()}).eq("id",id);
-  if(error){showGlobal("تعذر تحديث الحساب: "+error.message,"error");return;}
-  await loadAdminData();showGlobal("تم تحديث حالة الحساب.","success");
+function removeUser(id){
+ if(!adminOn)return;
+ if(!confirm("هل تريد حذف الحساب نهائياً من هذه النسخة؟"))return;
+ db.users=db.users.filter(u=>u.id!==id);
+ db.posts=db.posts.filter(p=>p.userId!==id);
+ db.notes=db.notes.filter(n=>n.userId!==id);
+ save();renderAdmin();
 }
-async function reviewLawyer(appId,userId,status){
-  if(!isAdmin)return;
-  const {error:e1}=await sb.from("lawyer_applications").update({application_status:status,reviewed_by:currentUser.id,reviewed_at:new Date().toISOString()}).eq("id",appId);
-  if(e1){showGlobal("تعذر تحديث الطلب: "+e1.message,"error");return;}
-  const {error:e2}=await sb.from("profiles").update({status:status==="approved"?"approved":"rejected",account_status:status==="approved"?"approved":"rejected"}).eq("id",userId);
-  if(e2){showGlobal("تم تحديث الطلب لكن تعذر تحديث الملف الشخصي: "+e2.message,"error");return;}
-  await loadAdminData();showGlobal("تمت مراجعة طلب المحاماة.","success");
+
+// المنشورات العامة
+function renderPublic(){
+ const box=document.getElementById("publicPosts");
+ const list=db.posts.slice(0,5);
+ box.innerHTML="";
+ if(!list.length){box.textContent="لا توجد منشورات عامة حتى الآن.";return;}
+ list.forEach(p=>{
+  const el=document.createElement("div");el.className="card";
+  el.innerHTML=`<b>${esc(p.name)}</b><p>${esc(p.text)}</p>`;
+  box.appendChild(el);
+ });
 }
-async function publishArticle(e){
-  e.preventDefault();if(!isAdmin)return;
-  const {error}=await sb.from("articles").insert({author_id:currentUser.id,title:$("articleTitle").value.trim(),content:$("articleContent").value.trim(),category:$("articleCategory").value,publication_type:"article",status:"published"});
-  if(error){showGlobal("تعذر نشر المحتوى: "+error.message,"error");return;}
-  e.target.reset();showGlobal("تم نشر المحتوى.","success");loadArticles();
-}
-async function publishAnnouncement(e){
-  e.preventDefault();if(!isAdmin)return;
-  const {error}=await sb.from("announcements").insert({title:$("announcementTitle").value.trim(),content:$("announcementContent").value.trim(),target_audience:$("announcementAudience").value,published:true,created_by:currentUser.id});
-  if(error){showGlobal("تعذر نشر الإعلان: "+error.message,"error");return;}
-  e.target.reset();showGlobal("تم نشر الإعلان.","success");loadAnnouncements();
-}
-async function replyMessage(id){
-  if(!isAdmin)return;
-  const reply=prompt("اكتب رد الإدارة على الرسالة:");if(reply===null)return;
-  const {error}=await sb.from("contact_messages").update({admin_reply:reply,status:"closed"}).eq("id",id);
-  if(error){showGlobal("تعذر حفظ الرد: "+error.message,"error");return;}
-  loadAdminData();showGlobal("تم حفظ رد الإدارة وإغلاق الطلب.","success");
-}
-/* مفكرة قانونية محلية مع فصل المفكرة حسب معرف المستخدم في المتصفح الحالي.
-   ليست بديلاً عن التخزين السحابي أو النسخ الاحتياطي. */
-function memoKey(){return "mstchrk_memos_"+(currentUser?.id||"guest");}
-function showMemo(){
-  const items=JSON.parse(localStorage.getItem(memoKey())||"[]");
-  $("workspaceTool").innerHTML=`<div class="card"><h3>المفكرة القانونية</h3><form onsubmit="saveMemo(event)"><div class="field"><label>عنوان الملاحظة أو المهمة</label><input id="memoTitle" required maxlength="150"></div><div class="field"><label>التفاصيل</label><textarea id="memoBody"></textarea></div><div class="field"><label>التاريخ</label><input id="memoDate" type="date"></div><button class="btn" style="margin-top:10px">حفظ</button></form><div id="memoList" class="list" style="margin-top:14px">${renderMemos(items)}</div></div>`;
-}
-function renderMemos(items){return items.length?items.map((x,i)=>`<div class="list-item"><div class="row between"><h4>${esc(x.title)}</h4><button class="btn danger" onclick="deleteMemo(${i})">حذف</button></div><p>${esc(x.body)}</p><span class="muted small">${esc(x.date||"دون تاريخ")}</span></div>`).join(""):'<div class="empty">لا توجد ملاحظات محفوظة.</div>';}
-function saveMemo(e){e.preventDefault();const items=JSON.parse(localStorage.getItem(memoKey())||"[]");items.unshift({title:$("memoTitle").value,body:$("memoBody").value,date:$("memoDate").value});localStorage.setItem(memoKey(),JSON.stringify(items));showMemo();}
-function deleteMemo(i){const items=JSON.parse(localStorage.getItem(memoKey())||"[]");items.splice(i,1);localStorage.setItem(memoKey(),JSON.stringify(items));showMemo();}
-function showEditor(){
-  $("workspaceTool").innerHTML=`<div class="card"><h3>محرر المستندات</h3><div class="tool-row"><button class="btn light" onclick="document.execCommand('bold')">عريض</button><button class="btn light" onclick="document.execCommand('italic')">مائل</button><button class="btn light" onclick="window.print()">طباعة / PDF</button><button class="btn light" onclick="downloadText()">تنزيل TXT</button></div><div id="docEditor" class="editor" contenteditable="true" dir="rtl">اكتب مسودتك هنا...</div></div>`;
-}
-function downloadText(){const textContent=$("docEditor")?.innerText||"";const blob=new Blob([textContent],{type:"text/plain;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="mstchrk-document.txt";a.click();URL.revokeObjectURL(a.href);}
-function showLibrary(){$("workspaceTool").innerHTML='<div class="card"><h3>مكتبتي القانونية</h3><p class="muted">يمكنك تنظيم المراجع والروابط القانونية في هذه المساحة. تخزين الملفات ورفع المستندات إلى خادم خاص يحتاج إعداد Storage وسياسات وصول منفصلة.</p><div class="field"><label>عنوان المرجع</label><input id="refTitle"></div><div class="field"><label>الرابط</label><input id="refUrl" type="url"></div><button class="btn" style="margin-top:10px" onclick="saveReference()">إضافة مرجع</button><div id="refList" class="list" style="margin-top:12px"></div></div>';renderReferences();}
-function refKey(){return "mstchrk_refs_"+(currentUser?.id||"guest");}
-function saveReference(){const arr=JSON.parse(localStorage.getItem(refKey())||"[]");arr.push({title:$("refTitle").value,url:$("refUrl").value});localStorage.setItem(refKey(),JSON.stringify(arr));renderReferences();}
-function renderReferences(){const el=$("refList");if(!el)return;const arr=JSON.parse(localStorage.getItem(refKey())||"[]");el.innerHTML=arr.length?arr.map(x=>`<div class="list-item"><strong>${esc(x.title)}</strong><br><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url)}</a></div>`).join(""):'<div class="empty">لم تضف مراجع بعد.</div>';}
-$("year").textContent=new Date().getFullYear();
-initSupabase();
+renderPublic();
 </script>
 </body>
 </html>
