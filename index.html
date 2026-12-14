@@ -256,8 +256,8 @@ label.check input{width:auto}
 <section id="adminAccess" class="page">
  <div class="card" style="max-width:550px;margin:auto">
   <h3>دخول إدارة المنصة</h3>
-  <div class="notice">إذا لم يتم إنشاء مدير بعد، فسيكون أول تسجيل دخول هنا هو إنشاء حساب المدير الأول.</div>
-  <div class="field"><label>اسم المدير</label><input id="adminName"></div>
+  <div class="notice">دخول الإدارة متاح فقط للحسابات المضافة مسبقاً إلى جدول admin_users في Supabase. لا يمكن إنشاء مدير من هذه الصفحة.</div>
+  <div class="field"><label>البريد الإلكتروني للمدير</label><input id="adminName" type="email"></div>
   <div class="field"><label>كلمة مرور المدير</label><input id="adminPass" type="password"></div>
   <button onclick="adminLogin()">دخول الإدارة</button>
   <p id="adminMsg"></p>
@@ -284,8 +284,12 @@ label.check input{width:auto}
  <br><button onclick="go('adminAccess')">إدارة المنصة</button>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 "use strict";
+const SUPABASE_URL="https://vcficgzaqothvluxfugp.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_eCSo8W0Bg4KlhCv4mlmVyQ_lHqHQHgG";
+const supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 
 /* =========================
    قاعدة بيانات الموقع
@@ -299,24 +303,13 @@ let recognition=null;
 
 function loadDB(){
  try{
-  const d=JSON.parse(localStorage.getItem(DB_KEY)||"null");
-  const x=d||{
-   users:[],posts:[],notes:[],friendRequests:[],
-   friends:[],blocks:[],admin:null
-  };
-  x.users ||= [];
-  x.posts ||= [];
-  x.notes ||= [];
-  x.friendRequests ||= [];
-  x.friends ||= [];
-  x.blocks ||= [];
-  return x;
- }catch(e){
-  return {users:[],posts:[],notes:[],friendRequests:[],friends:[],blocks:[],admin:null};
- }
+  const d=JSON.parse(localStorage.getItem(DB_KEY)||"null")||{};
+  return {users:[],posts:[],notes:d.notes||[],friendRequests:d.friendRequests||[],friends:d.friends||[],blocks:d.blocks||[],admin:null};
+ }catch(e){return {users:[],posts:[],notes:[],friendRequests:[],friends:[],blocks:[],admin:null};}
 }
 function save(){
- localStorage.setItem(DB_KEY,JSON.stringify(db));
+ // Keep only non-sensitive legacy workspace data locally. Never store passwords or auth users.
+ try{localStorage.setItem(DB_KEY,JSON.stringify({notes:db.notes||[],friendRequests:db.friendRequests||[],friends:db.friends||[],blocks:db.blocks||[]}));}catch(e){}
 }
 function uid(){
  return Date.now().toString(36)+Math.random().toString(36).slice(2,9);
@@ -425,7 +418,6 @@ function updateNavigation(){
 
 document.getElementById("registerForm").addEventListener("submit",async function(e){
  e.preventDefault();
-
  const role=document.getElementById("rRole").value;
  const name=document.getElementById("rName").value.trim();
  const national=document.getElementById("rNational").value.trim();
@@ -437,27 +429,21 @@ document.getElementById("registerForm").addEventListener("submit",async function
  const pass=document.getElementById("rPass").value;
  const confirmPass=document.getElementById("rConfirm").value;
  const signature=document.getElementById("rSignature").value.trim();
-
  if(pass.length<8){msg("registerMsg","كلمة المرور يجب ألا تقل عن 8 أحرف.");return}
  if(pass!==confirmPass){msg("registerMsg","كلمتا المرور غير متطابقتين.");return}
  if(!document.getElementById("rAgree").checked){msg("registerMsg","يجب الموافقة على وثيقة الاشتراك.");return}
- if(db.users.some(u=>u.email===email)){msg("registerMsg","البريد الإلكتروني مسجل مسبقاً.");return}
- if(db.users.some(u=>u.national===national)){msg("registerMsg","رقم البطاقة مسجل مسبقاً.");return}
-
+ if(role==="lawyer"&&!license){msg("registerMsg","رقم مزاولة المهنة مطلوب لتسجيل المحامي.");return}
  try{
-  const photo=await safeImage(document.getElementById("rPhoto").files[0]);
-  db.users.push({
-   id:uid(),role,name,national,license,phone,email,
-   city,address,pass,signature,photo,
-   status:"pending",
-   created:new Date().toISOString()
+  const {data,error}=await supabase.auth.signUp({
+   email,password:pass,
+   options:{data:{full_name:name,phone,account_type:role,national_number:national,license_number:license,city,address,signature}}
   });
-  save();
+  if(error)throw error;
   this.reset();
-  msg("registerMsg","تم إرسال طلب التسجيل بنجاح. الحساب ينتظر موافقة الإدارة.");
- }catch(err){
-  msg("registerMsg",err.message);
- }
+  msg("registerMsg",data.session
+   ?"تم إنشاء الحساب. سيبقى قيد مراجعة الإدارة قبل التفعيل."
+   :"تم إرسال طلب التسجيل. تحقق من بريدك الإلكتروني، ثم انتظر مراجعة الإدارة.");
+ }catch(err){msg("registerMsg",err.message||"تعذر إنشاء الحساب. تحقق من إعدادات Supabase.");}
 });
 
 /* =========================
@@ -966,13 +952,198 @@ function adminDeletePost(id){
  save();renderAdmin();
 }
 
+
+/* =========================
+   تكامل Supabase
+========================= */
+function profileToUser(p){
+ return {id:p.id,role:p.account_type||"client",name:p.full_name||"",national:p.national_number||"",
+  license:p.license_number||"",phone:p.phone||"",email:p.email||"",city:p.city||"",
+  address:p.address||"",signature:p.signature||"",photo:p.avatar_url||"",
+  status:p.account_status||p.status||"pending",created:p.created_at||""};
+}
+async function fetchMyProfile(userId){
+ const {data,error}=await supabase.from("profiles").select("*").eq("id",userId).maybeSingle();
+ if(error)throw error;return data;
+}
+async function login(){
+ const email=document.getElementById("lEmail").value.trim().toLowerCase();
+ const password=document.getElementById("lPass").value;
+ try{
+  const {data,error}=await supabase.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  const p=await fetchMyProfile(data.user.id);
+  if(!p){await supabase.auth.signOut();throw new Error("ملف المستخدم غير موجود. شغّل ملف الترحيل في Supabase أولاً.");}
+  const status=p.account_status||p.status||"pending";
+  if(status!=="approved"){
+   await supabase.auth.signOut();
+   msg("loginMsg",status==="suspended"?"الحساب موقوف من الإدارة.":"الحساب قيد مراجعة الإدارة ولم يتم تفعيله بعد.");
+   return;
+  }
+  current=profileToUser(p);db.users=[current];
+  document.getElementById("lPass").value="";msg("loginMsg","");go("dashboard");
+ }catch(e){msg("loginMsg",e.message||"تعذر تسجيل الدخول.");}
+}
+async function logout(){
+ await supabase.auth.signOut();current=null;adminOn=false;db.users=[];go("home");
+}
+function needUser(){if(!current){go("login");return false;}return true;}
+async function initializeSupabase(){
+ try{
+  const {data:{session}}=await supabase.auth.getSession();
+  if(session){
+   const p=await fetchMyProfile(session.user.id);
+   if(p&&(p.account_status||p.status)==="approved"){current=profileToUser(p);db.users=[current];}
+   else await supabase.auth.signOut();
+  }
+ }catch(e){console.error("Supabase initialization:",e);}
+ renderPublic();updateNavigation();go("home");
+}
+async function updateProfile(){
+ if(!needUser())return;
+ const updates={full_name:document.getElementById("editName").value.trim(),
+  phone:document.getElementById("editPhone").value.trim(),city:document.getElementById("editCity").value.trim(),
+  address:document.getElementById("editAddress").value.trim(),signature:document.getElementById("editSignature").value.trim(),
+  updated_at:new Date().toISOString()};
+ try{
+  const {data,error}=await supabase.from("profiles").update(updates).eq("id",current.id).select("*").single();
+  if(error)throw error;current=profileToUser(data);db.users=[current];renderProfile();alert("تم تحديث الملف الشخصي.");
+ }catch(e){alert(e.message||"تعذر تحديث الملف الشخصي.");}
+}
+async function changePassword(){
+ if(!needUser())return;
+ const old=document.getElementById("oldPass").value,next=document.getElementById("newPass").value,confirmValue=document.getElementById("confirmPass").value;
+ if(next.length<8){alert("كلمة المرور الجديدة يجب ألا تقل عن 8 أحرف.");return}
+ if(next!==confirmValue){alert("تأكيد كلمة المرور غير مطابق.");return}
+ try{
+  const {error:verifyError}=await supabase.auth.signInWithPassword({email:current.email,password:old});
+  if(verifyError)throw new Error("كلمة المرور الحالية غير صحيحة.");
+  const {error}=await supabase.auth.updateUser({password:next});if(error)throw error;
+  ["oldPass","newPass","confirmPass"].forEach(id=>document.getElementById(id).value="");alert("تم تغيير كلمة المرور.");
+ }catch(e){alert(e.message||"تعذر تغيير كلمة المرور.");}
+}
+async function renderDirectory(){
+ if(!needUser())return;
+ const search=(document.getElementById("directorySearch").value||"").trim(),box=document.getElementById("directoryList");
+ box.innerHTML='<p class="empty">جارٍ تحميل الأعضاء...</p>';
+ try{
+  let q=supabase.from("profiles").select("id,full_name,account_type,city,status,account_status").order("full_name");
+  if(search)q=q.ilike("full_name","%"+search+"%");
+  const {data,error}=await q;if(error)throw error;
+  db.users=(data||[]).map(profileToUser);
+  const users=db.users.filter(u=>u.id!==current.id&&u.status==="approved");
+  box.innerHTML=users.length?users.map(u=>`<div class="card"><b>${esc(u.name)}</b><p>${esc(roleName(u.role))}</p><p class="muted">${esc(u.city||"")}</p></div>`).join(""):'<p class="empty">لا توجد حسابات معتمدة ظاهرة.</p>';
+ }catch(e){box.innerHTML='<p class="empty">'+esc(e.message||"تعذر تحميل الأعضاء.")+'</p>';}
+}
+async function renderPosts(){
+ if(!needUser())return;
+ const box=document.getElementById("postsList");box.innerHTML='<p class="empty">جارٍ تحميل المنشورات...</p>';
+ try{
+  const {data,error}=await supabase.from("articles").select("*").order("created_at",{ascending:false});
+  if(error)throw error;db.posts=data||[];
+  box.innerHTML=db.posts.length?db.posts.map(p=>`<div class="card"><b>${esc(p.author_id===current.id?current.name:"عضو المنصة")}</b><p class="muted">${esc(p.created_at||"")}</p><p>${esc(p.content||"").replace(/\n/g,"<br>")}</p><span class="badge">${esc(p.status||"")}</span>${p.author_id===current.id&&p.status==="pending"?"<p class='muted'>المنشور ينتظر مراجعة الإدارة.</p>":""}</div>`).join(""):'<p class="empty">لا توجد منشورات متاحة.</p>';
+ }catch(e){box.innerHTML='<p class="empty">'+esc(e.message||"تعذر تحميل المنشورات.")+'</p>';}
+}
+async function addPost(){
+ if(!needUser())return;const content=document.getElementById("postText").value.trim();
+ if(!content){alert("اكتب محتوى المنشور.");return;}
+ try{
+  const {error}=await supabase.from("articles").insert({author_id:current.id,title:"منشور",content,category:"general",publication_type:"post",status:"pending"});
+  if(error)throw error;document.getElementById("postText").value="";await renderPosts();alert("تم إرسال المنشور للمراجعة.");
+ }catch(e){alert(e.message||"تعذر نشر المحتوى.");}
+}
+async function renderNotes(){
+ if(!needUser())return;const box=document.getElementById("notesList");
+ try{
+  const {data,error}=await supabase.from("user_notes").select("*").eq("user_id",current.id).order("created_at",{ascending:false});
+  if(error)throw error;
+  box.innerHTML=(data||[]).length?data.map(n=>`<div class="card"><h3>${esc(n.title||"ملاحظة")}</h3><p>${esc(n.note_date||"بدون تاريخ")}</p><p>${esc(n.content||"")}</p><button class="danger" onclick="deleteNote('${n.id}')">حذف</button></div>`).join(""):'<p class="empty">المفكرة فارغة.</p>';
+ }catch(e){box.innerHTML='<p class="empty">'+esc(e.message||"تعذر تحميل المفكرة. شغّل ملف الترحيل في Supabase.")+'</p>';}
+}
+async function addNote(){
+ if(!needUser())return;
+ const title=document.getElementById("noteTitle").value.trim(),date=document.getElementById("noteDate").value||null,content=document.getElementById("noteText").value.trim();
+ if(!title&&!content){alert("أدخل عنواناً أو تفاصيل.");return;}
+ try{
+  const {error}=await supabase.from("user_notes").insert({user_id:current.id,title,note_date:date,content});
+  if(error)throw error;["noteTitle","noteDate","noteText"].forEach(id=>document.getElementById(id).value="");await renderNotes();
+ }catch(e){alert(e.message||"تعذر حفظ الملاحظة. شغّل ملف الترحيل في Supabase.");}
+}
+async function deleteNote(id){
+ if(!needUser())return;
+ const {error}=await supabase.from("user_notes").delete().eq("id",id).eq("user_id",current.id);
+ if(error){alert(error.message);return;}renderNotes();
+}
+async function renderPublic(){
+ const el=document.getElementById("publicPosts");if(!el)return;
+ try{
+  const {data,error}=await supabase.from("articles").select("id,title,content,created_at").eq("status","published").order("created_at",{ascending:false}).limit(10);
+  if(error)throw error;
+  el.innerHTML=(data||[]).length?data.map(p=>`<div class="card"><b>${esc(p.title||"منشور")}</b><p>${esc(p.content||"")}</p></div>`).join(""):'<p class="empty">لا توجد منشورات منشورة حتى الآن.</p>';
+ }catch(e){el.innerHTML='<p class="empty">تعذر تحميل المنشورات العامة.</p>';}
+}
+async function adminLogin(){
+ const email=document.getElementById("adminName").value.trim().toLowerCase(),password=document.getElementById("adminPass").value;
+ if(!email||!password){msg("adminMsg","أدخل بريد المدير وكلمة المرور.");return;}
+ try{
+  const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;
+  const {data:isAdmin,error:adminError}=await supabase.rpc("is_admin");if(adminError)throw adminError;
+  if(isAdmin!==true){await supabase.auth.signOut();throw new Error("هذا الحساب غير مسجل في جدول admin_users.");}
+  const p=await fetchMyProfile(data.user.id);current=p?profileToUser(p):{id:data.user.id,email};adminOn=true;msg("adminMsg","");go("admin");
+ }catch(e){msg("adminMsg",e.message||"تعذر التحقق من صلاحيات الإدارة.");}
+}
+async function adminLogout(){adminOn=false;await logout();}
+async function renderAdmin(){
+ if(!adminOn)return;
+ try{
+  const [profiles,articles]=await Promise.all([
+   supabase.from("profiles").select("*").order("created_at",{ascending:false}),
+   supabase.from("articles").select("*").order("created_at",{ascending:false})
+  ]);
+  if(profiles.error)throw profiles.error;if(articles.error)throw articles.error;
+  db.users=(profiles.data||[]).map(profileToUser);db.posts=articles.data||[];
+  const pending=db.users.filter(u=>u.status==="pending");
+  document.getElementById("pendingUsers").innerHTML=pending.length?pending.map(u=>`<div class="card"><b>${esc(u.name)}</b><p>${esc(roleName(u.role))} — ${esc(u.email)}</p><p>${esc(u.city||"")}</p><div class="actions"><button class="green" onclick="approveUser('${u.id}')">اعتماد</button><button class="danger" onclick="rejectUser('${u.id}')">رفض</button></div></div>`).join(""):'<p class="empty">لا توجد طلبات معلقة.</p>';
+  document.getElementById("allUsers").innerHTML=db.users.map(u=>`<div class="card"><b>${esc(u.name)}</b> <span class="badge">${esc(statusName(u.status))}</span><p>${esc(roleName(u.role))} — ${esc(u.email)}</p><div class="actions">${u.status==="approved"?`<button class="danger" onclick="suspendUser('${u.id}')">إيقاف</button>`:`<button class="green" onclick="approveUser('${u.id}')">اعتماد</button>`}</div></div>`).join("");
+  document.getElementById("adminPosts").innerHTML=db.posts.map(p=>`<div class="card"><b>${esc(p.title||"منشور")}</b><p>${esc(p.content||"")}</p><span class="badge">${esc(p.status||"")}</span><div class="actions"><button class="green" onclick="publishArticle('${p.id}')">نشر</button><button class="danger" onclick="adminDeletePost('${p.id}')">حذف</button></div></div>`).join("")||'<p class="empty">لا توجد منشورات.</p>';
+ }catch(e){document.getElementById("pendingUsers").innerHTML='<p class="empty">'+esc(e.message||"تعذر تحميل لوحة الإدارة.")+'</p>';}
+}
+async function approveUser(id){
+ if(!adminOn)return;
+ const {error}=await supabase.from("profiles").update({status:"approved",account_status:"approved",updated_at:new Date().toISOString()}).eq("id",id);
+ if(error){alert(error.message);return;}
+ const u=db.users.find(x=>x.id===id);
+ if(u&&u.role==="lawyer")await supabase.from("lawyer_applications").update({application_status:"approved",reviewed_by:current.id,reviewed_at:new Date().toISOString()}).eq("user_id",id);
+ if(u&&u.role==="agent")await supabase.from("real_estate_agents").update({approved:true}).eq("user_id",id);
+ renderAdmin();
+}
+async function rejectUser(id){
+ if(!adminOn||!confirm("رفض طلب الحساب؟"))return;
+ const {error}=await supabase.from("profiles").update({status:"rejected",account_status:"rejected",updated_at:new Date().toISOString()}).eq("id",id);
+ if(error){alert(error.message);return;}renderAdmin();
+}
+async function suspendUser(id){
+ if(!adminOn)return;
+ const {error}=await supabase.from("profiles").update({status:"suspended",account_status:"suspended",updated_at:new Date().toISOString()}).eq("id",id);
+ if(error){alert(error.message);return;}renderAdmin();
+}
+async function deleteUser(id){if(adminOn)alert("حذف مستخدم Auth يتطلب إجراءً آمناً من الخادم؛ استخدم الإيقاف بدلاً من الحذف المباشر.");}
+async function publishArticle(id){
+ if(!adminOn)return;
+ const {error}=await supabase.from("articles").update({status:"published",updated_at:new Date().toISOString()}).eq("id",id);
+ if(error){alert(error.message);return;}renderAdmin();
+}
+async function adminDeletePost(id){
+ if(!adminOn||!confirm("حذف المنشور نهائياً؟"))return;
+ const {error}=await supabase.from("articles").delete().eq("id",id);
+ if(error){alert(error.message);return;}renderAdmin();
+}
+
 /* =========================
    بدء تشغيل الموقع
 ========================= */
 
-renderPublic();
-updateNavigation();
-go("home");
+initializeSupabase();
 
 </script>
 </body>
