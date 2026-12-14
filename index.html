@@ -190,7 +190,7 @@
       <div class="chat-header"><span class="chat-avatar">💬</span><div><strong id="activeChatTitle">اختر محادثة</strong><div class="small" style="opacity:.8">مراسلة مباشرة — مستشارك</div></div></div>
       <div id="chatMessages" class="chat-messages"><div class="empty">اختر محادثة من القائمة لبدء المراسلة.</div></div>
       <form id="chatReplyForm" class="chat-compose hidden" onsubmit="sendChatMessage(event)">
-        <textarea id="chatReplyText" maxlength="10000" rows="1" placeholder="اكتب رسالتك..." aria-label="اكتب رسالتك" required></textarea>
+        <textarea id="chatReplyText" maxlength="10000" rows="1" placeholder="اكتب رسالتك..." aria-label="اكتب رسالتك" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit();}" required></textarea>
         <button class="chat-send-btn" type="submit" aria-label="إرسال الرسالة" title="إرسال">➤</button>
       </form>
     </div>
@@ -961,17 +961,23 @@ async function loadConversations(adminView=false){
  const rows=data||[];
  target.innerHTML=rows.length?rows.map(c=>{
   const other=c.client_id===currentUser.id?(c.professional?.full_name||"المحامي/الوسيط"):(c.client?.full_name||"العميل");
-  return '<button class="list-item" style="text-align:right;width:100%" onclick="openConversation(\''+c.id+'\')"><strong>'+esc(c.subject)+'</strong><div class="muted small">'+esc(other)+' • '+new Date(c.last_message_at).toLocaleString("ar")+'</div></button>';
+  const participants=adminView?("العميل: "+(c.client?.full_name||"—")+" • المهني: "+(c.professional?.full_name||"—")):other;
+  const action=adminView?"go('chats');openConversation('"+c.id+"')":"openConversation('"+c.id+"')";
+  return '<button class="list-item" style="text-align:right;width:100%" onclick="'+action+'"><strong>'+esc(c.subject)+'</strong><div class="muted small">'+esc(participants)+' • '+new Date(c.last_message_at).toLocaleString("ar")+'</div></button>';
  }).join(""):'<div class="empty">لا توجد محادثات حتى الآن.</div>';
 }
 async function openConversation(id){
  activeConversationId=id;
- const {data:conv,error}=await sb.from("conversations").select("id,subject,professional:profiles!conversations_professional_id_fkey(full_name)").eq("id",id).single();
+ const {data:conv,error}=await sb.from("conversations").select("id,subject,client:profiles!conversations_client_id_fkey(full_name),professional:profiles!conversations_professional_id_fkey(full_name)").eq("id",id).single();
  if(error){showGlobal("تعذر فتح المحادثة: "+error.message,"error");return;}
- $("activeChatTitle").textContent=conv.subject+" — "+(conv.professional?.full_name||"المحادثة");
+ const clientName=conv.client?.full_name||"العميل",professionalName=conv.professional?.full_name||"المحامي/الوسيط";
+ const otherName=currentUser.id===undefined?"":(profile?.account_type==="client"?professionalName:(profile?.account_type==="lawyer"||profile?.account_type==="agent"?clientName:""));
+ $("activeChatTitle").textContent=conv.subject+(isAdmin?" — العميل: "+clientName+" — المهني: "+professionalName:(otherName?" — "+otherName:""));
  $("chatReplyForm").classList.remove("hidden");await renderChatMessages();
  if(chatRealtimeChannel)sb.removeChannel(chatRealtimeChannel);
- chatRealtimeChannel=sb.channel("chat-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"conversation_id=eq."+id},()=>renderChatMessages()).subscribe();
+ chatRealtimeChannel=sb.channel("chat-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"conversation_id=eq."+id},()=>renderChatMessages()).subscribe((status)=>{
+   if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Chat realtime status:",status);
+ });
 }
 async function renderChatMessages(){
  if(!activeConversationId)return;
@@ -986,10 +992,14 @@ async function sendChatMessage(e){
  const input=$("chatReplyText"),button=e.submitter||e.target.querySelector('button[type="submit"]');
  const body=input.value.trim();if(!body)return;
  if(button)button.disabled=true;
- const {error}=await sb.from("messages").insert({conversation_id:activeConversationId,sender_id:currentUser.id,body});
- if(button)button.disabled=false;
- if(error){showGlobal("تعذر إرسال الرسالة: "+error.message,"error");return;}
- input.value="";await renderChatMessages();await loadConversations(isAdmin&&$("admin-chats")&&!$("admin-chats").classList.contains("hidden"));
+ try{
+  const {error}=await sb.from("messages").insert({conversation_id:activeConversationId,sender_id:currentUser.id,body});
+  if(error){showGlobal("تعذر إرسال الرسالة: "+error.message,"error");return;}
+  input.value="";await renderChatMessages();
+  if(isAdmin&&$("admin-chats")&&!$("admin-chats").classList.contains("hidden"))await loadConversations(true);
+  else await loadConversations();
+ }catch(err){showGlobal("حدث خطأ أثناء الإرسال: "+(err.message||"تحقق من الاتصال ثم أعد المحاولة."),"error");}
+ finally{if(button)button.disabled=false;}
 }
 
 
