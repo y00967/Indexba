@@ -450,20 +450,32 @@ document.getElementById("registerForm").addEventListener("submit",async function
    تسجيل الدخول والخروج
 ========================= */
 
-function login(){
+async function login(){
  const email=document.getElementById("lEmail").value.trim().toLowerCase();
- const pass=document.getElementById("lPass").value;
- const u=db.users.find(x=>x.email===email&&x.pass===pass);
-
- if(!u){msg("loginMsg","البريد الإلكتروني أو كلمة المرور غير صحيحة.");return}
- if(u.status==="pending"){msg("loginMsg","حسابك قيد مراجعة الإدارة.");return}
- if(u.status==="suspended"){msg("loginMsg","تم إيقاف حسابك من الإدارة.");return}
- if(u.status!=="approved"){msg("loginMsg","لا يمكن الدخول بهذا الحساب.");return}
-
- current=u;
- document.getElementById("lPass").value="";
- msg("loginMsg","");
- go("dashboard");
+ const password=document.getElementById("lPass").value;
+ if(!email||!password){msg("loginMsg","أدخل البريد الإلكتروني وكلمة المرور.");return;}
+ msg("loginMsg","جارٍ تسجيل الدخول...");
+ try{
+  const {data,error}=await supabase.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  const profile=await fetchMyProfile(data.user.id);
+  if(!profile){
+   await supabase.auth.signOut();
+   throw new Error("لم يتم العثور على الملف الشخصي. تواصل مع الإدارة.");
+  }
+  const status=profile.account_status||profile.status;
+  if(status!=="approved"){
+   await supabase.auth.signOut();
+   throw new Error(status==="pending"?"حسابك قيد مراجعة الإدارة.":status==="suspended"?"تم إيقاف حسابك من الإدارة.":"حسابك غير معتمد للدخول.");
+  }
+  current=profileToUser(profile);
+  document.getElementById("lPass").value="";
+  msg("loginMsg","");
+  updateNavigation();
+  go("dashboard");
+ }catch(e){
+  msg("loginMsg",e.message||"تعذر تسجيل الدخول. تحقق من البيانات وحالة الحساب.");
+ }
 }
 function logout(){
  current=null;
