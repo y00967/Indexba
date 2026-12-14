@@ -423,21 +423,71 @@ async function replyMessage(id){
 /* مفكرة قانونية محلية مع فصل المفكرة حسب معرف المستخدم في المتصفح الحالي.
    ليست بديلاً عن التخزين السحابي أو النسخ الاحتياطي. */
 function memoKey(){return "mstchrk_memos_"+(currentUser?.id||"guest");}
-function showMemo(){
-  const items=JSON.parse(localStorage.getItem(memoKey())||"[]");
-  $("workspaceTool").innerHTML=`<div class="card"><h3>المفكرة القانونية</h3><form onsubmit="saveMemo(event)"><div class="field"><label>عنوان الملاحظة أو المهمة</label><input id="memoTitle" required maxlength="150"></div><div class="field"><label>التفاصيل</label><textarea id="memoBody"></textarea></div><div class="field"><label>التاريخ</label><input id="memoDate" type="date"></div><button class="btn" style="margin-top:10px">حفظ</button></form><div id="memoList" class="list" style="margin-top:14px">${renderMemos(items)}</div></div>`;
+async function showMemo(){
+  if(!currentUser){notify("سجّل الدخول لاستخدام المفكرة.","error");return;}
+  $("workspaceTool").innerHTML=`<div class="card"><h3>المفكرة القانونية</h3><form onsubmit="saveMemo(event)"><div class="field"><label>عنوان الملاحظة أو المهمة</label><input id="memoTitle" required maxlength="150"></div><div class="field"><label>التفاصيل</label><textarea id="memoBody"></textarea></div><div class="field"><label>التاريخ</label><input id="memoDate" type="date"></div><button class="btn" style="margin-top:10px">حفظ</button></form><div id="memoNotice"></div><div id="memoList" class="list" style="margin-top:14px">جارٍ تحميل المفكرة...</div></div>`;
+  await migrateLegacyMemos();
+  await renderMemos();
 }
-function renderMemos(items){return items.length?items.map((x,i)=>`<div class="list-item"><div class="row between"><h4>${esc(x.title)}</h4><button class="btn danger" onclick="deleteMemo(${i})">حذف</button></div><p>${esc(x.body)}</p><span class="muted small">${esc(x.date||"دون تاريخ")}</span></div>`).join(""):'<div class="empty">لا توجد ملاحظات محفوظة.</div>';}
-function saveMemo(e){e.preventDefault();const items=JSON.parse(localStorage.getItem(memoKey())||"[]");items.unshift({title:$("memoTitle").value,body:$("memoBody").value,date:$("memoDate").value});localStorage.setItem(memoKey(),JSON.stringify(items));showMemo();}
-function deleteMemo(i){const items=JSON.parse(localStorage.getItem(memoKey())||"[]");items.splice(i,1);localStorage.setItem(memoKey(),JSON.stringify(items));showMemo();}
+async function migrateLegacyMemos(){
+  const key=memoKey();let old=[];
+  try{old=JSON.parse(localStorage.getItem(key)||"[]");}catch(_){old=[];}
+  if(!Array.isArray(old)||!old.length)return;
+  const rows=old.filter(x=>x&&typeof x==="object").map(x=>({user_id:currentUser.id,title:String(x.title||"").slice(0,150),content:String(x.body||""),note_date:x.date||null}));
+  if(!rows.length)return;
+  const {error}=await sb.from("user_notes").insert(rows);
+  if(!error)localStorage.removeItem(key);
+  else $("memoNotice").innerHTML=`<div class="notice warn">تعذر نقل الملاحظات القديمة إلى السحابة: ${esc(error.message)}. بقيت النسخة المحلية محفوظة.</div>`;
+}
+async function renderMemos(){
+  const el=$("memoList");if(!el)return;
+  const {data,error}=await sb.from("user_notes").select("id,title,content,note_date,created_at").eq("user_id",currentUser.id).order("created_at",{ascending:false});
+  if(error){el.innerHTML=`<div class="notice error">تعذر تحميل المفكرة: ${esc(error.message)}</div>`;return;}
+  el.innerHTML=data?.length?data.map(x=>`<div class="list-item"><div class="row between"><h4>${esc(x.title)}</h4><button class="btn danger" onclick="deleteMemo('${x.id}')">حذف</button></div><p>${esc(x.content)}</p><span class="muted small">${esc(x.note_date||"دون تاريخ")}</span></div>`).join(""):'<div class="empty">لا توجد ملاحظات محفوظة.</div>';
+}
+async function saveMemo(e){
+  e.preventDefault();if(!currentUser||!ready())return;
+  const payload={user_id:currentUser.id,title:$("memoTitle").value.trim(),content:$("memoBody").value.trim(),note_date:$("memoDate").value||null};
+  const {error}=await sb.from("user_notes").insert(payload);
+  if(error){$("memoNotice").innerHTML=`<div class="notice error">تعذر حفظ الملاحظة: ${esc(error.message)}</div>`;return;}
+  e.target.reset();$("memoNotice").innerHTML='<div class="notice success">تم حفظ الملاحظة في حسابك السحابي.</div>';await renderMemos();
+}
+async function deleteMemo(id){
+  if(!currentUser||!confirm("هل تريد حذف هذه الملاحظة؟"))return;
+  const {error}=await sb.from("user_notes").delete().eq("id",id).eq("user_id",currentUser.id);
+  if(error){$("memoNotice").innerHTML=`<div class="notice error">تعذر الحذف: ${esc(error.message)}</div>`;return;}
+  await renderMemos();
+}
 function showEditor(){
   $("workspaceTool").innerHTML=`<div class="card"><h3>محرر المستندات</h3><div class="tool-row"><button class="btn light" onclick="document.execCommand('bold')">عريض</button><button class="btn light" onclick="document.execCommand('italic')">مائل</button><button class="btn light" onclick="window.print()">طباعة / PDF</button><button class="btn light" onclick="downloadText()">تنزيل TXT</button></div><div id="docEditor" class="editor" contenteditable="true" dir="rtl">اكتب مسودتك هنا...</div></div>`;
 }
 function downloadText(){const textContent=$("docEditor")?.innerText||"";const blob=new Blob([textContent],{type:"text/plain;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="mstchrk-document.txt";a.click();URL.revokeObjectURL(a.href);}
-function showLibrary(){$("workspaceTool").innerHTML='<div class="card"><h3>مكتبتي القانونية</h3><p class="muted">يمكنك تنظيم المراجع والروابط القانونية في هذه المساحة. تخزين الملفات ورفع المستندات إلى خادم خاص يحتاج إعداد Storage وسياسات وصول منفصلة.</p><div class="field"><label>عنوان المرجع</label><input id="refTitle"></div><div class="field"><label>الرابط</label><input id="refUrl" type="url"></div><button class="btn" style="margin-top:10px" onclick="saveReference()">إضافة مرجع</button><div id="refList" class="list" style="margin-top:12px"></div></div>';renderReferences();}
-function refKey(){return "mstchrk_refs_"+(currentUser?.id||"guest");}
-function saveReference(){const arr=JSON.parse(localStorage.getItem(refKey())||"[]");arr.push({title:$("refTitle").value,url:$("refUrl").value});localStorage.setItem(refKey(),JSON.stringify(arr));renderReferences();}
-function renderReferences(){const el=$("refList");if(!el)return;const arr=JSON.parse(localStorage.getItem(refKey())||"[]");el.innerHTML=arr.length?arr.map(x=>`<div class="list-item"><strong>${esc(x.title)}</strong><br><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url)}</a></div>`).join(""):'<div class="empty">لم تضف مراجع بعد.</div>';}
+async function showLibrary(){
+  if(!currentUser){notify("سجّل الدخول لاستخدام المكتبة.","error");return;}
+  $("workspaceTool").innerHTML=`<div class="card"><h3>مكتبتي القانونية</h3><p class="muted">احفظ روابط المراجع القانونية في حسابك لتظهر عند تسجيل الدخول من أي جهاز.</p><form onsubmit="saveReference(event)"><div class="field"><label>عنوان المرجع</label><input id="refTitle" required maxlength="180"></div><div class="field"><label>الرابط</label><input id="refUrl" type="url" required placeholder="https://example.com"></div><button class="btn" style="margin-top:10px">إضافة مرجع</button></form><div id="refNotice"></div><div id="refList" class="list" style="margin-top:12px">جارٍ تحميل المراجع...</div></div>`;
+  await renderReferences();
+}
+async function saveReference(e){
+  e.preventDefault();if(!currentUser||!ready())return;
+  const title=$("refTitle").value.trim(),raw=$("refUrl").value.trim();
+  let parsed;try{parsed=new URL(raw);}catch(_){$("refNotice").innerHTML='<div class="notice error">أدخل رابطاً صحيحاً يبدأ بـ https:// أو http://.</div>';return;}
+  if(!["http:","https:"].includes(parsed.protocol)){$("refNotice").innerHTML='<div class="notice error">يسمح بروابط HTTP وHTTPS فقط.</div>';return;}
+  const {error}=await sb.from("user_library_refs").insert({user_id:currentUser.id,title,url:parsed.href});
+  if(error){$("refNotice").innerHTML=`<div class="notice error">تعذر حفظ المرجع: ${esc(error.message)}</div>`;return;}
+  e.target.reset();$("refNotice").innerHTML='<div class="notice success">تم حفظ المرجع في مكتبتك السحابية.</div>';await renderReferences();
+}
+async function renderReferences(){
+  const el=$("refList");if(!el||!currentUser)return;
+  const {data,error}=await sb.from("user_library_refs").select("id,title,url,created_at").eq("user_id",currentUser.id).order("created_at",{ascending:false});
+  if(error){el.innerHTML=`<div class="notice error">تعذر تحميل المكتبة: ${esc(error.message)}</div>`;return;}
+  el.innerHTML=data?.length?data.map(x=>`<div class="list-item"><div class="row between"><strong>${esc(x.title)}</strong><button class="btn danger" onclick="deleteReference('${x.id}')">حذف</button></div><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.url)}</a></div>`).join(""):'<div class="empty">لم تضف مراجع بعد.</div>';
+}
+async function deleteReference(id){
+  if(!currentUser||!confirm("هل تريد حذف هذا المرجع؟"))return;
+  const {error}=await sb.from("user_library_refs").delete().eq("id",id).eq("user_id",currentUser.id);
+  if(error){$("refNotice").innerHTML=`<div class="notice error">تعذر الحذف: ${esc(error.message)}</div>`;return;}
+  await renderReferences();
+}
 $("year").textContent=new Date().getFullYear();
 initSupabase();
 </script>
