@@ -124,7 +124,7 @@ label.check input{width:auto}
     <div class="field"><label>تأكيد كلمة المرور</label><input id="rConfirm" type="password" minlength="8" required></div>
    </div>
    <div class="field"><label>التوقيع الشخصي</label><input id="rSignature" required></div>
-   <div class="field"><label>الصورة الشخصية</label><input id="rPhoto" type="file" accept="image/*"></div>
+   <p class="muted">يمكن إضافة الصورة الشخصية بعد تفعيل الحساب من صفحة الملف الشخصي.</p>
    <details class="notice">
     <summary>وثيقة قبول الاشتراك وشروط الاستخدام</summary>
     <p>أقر بصحة البيانات المقدمة، وأتعهد باستخدام المنصة استخداماً مشروعاً واحترام خصوصية المستخدمين وحقوقهم وعدم انتحال صفة مهنية أو نشر معلومات مضللة أو مخالفة.</p>
@@ -327,7 +327,7 @@ function roleName(role){
  }[role]||"مستخدم";
 }
 function statusName(s){
- return {pending:"قيد المراجعة",approved:"معتمد",suspended:"موقوف"}[s]||s;
+ return {pending:"قيد المراجعة",approved:"معتمد",suspended:"موقوف",rejected:"مرفوض"}[s]||s;
 }
 function msg(id,t){
  const el=document.getElementById(id);
