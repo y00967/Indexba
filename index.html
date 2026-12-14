@@ -351,7 +351,8 @@ async function submitApplication(e){
       const {error}=await sb.from("lawyer_applications").insert({user_id:currentUser.id,license_number:$("licenseNumber").value.trim(),specialty:$("applicationSpecialty").value.trim()||null,city:$("applicationCity").value.trim()||null,application_status:"pending"});
       if(error)throw error;
     }else if(type==="agent"){
-      const {error}=await sb.from("real_estate_agents").insert({user_id:currentUser.id,bio:null,city:$("applicationCity").value.trim()||null,service_area:$("applicationArea").value.trim()||null,approved:false});
+      // سجل الوسيط ينشأ تلقائياً بواسطة مشغّل التسجيل؛ نحدّثه بدلاً من إدخال سجل مكرر.
+      const {error}=await sb.from("real_estate_agents").update({city:$("applicationCity").value.trim()||null,service_area:$("applicationArea").value.trim()||null}).eq("user_id",currentUser.id);
       if(error)throw error;
     }else throw new Error("هذا النموذج مخصص للحسابات المهنية.");
     notify("تم إرسال طلب الاعتماد للمراجعة.","success");e.target.reset();
