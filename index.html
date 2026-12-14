@@ -989,9 +989,21 @@ async function updateProfile(){
   phone:document.getElementById("editPhone").value.trim(),city:document.getElementById("editCity").value.trim(),
   address:document.getElementById("editAddress").value.trim(),signature:document.getElementById("editSignature").value.trim(),
   updated_at:new Date().toISOString()};
+ const file=document.getElementById("editPhoto").files[0];
  try{
+  if(file){
+   const allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
+   const ext=allowed[file.type];
+   if(!ext)throw new Error("الصورة يجب أن تكون JPG أو PNG أو WEBP.");
+   if(file.size>2*1024*1024)throw new Error("حجم الصورة يجب ألا يتجاوز 2 ميجابايت.");
+   const filePath=current.id+"/"+Date.now()+"."+ext;
+   const {error:uploadError}=await supabase.storage.from("mstchrk-avatars").upload(filePath,file,{cacheControl:"3600",upsert:false});
+   if(uploadError)throw uploadError;
+   updates.avatar_url=supabase.storage.from("mstchrk-avatars").getPublicUrl(filePath).data.publicUrl;
+  }
   const {data,error}=await supabase.from("profiles").update(updates).eq("id",current.id).select("*").single();
-  if(error)throw error;current=profileToUser(data);db.users=[current];renderProfile();alert("تم تحديث الملف الشخصي.");
+  if(error)throw error;
+  current=profileToUser(data);db.users=[current];renderProfile();alert("تم تحديث الملف الشخصي.");
  }catch(e){alert(e.message||"تعذر تحديث الملف الشخصي.");}
 }
 async function changePassword(){
