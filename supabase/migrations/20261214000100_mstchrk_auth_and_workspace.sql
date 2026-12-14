@@ -26,7 +26,7 @@ CREATE OR REPLACE FUNCTION public.handle_new_mstchrk_user()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 DECLARE
   v_type text := COALESCE(NEW.raw_user_meta_data->>'account_type', 'client');
@@ -116,3 +116,74 @@ USING (user_id = (SELECT auth.uid()));
 
 COMMENT ON TABLE public.user_notes IS 'Private notes and appointments for each authenticated user.';
 COMMENT ON TABLE public.post_likes IS 'Unique likes on articles and posts.';
+
+
+-- منع المستخدم العادي من تعديل حقول الحالة والصلاحية ونوع الحساب.
+REVOKE UPDATE ON TABLE public.profiles FROM anon, authenticated;
+GRANT UPDATE (full_name, phone, city, address, signature, avatar_url, updated_at)
+ON TABLE public.profiles TO authenticated;
+
+-- تغييرات حالة الحساب والمنشورات تتم عبر RPC يتحقق من is_admin() داخل قاعدة البيانات.
+CREATE OR REPLACE FUNCTION public.admin_set_profile_status(target_user_id uuid, new_status text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'admin privileges required';
+  END IF;
+  IF new_status NOT IN ('pending', 'approved', 'rejected', 'suspended') THEN
+    RAISE EXCEPTION 'invalid account status';
+  END IF;
+
+  UPDATE public.profiles
+  SET status = new_status, account_status = new_status, updated_at = now()
+  WHERE id = target_user_id;
+
+  IF new_status = 'approved' THEN
+    UPDATE public.lawyer_applications
+    SET application_status = 'approved', reviewed_by = auth.uid(), reviewed_at = now()
+    WHERE user_id = target_user_id;
+    UPDATE public.real_estate_agents SET approved = true WHERE user_id = target_user_id;
+  ELSIF new_status IN ('rejected', 'suspended') THEN
+    UPDATE public.real_estate_agents SET approved = false WHERE user_id = target_user_id;
+  END IF;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.admin_set_profile_status(uuid, text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.admin_set_article_status(target_article_id uuid, new_status text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'admin privileges required';
+  END IF;
+  IF new_status NOT IN ('pending', 'published', 'rejected') THEN
+    RAISE EXCEPTION 'invalid article status';
+  END IF;
+  UPDATE public.articles SET status = new_status, updated_at = now()
+  WHERE id = target_article_id;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.admin_set_article_status(uuid, text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.admin_delete_article(target_article_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'admin privileges required';
+  END IF;
+  DELETE FROM public.articles WHERE id = target_article_id;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.admin_delete_article(uuid) TO authenticated;
