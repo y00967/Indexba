@@ -107,7 +107,7 @@ $function$;
 CREATE OR REPLACE FUNCTION public.admin_set_profile_status(target_user_id uuid, new_status text)
 RETURNS void
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = ''
 AS $function$
 DECLARE
