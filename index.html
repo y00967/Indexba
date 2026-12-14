@@ -138,7 +138,7 @@
       <div class="form-grid">
         <div class="field"><label>الموضوع</label><input id="contactSubject" required maxlength="180" placeholder="موضوع الرسالة"></div>
         <div class="field"><label>نوع الطلب</label><select id="contactKind"><option>استفسار عام</option><option>طلب التواصل مع محامٍ</option><option>طلب التواصل بشأن عقار</option><option>مشكلة في الحساب</option><option>اقتراح أو شكوى</option></select></div>
-        <div class="field full"><label>تفاصيل الرسالة</label><textarea id="contactMessage" required maxlength="5000" placeholder="اكتب تفاصيل طلبك"></textarea></div>
+        <div class="field full"><label>تفاصيل الرسالة</label><textarea id="contactMessage" required maxlength="5000" placeholder="اكتب تفاصيل طلبك"></textarea><button type="button" class="btn light" onclick="startVoiceInput('contactMessage')">🎙️ إملاء الرسالة بالصوت</button></div>
       </div>
       <div class="row" style="margin-top:12px"><button class="btn" type="submit">إرسال إلى الإدارة</button><span class="muted small">يمكنك إرسال رسالة دون حساب، لكن يفضّل تسجيل الدخول لمتابعة الطلب.</span></div>
     </form>
@@ -286,7 +286,7 @@ function startVoiceInput(targetId){
   const target=$(targetId),Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!target)return;
   if(!Speech){showGlobal("الإملاء الصوتي غير مدعوم في هذا المتصفح. جرّب Chrome أو استخدم لوحة المفاتيح الصوتية في هاتفك.","warn");return;}
-  const recognition=new Speech();recognition.lang="ar-YE";recognition.continuous=true;recognition.interimResults=true;
+  const recognition=new Speech();recognition.lang="ar-SA";recognition.continuous=true;recognition.interimResults=true;
   const editable=target.isContentEditable,original=editable?target.innerText:(target.value||"");let finalText="";
   const write=value=>{if(editable)target.innerText=value;else target.value=value;};
   recognition.onresult=event=>{let interim="";for(let i=event.resultIndex;i<event.results.length;i++){const part=event.results[i][0].transcript;if(event.results[i].isFinal)finalText+=part+" ";else interim+=part;}write(original+(original&&finalText?" ":"")+finalText+interim);};
