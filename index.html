@@ -638,7 +638,7 @@ async function loadAnnouncements(){
 }
 
 function requestContact(subject){$("contactSubject").value=subject;$("contactKind").value=subject.includes("عقار")?"طلب التواصل بشأن عقار":"طلب التواصل مع محامٍ";go("contact");}
-async async function sendContact(e){
+async function sendContact(e){
   e.preventDefault();if(!ready()){showGlobal("اربط Supabase أولاً حتى يتم إرسال الرسالة.","warn");return;}
   const payload={user_id:currentUser?.id||null,subject:$("contactSubject").value.trim(),message:"نوع الطلب: "+$("contactKind").value+"\n\n"+$("contactMessage").value.trim(),status:"open"};
   const {error}=await sb.from("contact_messages").insert(payload);
