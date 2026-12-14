@@ -211,7 +211,9 @@
       <div class="card"><h3>إضافة إعلان / تعميم</h3><form id="announcementForm" onsubmit="publishAnnouncement(event)">
         <div class="field"><label>العنوان</label><input id="announcementTitle" required maxlength="180"></div>
         <div class="field"><label>الفئة المستهدفة</label><select id="announcementAudience"><option value="all">الجميع</option><option value="lawyers">المحامون</option><option value="agents">الوسطاء</option><option value="clients">العملاء</option></select></div>
-        <div class="field"><label>المحتوى</label><textarea id="announcementContent" required></textarea></div><button class="btn" style="margin-top:10px">نشر الإعلان</button>
+        <div class="field"><label>المحتوى</label><textarea id="announcementContent" required maxlength="5000"></textarea></div>
+        <div class="field"><label>صور الإعلان (حتى 7 صور، 5 ميجابايت للصورة)</label><input id="announcementImages" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onchange="previewAnnouncementImages()"><div id="announcementImagePreview" class="image-preview"></div></div>
+        <button class="btn" style="margin-top:10px">نشر الإعلان</button>
       </form></div>
     </div>
   </div>
@@ -629,14 +631,21 @@ async function loadAnnouncements(){
   const el=$("announcementsList");
   if(!ready()){el.innerHTML='<div class="empty">تعذر الاتصال بالخدمة حالياً.</div>';return;}
   el.innerHTML='<div class="empty">جارٍ تحميل الإعلانات...</div>';
-  let query=sb.from("announcements").select("id,title,content,target_audience,created_at").eq("published",true).order("created_at",{ascending:false});
-  // الزائر يرى الإعلانات العامة فقط؛ الإعلانات المخصصة تتطلب تسجيل الدخول.
+  let query=sb.from("announcements").select("id,title,content,target_audience,image_urls,created_at").eq("published",true).order("created_at",{ascending:false});
   if(!currentUser)query=query.eq("target_audience","all");
   const {data,error}=await query;
   if(error){el.innerHTML='<div class="notice error">تعذر تحميل الإعلانات. يرجى المحاولة لاحقاً.</div>';console.error("announcements:",error.message);return;}
   const role=profile?.account_type||"guest";
   const visible=(data||[]).filter(a=>a.target_audience==="all"||(role!=="guest"&&a.target_audience===({lawyer:"lawyers",agent:"agents",client:"clients"}[role])));
-  el.innerHTML=visible.length?visible.map(a=>`<article class="list-item"><span class="badge published">إعلان إداري</span><h3>${esc(a.title)}</h3><div class="feed-post">${esc(a.content)}</div><div class="muted small">${new Date(a.created_at).toLocaleDateString("ar")}</div></article>`).join(""):'<div class="empty">لا توجد إعلانات موجهة لحسابك حالياً.</div>';
+  el.innerHTML=visible.length?visible.map(a=>{
+    const paths=Array.isArray(a.image_urls)?a.image_urls:[];
+    const gallery=paths.length?'<div class="post-gallery">'+paths.map(path=>{
+      const url=sb.storage.from("announcement-images").getPublicUrl(path).data.publicUrl;
+      return '<img src="'+esc(url)+'" alt="صورة الإعلان" loading="lazy" onclick="openImageViewer(this.src)">';
+    }).join("")+'</div>':"";
+    const remove=isAdmin?'<div class="row" style="margin-top:10px"><button class="btn danger" onclick="deleteAnnouncement(\''+a.id+'\')">حذف الإعلان</button></div>':"";
+    return '<article class="list-item"><span class="badge published">إعلان إداري</span><h3>'+esc(a.title)+'</h3><div class="feed-post">'+esc(a.content)+'</div>'+gallery+'<div class="muted small">'+new Date(a.created_at).toLocaleDateString("ar")+'</div>'+remove+'</article>';
+  }).join(""):'<div class="empty">لا توجد إعلانات موجهة لحسابك حالياً.</div>';
 }
 
 function requestContact(subject){$("contactSubject").value=subject;$("contactKind").value=subject.includes("عقار")?"طلب التواصل بشأن عقار":"طلب التواصل مع محامٍ";go("contact");}
@@ -733,21 +742,68 @@ async function publishArticle(e){
   if(error){showGlobal("تعذر نشر المحتوى: "+error.message,"error");return;}
   e.target.reset();showGlobal("تم نشر المحتوى.","success");loadArticles();
 }
+function previewAnnouncementImages(){
+  const input=$("announcementImages"),preview=$("announcementImagePreview");
+  const files=Array.from(input?.files||[]);
+  if(files.length>7){showGlobal("يمكن إرفاق 7 صور كحد أقصى.","warn");input.value="";preview.innerHTML="";return;}
+  for(const file of files){
+    if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>5*1024*1024){
+      showGlobal("يسمح بصور JPG وPNG وWEBP وGIF، بحد أقصى 5 ميجابايت للصورة.","warn");input.value="";preview.innerHTML="";return;
+    }
+  }
+  preview.innerHTML=files.map(file=>'<div><img alt="معاينة صورة الإعلان" src="'+URL.createObjectURL(file)+'"></div>').join("");
+}
 async function publishAnnouncement(e){
   e.preventDefault();
   if(!currentUser){showGlobal("سجّل الدخول بحساب الإدارة أولاً.","warn");openAuth("login");return;}
   if(!isAdmin){showGlobal("هذا الإجراء متاح لحساب الإدارة فقط.","error");return;}
   const title=$("announcementTitle").value.trim(),content=$("announcementContent").value.trim();
+  const files=Array.from($("announcementImages")?.files||[]);
   if(!title||!content){showGlobal("أدخل عنوان الإعلان ومحتواه قبل النشر.","warn");return;}
+  if(files.length>7){showGlobal("يمكن إرفاق 7 صور كحد أقصى.","warn");return;}
+  for(const file of files){
+    if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>5*1024*1024){
+      showGlobal("تحقق من نوع الصور وحجمها؛ الحد الأقصى 5 ميجابايت للصورة.","warn");return;
+    }
+  }
   const btn=e.submitter||e.target.querySelector('button[type="submit"],button:not([type])');
   if(btn){btn.disabled=true;btn.textContent="جارٍ النشر...";}
+  const uploadedPaths=[];
   try{
-    const {error}=await sb.from("announcements").insert({title,content,target_audience:$("announcementAudience").value,published:true,created_by:currentUser.id});
+    for(const file of files){
+      const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-80)||"image";
+      const path=currentUser.id+"/"+Date.now()+"-"+crypto.randomUUID()+"-"+safeName;
+      const {error:uploadError}=await sb.storage.from("announcement-images").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+      if(uploadError)throw uploadError;
+      uploadedPaths.push(path);
+    }
+    const {error}=await sb.from("announcements").insert({title,content,target_audience:$("announcementAudience").value,published:true,created_by:currentUser.id,image_urls:uploadedPaths});
     if(error)throw error;
-    e.target.reset();showGlobal("تم نشر الإعلان بنجاح، ويمكن مشاهدته في تبويب الإعلانات والتعميمات.","success");
+    e.target.reset();$("announcementImagePreview").innerHTML="";
+    showGlobal("تم نشر الإعلان وصوره بنجاح، ويمكن مشاهدته في تبويب الإعلانات والتعميمات.","success");
     await loadAnnouncements();
-  }catch(err){showGlobal("تعذر نشر الإعلان: "+(err.message||"خطأ غير معروف"),"error");}
-  finally{if(btn){btn.disabled=false;btn.textContent="نشر الإعلان";}}
+  }catch(err){
+    if(uploadedPaths.length)await sb.storage.from("announcement-images").remove(uploadedPaths);
+    showGlobal("تعذر نشر الإعلان: "+(err.message||"خطأ غير معروف"),"error");
+  }finally{if(btn){btn.disabled=false;btn.textContent="نشر الإعلان";}}
+}
+async function deleteAnnouncement(id){
+  if(!isAdmin||!currentUser)return;
+  if(!confirm("هل تريد حذف هذا الإعلان وصوره نهائياً؟"))return;
+  try{
+    const {data,error:readError}=await sb.from("announcements").select("id,image_urls").eq("id",id).maybeSingle();
+    if(readError)throw readError;
+    if(!data)throw new Error("الإعلان غير موجود أو لا تملك صلاحية الوصول إليه.");
+    const paths=Array.isArray(data.image_urls)?data.image_urls:[];
+    if(paths.length){
+      const {error:removeError}=await sb.storage.from("announcement-images").remove(paths);
+      if(removeError)throw removeError;
+    }
+    const {error}=await sb.from("announcements").delete().eq("id",id);
+    if(error)throw error;
+    showGlobal("تم حذف الإعلان والصور المرتبطة به.","success");
+    await loadAnnouncements();
+  }catch(err){showGlobal("تعذر حذف الإعلان: "+(err.message||"خطأ غير معروف"),"error");}
 }
 async function replyMessage(id){
   if(!isAdmin)return;
