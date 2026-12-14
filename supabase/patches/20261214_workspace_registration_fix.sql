@@ -100,3 +100,57 @@ BEGIN
   RETURN NEW;
 END;
 $function$;
+
+
+-- Admin RPC used by the dashboard to approve, reject, or suspend accounts.
+-- SECURITY DEFINER is restricted to signed-in administrators and uses a fixed search_path.
+CREATE OR REPLACE FUNCTION public.admin_set_profile_status(target_user_id uuid, new_status text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  admin_id uuid := (SELECT auth.uid());
+BEGIN
+  IF admin_id IS NULL OR NOT public.is_admin() THEN
+    RAISE EXCEPTION 'غير مصرح: صلاحيات الإدارة مطلوبة' USING ERRCODE = '42501';
+  END IF;
+
+  IF new_status NOT IN ('pending', 'approved', 'rejected', 'suspended') THEN
+    RAISE EXCEPTION 'حالة الحساب غير صالحة' USING ERRCODE = '22023';
+  END IF;
+
+  UPDATE public.profiles
+     SET status = new_status,
+         account_status = new_status,
+         updated_at = pg_catalog.now()
+   WHERE id = target_user_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'لم يتم العثور على الحساب المطلوب' USING ERRCODE = 'P0002';
+  END IF;
+
+  UPDATE public.real_estate_agents
+     SET approved = (new_status = 'approved')
+   WHERE user_id = target_user_id;
+
+  UPDATE public.lawyer_applications
+     SET application_status = CASE
+           WHEN new_status IN ('approved', 'rejected') THEN new_status
+           ELSE application_status
+         END,
+         reviewed_by = CASE
+           WHEN new_status IN ('approved', 'rejected') THEN admin_id
+           ELSE reviewed_by
+         END,
+         reviewed_at = CASE
+           WHEN new_status IN ('approved', 'rejected') THEN pg_catalog.now()
+           ELSE reviewed_at
+         END
+   WHERE user_id = target_user_id;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.admin_set_profile_status(uuid, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_set_profile_status(uuid, text) TO authenticated;
