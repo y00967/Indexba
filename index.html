@@ -8,6 +8,20 @@
 <style>
 :root{--navy:#142b45;--blue:#2468a5;--gold:#c69b45;--bg:#f3f5f8;--card:#fff;--text:#1e293b;--muted:#64748b;--line:#e2e8f0;--green:#16845b;--red:#b42318;--shadow:0 8px 28px rgba(20,43,69,.08)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;line-height:1.7}button,input,select,textarea{font:inherit}button{cursor:pointer}.topbar{background:var(--navy);color:#fff;padding:13px 4%;display:flex;align-items:center;justify-content:space-between;gap:14px;position:sticky;top:0;z-index:20;box-shadow:var(--shadow)}.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px}.brand-mark{width:39px;height:39px;border-radius:12px;background:var(--gold);display:grid;place-items:center;color:var(--navy);font-weight:900}.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.container{max-width:1200px;margin:22px auto;padding:0 16px}.hero{background:linear-gradient(120deg,#142b45,#2468a5);color:#fff;border-radius:20px;padding:30px;display:grid;grid-template-columns:1.5fr 1fr;gap:20px;align-items:center}.hero h1{font-size:clamp(25px,4vw,39px);line-height:1.35;margin:0 0 10px}.hero p{color:#e5edf7;margin:0 0 18px}.hero-art{min-height:150px;border:1px solid #ffffff35;border-radius:18px;display:grid;place-items:center;font-size:68px;background:#ffffff0c}.btn{border:0;border-radius:10px;padding:10px 16px;font-weight:700;background:var(--blue);color:#fff}.btn.gold{background:var(--gold);color:var(--navy)}.btn.light{background:#eaf1f8;color:var(--navy)}.btn.danger{background:#fff0ef;color:var(--red)}.btn.ghost{background:transparent;border:1px solid #ffffff55;color:#fff}.btn:disabled{opacity:.5;cursor:not-allowed}.muted{color:var(--muted)}.small{font-size:13px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:26px 0 12px}.section-head h2{font-size:21px;margin:0;color:var(--navy)}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 3px 12px rgba(15,23,42,.03)}.card h3{margin:0 0 8px;color:var(--navy)}.feature-icon{font-size:28px}.tabs{display:flex;gap:7px;overflow:auto;padding:8px 0 12px;margin:10px 0}.tab{white-space:nowrap;border:1px solid var(--line);background:#fff;color:var(--navy);padding:9px 14px;border-radius:10px;font-weight:700}.tab.active{background:var(--navy);color:#fff;border-color:var(--navy)}.panel{display:none}.panel.active{display:block}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}label{font-weight:700;font-size:14px;color:#334155}input,select,textarea{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:var(--text);outline:none}input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2468a51c}textarea{min-height:110px;resize:vertical}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.notice{padding:12px 14px;border-radius:11px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;margin:12px 0}.notice.warn{background:#fff7ed;border-color:#fed7aa;color:#9a3412}.notice.success{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}.notice.error{background:#fef2f2;border-color:#fecaca;color:#991b1b}.hidden{display:none!important}.badge{display:inline-block;padding:3px 9px;border-radius:30px;font-size:12px;font-weight:700;background:#e2e8f0;color:#334155}.badge.pending{background:#fff7ed;color:#9a3412}.badge.approved,.badge.published{background:#dcfce7;color:#166534}.badge.rejected,.badge.suspended{background:#fee2e2;color:#991b1b}.list{display:grid;gap:10px}.list-item{padding:13px;border:1px solid var(--line);border-radius:12px;background:#fff}.list-item h4{margin:0 0 5px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.stat strong{font-size:25px;color:var(--navy);display:block}.empty{text-align:center;padding:25px;color:var(--muted);background:#fff;border:1px dashed #cbd5e1;border-radius:13px}.footer{text-align:center;color:var(--muted);padding:30px 15px;margin-top:30px}.modal-back{position:fixed;inset:0;background:#0f172acc;display:none;align-items:center;justify-content:center;padding:16px;z-index:50}.modal-back.show{display:flex}.modal{width:min(560px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:18px;padding:22px;box-shadow:var(--shadow)}.modal-head{display:flex;justify-content:space-between;align-items:center}.icon-btn{border:0;background:#eef2f7;border-radius:9px;padding:7px 11px}.feed-post{white-space:pre-wrap}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:580px}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:right;font-size:14px}th{background:#f8fafc;color:var(--navy)}.tool-row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.editor{min-height:220px;border:1px solid var(--line);border-radius:10px;padding:14px;background:#fff}.editor:focus{outline:2px solid #bfdbfe}.mobile-menu{display:none}
+.post-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.post-gallery img{width:100%;height:190px;object-fit:cover;border-radius:10px;cursor:zoom-in;border:1px solid var(--line)}
+.post-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.post-action{border:1px solid var(--line);background:#f8fafc;color:var(--navy);border-radius:9px;padding:7px 12px;font-weight:700}
+.post-action.liked{background:#fff0f1;color:#b42318;border-color:#fecdd3}
+.comment-list{display:grid;gap:7px;margin:10px 0}
+.comment-item{background:#f8fafc;border-radius:9px;padding:8px 11px}
+.post-composer{margin-bottom:14px}
+.image-preview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:9px}
+.image-preview img{width:100%;height:85px;object-fit:cover;border-radius:8px}
+.image-viewer{position:fixed;inset:0;background:#000e;z-index:100;display:none;align-items:center;justify-content:center;padding:18px}
+.image-viewer.show{display:flex}
+.image-viewer img{max-width:96vw;max-height:90vh;object-fit:contain;border-radius:10px}
+@media(max-width:560px){.post-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.post-gallery img{height:145px}.image-preview{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr}.hero-art{min-height:90px}.stats{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.grid,.form-grid{grid-template-columns:1fr}.topbar{padding:10px 14px}.brand{font-size:18px}.top-actions .desktop{display:none}.container{margin:14px auto}.hero{padding:22px}.section-head{align-items:flex-start}.stats{grid-template-columns:repeat(2,1fr)}}
 </style>
@@ -74,8 +88,17 @@
 </section>
 
 <section class="panel" id="panel-feed">
-  <div class="section-head"><h2>المنشورات والمقالات</h2><button class="btn light" onclick="loadArticles()">تحديث</button></div>
-  <div id="feedList" class="list"><div class="empty">اضغط تحديث لعرض المنشورات المنشورة.</div></div>
+  <div class="section-head"><h2>المنشورات والتفاعل الاجتماعي</h2><button class="btn light" onclick="loadArticles()">تحديث</button></div>
+  <div id="postComposer" class="card post-composer hidden">
+    <h3>إنشاء منشور جديد</h3>
+    <form id="socialPostForm" onsubmit="publishSocialPost(event)">
+      <div class="field"><label>ماذا تريد أن تنشر؟</label><textarea id="socialPostContent" maxlength="5000" placeholder="اكتب منشورك هنا..."></textarea></div>
+      <div class="field"><label>إرفاق صور (حتى 7 صور، 5 ميجابايت للصورة)</label><input id="socialPostImages" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onchange="previewPostImages()"><div id="postImagePreview" class="image-preview"></div></div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="publishPostBtn" type="submit">نشر المنشور</button><span class="muted small">يمكن نشر نص أو صور أو الاثنين معاً.</span></div>
+    </form>
+  </div>
+  <div id="feedLoginPrompt" class="notice hidden">سجّل الدخول لإنشاء منشور أو التعليق أو الإعجاب. <button class="btn light" onclick="openAuth('login')">تسجيل الدخول</button></div>
+  <div id="feedList" class="list"><div class="empty">جارٍ تحميل المنشورات...</div></div>
 </section>
 
 <section class="panel" id="panel-announcements">
@@ -289,6 +312,7 @@ function updateHeader(){
   $("workspaceTab").classList.toggle("hidden",!currentUser);
   $("adminTab").classList.toggle("hidden",!isAdmin);
   if(currentUser)prepareWorkspace();
+  renderPostComposer();
 }
 function statusClass(s){return ["approved","published"].includes(s)?"approved":s==="rejected"||s==="suspended"?"rejected":"pending";}
 function statusText(s){return ({pending:"قيد المراجعة",approved:"معتمد",published:"منشور",rejected:"مرفوض",suspended:"موقوف",active:"نشط"})[s]||s||"غير محدد";}
@@ -310,11 +334,113 @@ async function loadProperties(){
   propertiesCache=data||[];
   $("propertiesList").innerHTML=propertiesCache.length?propertiesCache.map(p=>`<article class="card"><span class="badge published">منشور</span><h3 style="margin-top:9px">${esc(p.title)}</h3><p class="muted">${esc(p.city||"")} • ${esc(p.property_type||"عقار")} • ${p.transaction_type==="rent"?"إيجار":"بيع"}</p><p>${esc(p.description||"لا يوجد وصف.")}</p><strong>${p.price?Number(p.price).toLocaleString("ar")+" ر.ي":"السعر عند التواصل"}</strong><div style="margin-top:12px"><button class="btn" onclick="requestContact('طلب التواصل بشأن العقار: ${esc(p.title)}')">طلب تواصل عبر الإدارة</button></div></article>`).join(""):'<div class="empty">لا توجد عقارات منشورة حالياً.</div>';
 }
+let selectedPostImageUrls=[];
+function renderPostComposer(){
+  $("postComposer")?.classList.toggle("hidden",!currentUser);
+  $("feedLoginPrompt")?.classList.toggle("hidden",!!currentUser);
+}
+function previewPostImages(){
+  const files=Array.from($("socialPostImages").files||[]);
+  if(files.length>7){$("socialPostImages").value="";$("postImagePreview").innerHTML="";showGlobal("الحد الأقصى هو 7 صور للمنشور الواحد.","error");return;}
+  for(const file of files){
+    if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>5*1024*1024){
+      $("socialPostImages").value="";$("postImagePreview").innerHTML="";showGlobal("يسمح بصور JPG وPNG وWEBP وGIF، بحد أقصى 5 ميجابايت للصورة.","error");return;
+    }
+  }
+  $("postImagePreview").innerHTML=files.map(file=>`<img src="${URL.createObjectURL(file)}" alt="معاينة صورة">`).join("");
+}
+async function publishSocialPost(e){
+  e.preventDefault();
+  if(!currentUser){openAuth("login");return;}
+  const content=$("socialPostContent").value.trim();
+  const files=Array.from($("socialPostImages").files||[]);
+  if(!content&&!files.length){showGlobal("اكتب نصاً أو أرفق صورة واحدة على الأقل.","error");return;}
+  if(files.length>7){showGlobal("الحد الأقصى هو 7 صور.","error");return;}
+  const btn=$("publishPostBtn");btn.disabled=true;btn.textContent="جارٍ النشر...";
+  const uploaded=[];
+  try{
+    for(const file of files){
+      if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>5*1024*1024)throw new Error("تأكد من نوع الصور وألا يتجاوز حجم كل صورة 5 ميجابايت.");
+      const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-90)||"image";
+      const path=currentUser.id+"/"+crypto.randomUUID()+"-"+safeName;
+      const {error:uploadError}=await sb.storage.from("article-images").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+      if(uploadError)throw uploadError;
+      uploaded.push(path);
+    }
+    const {error}=await sb.from("articles").insert({
+      author_id:currentUser.id,
+      title:content.slice(0,80)||"منشور بالصور",
+      content:content||null,
+      category:"عام",
+      publication_type:"post",
+      image_paths:uploaded,
+      status:"published"
+    });
+    if(error)throw error;
+    e.target.reset();$("postImagePreview").innerHTML="";
+    showGlobal("تم نشر منشورك بنجاح.","success");
+    await loadArticles();
+  }catch(err){
+    if(uploaded.length)await sb.storage.from("article-images").remove(uploaded);
+    showGlobal("تعذر نشر المنشور: "+(err.message||"خطأ غير معروف"),"error");
+  }finally{btn.disabled=false;btn.textContent="نشر المنشور";}
+}
 async function loadArticles(){
-  if(!ready()){$("feedList").innerHTML='<div class="empty">اربط Supabase لعرض المنشورات.</div>';return;}
-  const {data,error}=await sb.from("articles").select("id,title,content,category,publication_type,status,created_at").eq("status","published").order("created_at",{ascending:false});
+  renderPostComposer();
+  if(!ready()){$("feedList").innerHTML='<div class="empty">تعذر الاتصال بقاعدة البيانات.</div>';return;}
+  const {data,error}=await sb.from("articles").select("id,author_id,title,content,category,publication_type,status,image_paths,created_at").eq("status","published").order("created_at",{ascending:false}).limit(100);
   if(error){$("feedList").innerHTML=`<div class="empty">${esc(error.message)}</div>`;return;}
-  $("feedList").innerHTML=data?.length?data.map(a=>`<article class="list-item"><span class="badge published">${esc(a.category||"منشور")}</span><h3>${esc(a.title)}</h3><div class="feed-post">${esc(a.content||"")}</div><div class="muted small" style="margin-top:9px">${new Date(a.created_at).toLocaleDateString("ar")}</div></article>`).join(""):'<div class="empty">لا توجد منشورات منشورة حالياً.</div>';
+  if(!data?.length){$("feedList").innerHTML='<div class="empty">لا توجد منشورات منشورة حالياً. كن أول من ينشر.</div>';return;}
+  const ids=data.map(x=>x.id);
+  const [commentsResult,likesResult]=await Promise.all([
+    sb.from("article_comments").select("id,article_id,user_id,content,created_at").in("article_id",ids).order("created_at",{ascending:true}),
+    sb.from("article_likes").select("id,article_id,user_id").in("article_id",ids)
+  ]);
+  if(commentsResult.error||likesResult.error){
+    const err=commentsResult.error||likesResult.error;
+    $("feedList").innerHTML=`<div class="notice error">تعذر تحميل التفاعلات: ${esc(err.message)}</div>`;return;
+  }
+  const comments=commentsResult.data||[],likes=likesResult.data||[];
+  $("feedList").innerHTML=data.map(a=>{
+    const articleComments=comments.filter(x=>x.article_id===a.id);
+    const articleLikes=likes.filter(x=>x.article_id===a.id);
+    const liked=!!currentUser&&articleLikes.some(x=>x.user_id===currentUser.id);
+    const imageUrls=(a.image_paths||[]).map(path=>sb.storage.from("article-images").getPublicUrl(path).data.publicUrl);
+    const gallery=imageUrls.length?`<div class="post-gallery">${imageUrls.map(url=>`<img src="${esc(url)}" alt="صورة المنشور" loading="lazy" onclick="openImageViewer('${esc(url)}')">`).join("")}</div>`:"";
+    const commentsHtml=articleComments.map(x=>`<div class="comment-item"><div class="muted small">${esc(x.user_id===a.author_id?"صاحب المنشور":"مستخدم")} • ${new Date(x.created_at).toLocaleString("ar")}</div><div>${esc(x.content)}</div></div>`).join("");
+    const commentForm=currentUser?`<form class="row" style="margin-top:9px" onsubmit="addArticleComment(event,'${a.id}')"><input aria-label="اكتب تعليقاً" name="comment" maxlength="2000" required placeholder="اكتب تعليقاً..." style="flex:1;min-width:160px"><button class="btn light" type="submit">تعليق</button></form>`:'<div class="muted small">سجّل الدخول لإضافة تعليق.</div>';
+    return `<article class="list-item" id="post-${a.id}">
+      <div class="row between"><span class="badge published">${esc(a.category||"منشور")}</span><span class="muted small">${new Date(a.created_at).toLocaleString("ar")}</span></div>
+      <h3>${esc(a.title||"منشور")}</h3><div class="feed-post">${esc(a.content||"")}</div>${gallery}
+      <div class="post-actions"><button class="post-action ${liked?"liked":""}" onclick="toggleArticleLike('${a.id}')">${liked?"♥ أعجبني":"♡ إعجاب"} · ${articleLikes.length}</button><span class="muted small">${articleComments.length} تعليق</span></div>
+      <div class="comment-list">${commentsHtml||'<div class="muted small">لا توجد تعليقات بعد.</div>'}</div>${commentForm}
+    </article>`;
+  }).join("");
+}
+async function toggleArticleLike(articleId){
+  if(!currentUser){openAuth("login");return;}
+  const {data:existing,error:findError}=await sb.from("article_likes").select("id").eq("article_id",articleId).eq("user_id",currentUser.id).maybeSingle();
+  if(findError){showGlobal("تعذر التحقق من الإعجاب: "+findError.message,"error");return;}
+  const result=existing
+    ?await sb.from("article_likes").delete().eq("id",existing.id)
+    :await sb.from("article_likes").insert({article_id:articleId,user_id:currentUser.id});
+  if(result.error){showGlobal("تعذر تحديث الإعجاب: "+result.error.message,"error");return;}
+  await loadArticles();
+}
+async function addArticleComment(e,articleId){
+  e.preventDefault();
+  if(!currentUser){openAuth("login");return;}
+  const input=e.target.elements.comment,content=input.value.trim();
+  if(!content)return;
+  const {error}=await sb.from("article_comments").insert({article_id:articleId,user_id:currentUser.id,content});
+  if(error){showGlobal("تعذر إضافة التعليق: "+error.message,"error");return;}
+  await loadArticles();
+}
+function openImageViewer(url){
+  $("imageViewerImg").src=url;$("imageViewer").classList.add("show");
+}
+function closeImageViewer(){
+  $("imageViewer").classList.remove("show");$("imageViewerImg").src="";
 }
 async function loadAnnouncements(){
   if(!ready()){$("announcementsList").innerHTML='<div class="empty">اربط Supabase لعرض الإعلانات.</div>';return;}
@@ -491,5 +617,6 @@ async function deleteReference(id){
 $("year").textContent=new Date().getFullYear();
 initSupabase();
 </script>
+<div id="imageViewer" class="image-viewer" onclick="closeImageViewer()"><button class="icon-btn" style="position:absolute;top:16px;left:16px" aria-label="إغلاق">إغلاق ✕</button><img id="imageViewerImg" src="" alt="عرض الصورة" onclick="event.stopPropagation()"></div>
 </body>
 </html>
