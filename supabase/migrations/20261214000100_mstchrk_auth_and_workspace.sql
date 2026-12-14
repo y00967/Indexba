@@ -11,9 +11,7 @@ ALTER TABLE public.profiles
 
 -- السماح للمستخدم بإنشاء وتحديث ملفه فقط؛ صلاحيات المدير الحالية تبقى كما هي.
 DROP POLICY IF EXISTS "Users insert own profile" ON public.profiles;
-CREATE POLICY "Users insert own profile"
-ON public.profiles FOR INSERT TO authenticated
-WITH CHECK (id = (SELECT auth.uid()));
+REVOKE INSERT ON TABLE public.profiles FROM anon, authenticated;
 
 DROP POLICY IF EXISTS "Users update own profile" ON public.profiles;
 CREATE POLICY "Users update own profile"
@@ -187,3 +185,42 @@ BEGIN
 END;
 $$;
 GRANT EXECUTE ON FUNCTION public.admin_delete_article(uuid) TO authenticated;
+
+
+-- تخزين صور الحسابات في Storage مع تقييد الرفع بمجلد المستخدم.
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('mstchrk-avatars', 'mstchrk-avatars', true)
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "Public read Mstchrk avatars" ON storage.objects;
+CREATE POLICY "Public read Mstchrk avatars"
+ON storage.objects FOR SELECT
+USING (bucket_id = 'mstchrk-avatars');
+
+DROP POLICY IF EXISTS "Users upload own Mstchrk avatar" ON storage.objects;
+CREATE POLICY "Users upload own Mstchrk avatar"
+ON storage.objects FOR INSERT TO authenticated
+WITH CHECK (
+  bucket_id = 'mstchrk-avatars'
+  AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+);
+
+DROP POLICY IF EXISTS "Users update own Mstchrk avatar" ON storage.objects;
+CREATE POLICY "Users update own Mstchrk avatar"
+ON storage.objects FOR UPDATE TO authenticated
+USING (
+  bucket_id = 'mstchrk-avatars'
+  AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+)
+WITH CHECK (
+  bucket_id = 'mstchrk-avatars'
+  AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+);
+
+DROP POLICY IF EXISTS "Users delete own Mstchrk avatar" ON storage.objects;
+CREATE POLICY "Users delete own Mstchrk avatar"
+ON storage.objects FOR DELETE TO authenticated
+USING (
+  bucket_id = 'mstchrk-avatars'
+  AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+);
