@@ -62,3 +62,16 @@ Settings
 - نظام إشعارات
 - نظام دفع
 - حماية للبيانات القانونية
+
+
+## ربط Supabase
+
+الملف الرئيسي هو `index.html`، ويستخدم مشروع Supabase التالي عبر مفتاح Publishable المخصص للمتصفح:
+
+- Project URL: `https://vcficgzaqothvluxfugp.supabase.co`
+- ملف الترحيل: `supabase/migrations/20261214000100_mstchrk_auth_and_workspace.sql`
+- إعداد أول مدير: `ADMIN_SETUP.md`
+
+قبل اختبار التسجيل أو المفكرة أو المنشورات أو إدارة الحسابات، نفّذ ملف SQL أعلاه مرة واحدة من Supabase Dashboard → SQL Editor. بعد ذلك أضف أول مدير يدوياً وفق ملف `ADMIN_SETUP.md`.
+
+لا تضع مفتاح `service_role` في ملفات المتصفح. إنشاء حساب المدير لا يتم من الواجهة العامة.
