@@ -1173,6 +1173,113 @@ async function adminDeletePost(id){
 }
 
 /* =========================
+   علاقات الأعضاء عبر Supabase
+========================= */
+async function renderDirectory(){
+ if(!needUser())return;
+ const box=document.getElementById("directoryList"),term=(document.getElementById("directorySearch").value||"").trim().toLowerCase();
+ box.innerHTML='<p class="empty">جارٍ تحميل الأعضاء...</p>';
+ try{
+  const [pr,rr,fr,br]=await Promise.all([
+   supabase.from("profiles").select("id,full_name,account_type,city,status,account_status").order("full_name"),
+   supabase.from("friend_requests").select("*").or("sender_id.eq."+current.id+",recipient_id.eq."+current.id),
+   supabase.from("friendships").select("*").or("user1_id.eq."+current.id+",user2_id.eq."+current.id),
+   supabase.from("user_blocks").select("blocked_id").eq("blocker_id",current.id)
+  ]);
+  if(pr.error)throw pr.error;if(rr.error)throw rr.error;if(fr.error)throw fr.error;if(br.error)throw br.error;
+  db.users=(pr.data||[]).map(profileToUser);db.friendRequests=rr.data||[];db.friends=fr.data||[];
+  const blocked=new Set((br.data||[]).map(x=>x.blocked_id));
+  const users=db.users.filter(u=>u.id!==current.id&&u.status==="approved"&&(!term||[u.name,u.city,roleName(u.role)].join(" ").toLowerCase().includes(term)));
+  box.innerHTML=users.length?users.map(u=>{
+   const relation=db.friends.find(x=>(x.user1_id===current.id&&x.user2_id===u.id)||(x.user2_id===current.id&&x.user1_id===u.id));
+   const sent=db.friendRequests.find(x=>x.sender_id===current.id&&x.recipient_id===u.id&&x.status==="pending");
+   const received=db.friendRequests.find(x=>x.sender_id===u.id&&x.recipient_id===current.id&&x.status==="pending");
+   let action=relation?'<span class="badge">صديق</span><button class="secondary" onclick="removeFriend(\''+u.id+'\')">إزالة</button>':
+    sent?'<button class="secondary" onclick="cancelFriendRequest(\''+u.id+'\')">إلغاء الطلب</button>':
+    received?'<button class="green" onclick="acceptFriend(\''+u.id+'\')">قبول الطلب</button><button class="secondary" onclick="rejectFriend(\''+u.id+'\')">رفض</button>':
+    '<button onclick="sendFriend(\''+u.id+'\')">إضافة صديق</button>';
+   return '<div class="card"><b>'+esc(u.name)+'</b><p>'+esc(roleName(u.role))+'</p><p class="muted">'+esc(u.city||"")+'</p><div class="actions">'+action+
+    (blocked.has(u.id)?'<span class="badge">محظور</span>':'<button class="danger" onclick="blockUser(\''+u.id+'\')">حظر</button>')+'</div></div>';
+  }).join(""):'<p class="empty">لا توجد حسابات مطابقة.</p>';
+ }catch(e){box.innerHTML='<p class="empty">'+esc(e.message||"تعذر تحميل دليل الأعضاء.")+'</p>';}
+}
+async function renderFriends(){
+ if(!needUser())return;
+ try{
+  const [rq,fs]=await Promise.all([
+   supabase.from("friend_requests").select("*").or("sender_id.eq."+current.id+",recipient_id.eq."+current.id),
+   supabase.from("friendships").select("*").or("user1_id.eq."+current.id+",user2_id.eq."+current.id)
+  ]);
+  if(rq.error)throw rq.error;if(fs.error)throw fs.error;
+  const requests=rq.data||[],friends=fs.data||[];
+  const ids=[...new Set([...requests.flatMap(x=>[x.sender_id,x.recipient_id]),...friends.flatMap(x=>[x.user1_id,x.user2_id])].filter(x=>x!==current.id))];
+  const pr=ids.length?await supabase.from("profiles").select("id,full_name,account_type,city").in("id",ids):{data:[],error:null};
+  if(pr.error)throw pr.error;db.users=(pr.data||[]).map(profileToUser);
+  const name=id=>esc((db.users.find(u=>u.id===id)||{}).name||"عضو");
+  const incoming=requests.filter(x=>x.recipient_id===current.id&&x.status==="pending");
+  const outgoing=requests.filter(x=>x.sender_id===current.id&&x.status==="pending");
+  document.getElementById("incomingRequests").innerHTML=incoming.length?incoming.map(r=>'<div class="card"><b>'+name(r.sender_id)+'</b><div class="actions"><button class="green" onclick="acceptFriend(\''+r.sender_id+'\')">قبول</button><button class="danger" onclick="rejectFriend(\''+r.sender_id+'\')">رفض</button></div></div>').join(""):'<p class="empty">لا توجد طلبات واردة.</p>';
+  document.getElementById("outgoingRequests").innerHTML=outgoing.length?outgoing.map(r=>'<div class="card">'+name(r.recipient_id)+' <button class="secondary" onclick="cancelFriendRequest(\''+r.recipient_id+'\')">إلغاء الطلب</button></div>').join(""):'<p class="empty">لا توجد طلبات مرسلة.</p>';
+  document.getElementById("friendsList").innerHTML=friends.length?friends.map(r=>{const id=r.user1_id===current.id?r.user2_id:r.user1_id;return '<div class="card"><b>'+name(id)+'</b><button class="secondary" onclick="removeFriend(\''+id+'\')">إزالة الصديق</button></div>';}).join(""):'<p class="empty">لا يوجد أصدقاء حتى الآن.</p>';
+ }catch(e){document.getElementById("incomingRequests").innerHTML='<p class="empty">'+esc(e.message||"تعذر تحميل العلاقات.")+'</p>';}
+}
+async function sendFriend(id){
+ if(!needUser())return;
+ const {error}=await supabase.rpc("send_friend_request",{target_user_id:id});
+ if(error){alert(error.message);return;}renderDirectory();renderFriends();
+}
+async function acceptFriend(id){
+ if(!needUser())return;
+ const {data,error}=await supabase.from("friend_requests").select("id").eq("sender_id",id).eq("recipient_id",current.id).eq("status","pending").maybeSingle();
+ if(error||!data){alert(error?.message||"طلب الصداقة غير موجود.");return;}
+ const r=await supabase.rpc("respond_friend_request",{request_id:data.id,response:"accepted"});
+ if(r.error){alert(r.error.message);return;}renderFriends();renderDirectory();
+}
+async function rejectFriend(id){
+ if(!needUser())return;
+ const {data,error}=await supabase.from("friend_requests").select("id").eq("sender_id",id).eq("recipient_id",current.id).eq("status","pending").maybeSingle();
+ if(error||!data){alert(error?.message||"طلب الصداقة غير موجود.");return;}
+ const r=await supabase.rpc("respond_friend_request",{request_id:data.id,response:"rejected"});
+ if(r.error){alert(r.error.message);return;}renderFriends();renderDirectory();
+}
+async function cancelFriendRequest(id){
+ if(!needUser())return;
+ const {data,error}=await supabase.from("friend_requests").select("id").eq("sender_id",current.id).eq("recipient_id",id).eq("status","pending").maybeSingle();
+ if(error||!data){alert(error?.message||"طلب الصداقة غير موجود.");return;}
+ const r=await supabase.rpc("respond_friend_request",{request_id:data.id,response:"cancelled"});
+ if(r.error){alert(r.error.message);return;}renderFriends();renderDirectory();
+}
+async function removeFriend(id){
+ if(!needUser()||!confirm("هل تريد إزالة هذا الصديق؟"))return;
+ const {data,error}=await supabase.from("friendships").select("id").or("and(user1_id.eq."+current.id+",user2_id.eq."+id+"),and(user1_id.eq."+id+",user2_id.eq."+current.id+")").maybeSingle();
+ if(error||!data){alert(error?.message||"العلاقة غير موجودة.");return;}
+ const r=await supabase.from("friendships").delete().eq("id",data.id);
+ if(r.error){alert(r.error.message);return;}renderFriends();renderDirectory();
+}
+async function blockUser(id){
+ if(!needUser()||!confirm("هل تريد حظر هذا العضو؟"))return;
+ const {error}=await supabase.rpc("block_member",{target_user_id:id});
+ if(error){alert(error.message);return;}renderBlocked();renderFriends();renderDirectory();
+}
+async function unblockUser(id){
+ if(!needUser())return;
+ const {error}=await supabase.rpc("unblock_member",{target_user_id:id});
+ if(error){alert(error.message);return;}renderBlocked();
+}
+async function renderBlocked(){
+ if(!needUser())return;
+ const box=document.getElementById("blockedList");
+ try{
+  const {data,error}=await supabase.from("user_blocks").select("id,blocked_id,created_at").eq("blocker_id",current.id);
+  if(error)throw error;
+  const ids=(data||[]).map(x=>x.blocked_id);
+  const pr=ids.length?await supabase.from("profiles").select("id,full_name").in("id",ids):{data:[],error:null};
+  if(pr.error)throw pr.error;
+  box.innerHTML=ids.length?ids.map(id=>'<div class="card"><b>'+esc((pr.data.find(x=>x.id===id)||{}).full_name||"عضو")+'</b><button class="secondary" onclick="unblockUser(\''+id+'\')">إلغاء الحظر</button></div>').join(""):'<p class="empty">قائمة الحظر فارغة.</p>';
+ }catch(e){box.innerHTML='<p class="empty">'+esc(e.message||"تعذر تحميل قائمة الحظر.")+'</p>';}
+}
+
+/* =========================
    بدء تشغيل الموقع
 ========================= */
 
