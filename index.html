@@ -1037,15 +1037,42 @@ async function renderPosts(){
  try{
   const {data,error}=await supabase.from("articles").select("*").order("created_at",{ascending:false});
   if(error)throw error;db.posts=data||[];
-  box.innerHTML=db.posts.length?db.posts.map(p=>`<div class="card"><b>${esc(p.author_id===current.id?current.name:"عضو المنصة")}</b><p class="muted">${esc(p.created_at||"")}</p><p>${esc(p.content||"").replace(/\n/g,"<br>")}</p><span class="badge">${esc(p.status||"")}</span>${p.author_id===current.id&&p.status==="pending"?"<p class='muted'>المنشور ينتظر مراجعة الإدارة.</p>":""}</div>`).join(""):'<p class="empty">لا توجد منشورات متاحة.</p>';
+  const cards=await Promise.all(db.posts.map(async p=>{
+   const [cr,lr]=await Promise.all([
+    supabase.from("comments").select("id,content,user_id,created_at").eq("article_id",p.id).order("created_at",{ascending:true}),
+    supabase.from("post_likes").select("id,user_id").eq("article_id",p.id)
+   ]);
+   if(cr.error)throw cr.error;if(lr.error)throw lr.error;
+   const comments=cr.data||[],likes=lr.data||[],liked=likes.some(x=>x.user_id===current.id);
+   const image=p.file_path?'<img class="post-image" src="'+esc(p.file_path)+'" alt="صورة المنشور">':'';
+   const commentHtml=comments.map(c=>'<p class="muted">'+esc(c.content)+'</p>').join("");
+   return '<div class="card"><b>'+(p.author_id===current.id?esc(current.name):'عضو المنصة')+'</b><p class="muted">'+esc(p.created_at||'')+'</p><p>'+esc(p.content||'').replace(/\n/g,'<br>')+'</p>'+image+
+    '<div class="actions"><button class="secondary" onclick="likePost(\''+p.id+'\')">'+(liked?'إلغاء الإعجاب':'إعجاب')+' ('+likes.length+')</button>'+
+    (p.author_id===current.id&&p.status==='pending'?'<span class="badge">قيد مراجعة الإدارة</span>':'')+'</div>'+
+    '<div>'+commentHtml+'</div><div class="row"><input id="comment-'+p.id+'" placeholder="اكتب تعليقاً"><button onclick="commentPost(\''+p.id+'\')">تعليق</button></div></div>';
+  }));
+  box.innerHTML=cards.join("")||'<p class="empty">لا توجد منشورات متاحة.</p>';
  }catch(e){box.innerHTML='<p class="empty">'+esc(e.message||"تعذر تحميل المنشورات.")+'</p>';}
 }
 async function addPost(){
- if(!needUser())return;const content=document.getElementById("postText").value.trim();
- if(!content){alert("اكتب محتوى المنشور.");return;}
+ if(!needUser())return;
+ const content=document.getElementById("postText").value.trim(),file=document.getElementById("postPhoto").files[0];
+ if(!content&&!file){alert("اكتب محتوى المنشور أو أرفق صورة.");return;}
  try{
-  const {error}=await supabase.from("articles").insert({author_id:current.id,title:"منشور",content,category:"general",publication_type:"post",status:"pending"});
-  if(error)throw error;document.getElementById("postText").value="";await renderPosts();alert("تم إرسال المنشور للمراجعة.");
+  let filePath=null;
+  if(file){
+   const allowed={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"},ext=allowed[file.type];
+   if(!ext)throw new Error("الصورة يجب أن تكون JPG أو PNG أو WEBP.");
+   if(file.size>2*1024*1024)throw new Error("حجم الصورة يجب ألا يتجاوز 2 ميجابايت.");
+   const objectPath=current.id+"/"+Date.now()+"."+ext;
+   const {error:uploadError}=await supabase.storage.from("mstchrk-posts").upload(objectPath,file,{cacheControl:"3600",upsert:false});
+   if(uploadError)throw uploadError;
+   filePath=supabase.storage.from("mstchrk-posts").getPublicUrl(objectPath).data.publicUrl;
+  }
+  const {error}=await supabase.from("articles").insert({author_id:current.id,title:"منشور",content,category:"general",publication_type:"post",file_path:filePath,status:"pending"});
+  if(error)throw error;
+  document.getElementById("postText").value="";document.getElementById("postPhoto").value="";
+  await renderPosts();alert("تم إرسال المنشور للمراجعة.");
  }catch(e){alert(e.message||"تعذر نشر المحتوى.");}
 }
 async function renderNotes(){
@@ -1073,10 +1100,24 @@ async function deleteNote(id){
 async function renderPublic(){
  const el=document.getElementById("publicPosts");if(!el)return;
  try{
-  const {data,error}=await supabase.from("articles").select("id,title,content,created_at").eq("status","published").order("created_at",{ascending:false}).limit(10);
+  const {data,error}=await supabase.from("articles").select("id,title,content,file_path,created_at").eq("status","published").order("created_at",{ascending:false}).limit(10);
   if(error)throw error;
-  el.innerHTML=(data||[]).length?data.map(p=>`<div class="card"><b>${esc(p.title||"منشور")}</b><p>${esc(p.content||"")}</p></div>`).join(""):'<p class="empty">لا توجد منشورات منشورة حتى الآن.</p>';
+  el.innerHTML=(data||[]).length?data.map(p=>'<div class="card"><b>'+esc(p.title||"منشور")+'</b><p>'+esc(p.content||"")+'</p>'+(p.file_path?'<img class="post-image" src="'+esc(p.file_path)+'" alt="صورة المنشور">':'')+'</div>').join(""):'<p class="empty">لا توجد منشورات منشورة حتى الآن.</p>';
  }catch(e){el.innerHTML='<p class="empty">تعذر تحميل المنشورات العامة.</p>';}
+}
+async function likePost(id){
+ if(!needUser())return;
+ const {data,error}=await supabase.from("post_likes").select("id").eq("article_id",id).eq("user_id",current.id).maybeSingle();
+ if(error){alert(error.message);return;}
+ if(data){const r=await supabase.from("post_likes").delete().eq("id",data.id);if(r.error){alert(r.error.message);return;}}
+ else{const r=await supabase.from("post_likes").insert({article_id:id,user_id:current.id});if(r.error){alert(r.error.message);return;}}
+ renderPosts();
+}
+async function commentPost(id){
+ if(!needUser())return;
+ const input=document.getElementById("comment-"+id);if(!input||!input.value.trim())return;
+ const {error}=await supabase.from("comments").insert({article_id:id,user_id:current.id,content:input.value.trim(),status:"pending"});
+ if(error){alert(error.message);return;}renderPosts();
 }
 async function adminLogin(){
  const email=document.getElementById("adminName").value.trim().toLowerCase(),password=document.getElementById("adminPass").value;
