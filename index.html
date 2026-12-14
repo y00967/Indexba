@@ -21,7 +21,8 @@
 .image-viewer{position:fixed;inset:0;background:#000e;z-index:100;display:none;align-items:center;justify-content:center;padding:18px}
 .image-viewer.show{display:flex}
 .image-viewer img{max-width:96vw;max-height:90vh;object-fit:contain;border-radius:10px}
-.avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#eaf1f8;border:2px solid #e2e8f0;display:inline-grid;place-items:center;color:#142b45;font-weight:800;flex:none}.avatar.small-avatar{width:34px;height:34px}.profile-link{display:inline-flex;align-items:center;gap:9px;border:0;background:transparent;padding:0;color:var(--navy);font-weight:700;text-align:right}.profile-hero{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.profile-hero .avatar{width:92px;height:92px}.profile-post{margin-top:12px}\n@media(max-width:560px){.post-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.post-gallery img{height:145px}.image-preview{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#eaf1f8;border:2px solid #e2e8f0;display:inline-grid;place-items:center;color:#142b45;font-weight:800;flex:none}.avatar.small-avatar{width:34px;height:34px}.profile-link{display:inline-flex;align-items:center;gap:9px;border:0;background:transparent;padding:0;color:var(--navy);font-weight:700;text-align:right}.profile-hero{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.profile-hero .avatar{width:92px;height:92px}.profile-post{margin-top:12px}
+@media(max-width:560px){.post-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.post-gallery img{height:145px}.image-preview{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr}.hero-art{min-height:90px}.stats{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.grid,.form-grid{grid-template-columns:1fr}.topbar{padding:10px 14px}.brand{font-size:18px}.top-actions .desktop{display:none}.container{margin:14px auto}.hero{padding:22px}.section-head{align-items:flex-start}.stats{grid-template-columns:repeat(2,1fr)}}
 </style>
@@ -55,7 +56,8 @@
   <button class="tab" data-panel="lawyers" onclick="go('lawyers')">دليل المحامين</button>
   <button class="tab" data-panel="properties" onclick="go('properties')">العقارات</button>
   <button class="tab" data-panel="feed" onclick="go('feed')">المنشورات</button>
-  <button class="tab" data-panel="library" onclick="go('library')">المكتبة والأبحاث</button>\n<button class="tab hidden" data-panel="profile" id="profileTab" onclick="openMyProfile()">ملفي الشخصي</button>
+  <button class="tab" data-panel="library" onclick="go('library')">المكتبة والأبحاث</button>
+<button class="tab hidden" data-panel="profile" id="profileTab" onclick="openMyProfile()">ملفي الشخصي</button>
   <button class="tab" data-panel="announcements" onclick="go('announcements')">الإعلانات والتعميمات</button>
   <button class="tab" data-panel="contact" onclick="go('contact')">تواصل مع الإدارة</button>
   <button class="tab hidden" data-panel="workspace" id="workspaceTab" onclick="go('workspace')">مساحتي</button>
@@ -125,7 +127,8 @@
   <div id="publicLibraryList" class="grid"><div class="empty">جارٍ تحميل المكتبة...</div></div>
 </section>
 
-<section class="panel" id="panel-profile"><div class="section-head"><h2>الصفحة الشخصية</h2><button class="btn light" onclick="go('feed')">العودة للمنشورات</button></div><div id="profilePageContent"><div class="empty">اختر حساباً لعرض صفحته الشخصية.</div></div></section>\n<section class="panel" id="panel-announcements">
+<section class="panel" id="panel-profile"><div class="section-head"><h2>الصفحة الشخصية</h2><button class="btn light" onclick="go('feed')">العودة للمنشورات</button></div><div id="profilePageContent"><div class="empty">اختر حساباً لعرض صفحته الشخصية.</div></div></section>
+<section class="panel" id="panel-announcements">
   <div class="section-head"><h2>الإعلانات والتعميمات</h2><button class="btn light" onclick="loadAnnouncements()">تحديث</button></div>
   <div id="announcementsList" class="list"><div class="empty">اضغط تحديث لعرض الإعلانات.</div></div>
 </section>
