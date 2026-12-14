@@ -360,7 +360,7 @@ function go(name){
   if(name==="lawyers")loadLawyers(); if(name==="properties")loadProperties();
   if(name==="feed")loadArticles(); if(name==="library"){renderPublicationForm();loadPublicLibrary();} if(name==="announcements")loadAnnouncements(); if(name==="contact"&&currentUser)loadMyMessages();
   if(name==="admin"&&isAdmin)loadAdminData();
-  if(name==="chats")loadConversations();
+  if(name==="chats"){loadConversations();subscribeChatInbox();}
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function openAuth(mode){setAuthMode(mode);$("authModal").classList.add("show");}
@@ -933,7 +933,18 @@ async function deleteReference(id){
   await renderReferences();
 }
 
-let activeConversationId=null, chatRealtimeChannel=null;
+let activeConversationId=null, chatRealtimeChannel=null, chatInboxChannel=null;
+function subscribeChatInbox(){
+ if(!currentUser||chatInboxChannel)return;
+ chatInboxChannel=sb.channel("chat-inbox-"+currentUser.id)
+  .on("postgres_changes",{event:"*",schema:"public",table:"conversations"},()=>{
+    if($("panel-chats")?.classList.contains("active"))loadConversations();
+    if(isAdmin&&$("admin-chats")&&!$("admin-chats").classList.contains("hidden"))loadConversations(true);
+  })
+  .subscribe(status=>{
+    if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Chat inbox realtime status:",status);
+  });
+}
 async function loadChatRecipients(){
  const el=$("chatRecipient");if(!el||!currentUser)return;
  const {data,error}=await sb.from("profiles").select("id,full_name,account_type").in("account_type",["lawyer","agent"]).eq("status","approved").order("full_name");
