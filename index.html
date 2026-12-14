@@ -249,8 +249,16 @@
     (document.querySelector("main")||document.body).prepend(box);
   }
   window.addEventListener("error",function(event){
+    var target=event&&event.target;
+    if(target&&target!==window){
+      var tag=String(target.tagName||"").toUpperCase();
+      if(["SCRIPT","IMG","IFRAME","LINK"].indexOf(tag)!==-1){
+        var resource=target.currentSrc||target.src||target.href||"";
+        report("تعذر تحميل مورد ("+tag+"): "+(resource||"عنوان غير معروف"));
+      }
+      return;
+    }
     if(event&&event.message)report(event.message);
-    else if(event&&event.target&&event.target.src)report("تعذر تحميل ملف: "+event.target.src);
   },true);
   window.addEventListener("unhandledrejection",function(event){
     var reason=event&&event.reason;
