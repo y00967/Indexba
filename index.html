@@ -415,6 +415,10 @@ async function loadArticles(){
   if(error){$("feedList").innerHTML=`<div class="empty">${esc(error.message)}</div>`;return;}
   if(!data?.length){$("feedList").innerHTML='<div class="empty">لا توجد منشورات منشورة حالياً. كن أول من ينشر.</div>';return;}
   const ids=data.map(x=>x.id);
+  const authorIds=[...new Set(data.map(x=>x.author_id))];
+  const authorResult=await sb.from("public_profiles").select("id,full_name,account_type,avatar_path").in("id",authorIds);
+  if(authorResult.error){$("feedList").innerHTML='<div class="notice error">تعذر تحميل بيانات أصحاب المنشورات: '+esc(authorResult.error.message)+'</div>';return;}
+  const authorMap=Object.fromEntries((authorResult.data||[]).map(p=>[p.id,p]));
   const [commentsResult,likesResult]=await Promise.all([
     sb.from("article_comments").select("id,article_id,user_id,content,created_at").in("article_id",ids).order("created_at",{ascending:true}),
     sb.from("article_likes").select("id,article_id,user_id").in("article_id",ids)
@@ -428,12 +432,14 @@ async function loadArticles(){
     const articleComments=comments.filter(x=>x.article_id===a.id);
     const articleLikes=likes.filter(x=>x.article_id===a.id);
     const liked=!!currentUser&&articleLikes.some(x=>x.user_id===currentUser.id);
+    const author=authorMap[a.author_id];
+    const authorHtml=author?'<button class="profile-link" onclick="openUserProfile(\\''+a.author_id+'\\')">'+avatarMarkup(author,"small-avatar")+'<span>'+esc(author.full_name||"مستخدم")+'<small class="muted" style="display:block;font-weight:400">'+esc(accountTypeText(author.account_type))+'</small></span></button>':'<span class="profile-link">'+avatarMarkup(null,"small-avatar")+'مستخدم</span>';
     const imageUrls=(a.image_paths||[]).map(path=>sb.storage.from("article-images").getPublicUrl(path).data.publicUrl);
     const gallery=imageUrls.length?`<div class="post-gallery">${imageUrls.map(url=>`<img src="${esc(url)}" alt="صورة المنشور" loading="lazy" onclick="openImageViewer('${esc(url)}')">`).join("")}</div>`:"";
     const commentsHtml=articleComments.map(x=>`<div class="comment-item"><div class="muted small">${esc(x.user_id===a.author_id?"صاحب المنشور":"مستخدم")} • ${new Date(x.created_at).toLocaleString("ar")}</div><div>${esc(x.content)}</div></div>`).join("");
     const commentForm=currentUser?`<form class="row" style="margin-top:9px" onsubmit="addArticleComment(event,'${a.id}')"><input aria-label="اكتب تعليقاً" name="comment" maxlength="2000" required placeholder="اكتب تعليقاً..." style="flex:1;min-width:160px"><button class="btn light" type="submit">تعليق</button></form>`:'<div class="muted small">سجّل الدخول لإضافة تعليق.</div>';
     return `<article class="list-item" id="post-${a.id}">
-      <div class="row between"><span class="badge published">${esc(a.category||"منشور")}</span><span class="muted small">${new Date(a.created_at).toLocaleString("ar")}</span></div>
+      <div class="row between">${authorHtml}<span class="muted small">${new Date(a.created_at).toLocaleString("ar")}</span></div><div style="margin-top:8px"><span class="badge published">${esc(a.category||"منشور")}</span></div>
       <h3>${esc(a.title||"منشور")}</h3><div class="feed-post">${esc(a.content||"")}</div>${gallery}
       <div class="post-actions"><button class="post-action ${liked?"liked":""}" onclick="toggleArticleLike('${a.id}')">${liked?"♥ أعجبني":"♡ إعجاب"} · ${articleLikes.length}</button><span class="muted small">${articleComments.length} تعليق</span></div>
       <div class="comment-list">${commentsHtml||'<div class="muted small">لا توجد تعليقات بعد.</div>'}</div>${commentForm}
