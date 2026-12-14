@@ -45,6 +45,13 @@
 #conversationsList .list-item{border-radius:11px;margin-bottom:7px;border:1px solid var(--line)}
 @media(max-width:760px){.chat-layout{grid-template-columns:1fr}.chat-shell{min-height:420px}.chat-messages{min-height:280px;max-height:55vh}.chat-bubble{max-width:90%}}
 
+
+.chat-voice-btn{flex:0 0 46px;width:46px;height:46px;border:0;border-radius:50%;background:#e2e8f0;color:#334155;font-size:20px;display:grid;place-items:center;cursor:pointer}
+.chat-voice-btn:active{background:#cbd5e1}
+.chat-compose textarea{direction:rtl;text-align:right;line-height:1.6}
+.chat-send-btn{cursor:pointer}
+.chat-send-btn:hover{background:#0d766b}
+
 </style>
 </head>
 <body>
@@ -190,8 +197,9 @@
       <div class="chat-header"><span class="chat-avatar">💬</span><div><strong id="activeChatTitle">اختر محادثة</strong><div class="small" style="opacity:.8">مراسلة مباشرة — مستشارك</div></div></div>
       <div id="chatMessages" class="chat-messages"><div class="empty">اختر محادثة من القائمة لبدء المراسلة.</div></div>
       <form id="chatReplyForm" class="chat-compose hidden" onsubmit="sendChatMessage(event)">
-        <textarea id="chatReplyText" maxlength="10000" rows="1" placeholder="اكتب رسالتك..." aria-label="اكتب رسالتك" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit();}" required></textarea>
-        <button class="chat-send-btn" type="submit" aria-label="إرسال الرسالة" title="إرسال">➤</button>
+        <textarea id="chatReplyText" maxlength="10000" rows="1" placeholder="اكتب رسالتك هنا..." aria-label="نص الرسالة" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit();}" required></textarea>
+        <button class="chat-voice-btn" type="button" onclick="startVoiceInput('chatReplyText')" aria-label="إملاء صوتي" title="اكتب بالصوت">🎙️</button>
+        <button class="chat-send-btn" type="submit" aria-label="إرسال الرسالة" title="إرسال الرسالة">➤</button>
       </form>
     </div>
   </div>
