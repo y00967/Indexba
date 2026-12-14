@@ -437,3 +437,11 @@ BEGIN
 END;
 $$;
 GRANT EXECUTE ON FUNCTION public.unblock_member(uuid) TO authenticated;
+
+
+-- منح صلاحيات Data API اللازمة، مع بقاء حدود الصفوف محكومة بسياسات RLS أعلاه.
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.user_notes TO authenticated;
+GRANT SELECT, INSERT, DELETE ON TABLE public.post_likes TO authenticated;
+GRANT SELECT, INSERT ON TABLE public.friend_requests TO authenticated;
+GRANT SELECT, DELETE ON TABLE public.friendships TO authenticated;
+GRANT SELECT ON TABLE public.user_blocks TO authenticated;
