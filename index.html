@@ -60,6 +60,7 @@
 <button class="tab hidden" data-panel="profile" id="profileTab" onclick="openMyProfile()">ملفي الشخصي</button>
   <button class="tab" data-panel="announcements" onclick="go('announcements')">الإعلانات والتعميمات</button>
   <button class="tab" data-panel="contact" onclick="go('contact')">تواصل مع الإدارة</button>
+  <button class="tab hidden" data-panel="chats" id="chatsTab" onclick="go('chats')">المراسلات</button>
   <button class="tab hidden" data-panel="workspace" id="workspaceTab" onclick="go('workspace')">مساحتي</button>
   <button class="tab hidden" data-panel="admin" id="adminTab" onclick="go('admin')">الإدارة</button>
 </div>
@@ -150,6 +151,26 @@
   </div>
 </section>
 
+<section class="panel" id="panel-chats">
+  <div class="section-head"><h2>المراسلات المباشرة</h2><button class="btn light" onclick="loadConversations()">تحديث</button></div>
+  <div id="newChatCard" class="card hidden">
+    <h3>بدء محادثة جديدة</h3>
+    <form onsubmit="createConversation(event)">
+      <div class="form-grid">
+        <div class="field"><label>المحامي أو الوسيط المعتمد</label><select id="chatRecipient" required><option value="">اختر المستلم</option></select></div>
+        <div class="field"><label>موضوع المحادثة</label><input id="chatSubject" maxlength="180" required></div>
+        <div class="field full"><label>الرسالة الأولى</label><textarea id="chatFirstMessage" maxlength="10000" required></textarea></div>
+      </div><button class="btn" type="submit">بدء المراسلة</button>
+    </form>
+  </div>
+  <div class="grid" style="margin-top:14px">
+    <div class="card"><h3>المحادثات</h3><div id="conversationsList" class="list"></div></div>
+    <div class="card"><h3 id="activeChatTitle">اختر محادثة</h3><div id="chatMessages" class="list"><div class="empty">ستظهر الرسائل هنا.</div></div>
+      <form id="chatReplyForm" class="hidden" onsubmit="sendChatMessage(event)" style="margin-top:12px"><div class="field"><label>رسالتك</label><textarea id="chatReplyText" maxlength="10000" required></textarea></div><button class="btn" type="submit">إرسال الرسالة</button></form>
+    </div>
+  </div>
+</section>
+
 <section class="panel" id="panel-workspace">
   <div class="section-head"><h2>مساحتي</h2><span id="accountStatus" class="badge pending">قيد المراجعة</span></div>
   <div id="workspaceStatus" class="notice warn">تظهر الأدوات المهنية بعد اعتماد الحساب من الإدارة.</div>
@@ -194,6 +215,7 @@
     <button class="tab" onclick="adminTab('content',this)">نشر المحتوى</button>
     <button class="tab" onclick="adminTab('publications',this)">مراجعة الكتب والأبحاث</button>
     <button class="tab" onclick="adminTab('messages',this)">رسائل التواصل</button>
+    <button class="tab" onclick="adminTab('chats',this)">مراسلات الأعضاء</button>
   </div>
   <div id="admin-users" class="admin-sub">
     <div class="section-head"><h3>إدارة الحسابات</h3></div><div id="usersTable" class="table-wrap"></div>
@@ -219,6 +241,7 @@
   </div>
   <div id="admin-publications" class="admin-sub hidden"><div class="section-head"><h3>مراجعة الكتب والأبحاث</h3><button class="btn light" onclick="loadPendingPublications()">تحديث</button></div><div id="pendingPublicationsList" class="list"></div></div>
   <div id="admin-messages" class="admin-sub hidden"><div class="section-head"><h3>رسائل المستخدمين</h3></div><div id="messagesList" class="list"></div></div>
+  <div id="admin-chats" class="admin-sub hidden"><div class="section-head"><h3>محادثات الأعضاء</h3><button class="btn light" onclick="loadConversations(true)">تحديث</button></div><div id="adminConversationsList" class="list"></div></div>
 </section>
 </main>
 
@@ -311,6 +334,7 @@ function go(name){
   if(name==="lawyers")loadLawyers(); if(name==="properties")loadProperties();
   if(name==="feed")loadArticles(); if(name==="library"){renderPublicationForm();loadPublicLibrary();} if(name==="announcements")loadAnnouncements(); if(name==="contact"&&currentUser)loadMyMessages();
   if(name==="admin"&&isAdmin)loadAdminData();
+  if(name==="chats")loadConversations();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function openAuth(mode){setAuthMode(mode);$("authModal").classList.add("show");}
@@ -393,6 +417,7 @@ function updateHeader(){
   $("logoutTop").classList.toggle("hidden",!currentUser);
   $("workspaceTab").classList.toggle("hidden",!currentUser);$("profileTab").classList.toggle("hidden",!currentUser);
   $("adminTab").classList.toggle("hidden",!isAdmin);
+  $("chatsTab").classList.toggle("hidden",!currentUser);
   if(currentUser)prepareWorkspace();
   renderPostComposer();
 }
@@ -719,6 +744,7 @@ async function loadAdminData(){
 function adminTab(name,btn){
   document.querySelectorAll(".admin-sub").forEach(x=>x.classList.add("hidden"));
   $("admin-"+name).classList.remove("hidden");
+  if(name==="chats")loadConversations(true);
   btn.parentElement.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));btn.classList.add("active");
   if(name==="publications")loadPendingPublications();
 }
@@ -880,6 +906,62 @@ async function deleteReference(id){
   if(error){$("refNotice").innerHTML=`<div class="notice error">تعذر الحذف: ${esc(error.message)}</div>`;return;}
   await renderReferences();
 }
+
+let activeConversationId=null, chatRealtimeChannel=null;
+async function loadChatRecipients(){
+ const el=$("chatRecipient");if(!el||!currentUser)return;
+ const {data,error}=await sb.from("profiles").select("id,full_name,account_type").in("account_type",["lawyer","agent"]).eq("status","approved").order("full_name");
+ if(error){el.innerHTML='<option value="">تعذر تحميل القائمة</option>';showGlobal("تعذر تحميل المحامين والوسطاء: "+error.message,"error");return;}
+ el.innerHTML='<option value="">اختر المحامي أو الوسيط</option>'+(data||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.full_name)+' — '+(x.account_type==="lawyer"?"محامٍ":"وسيط عقاري")+'</option>').join("");
+}
+async function createConversation(e){
+ e.preventDefault();if(!currentUser||!profile)return;
+ if(profile.account_type!=="client"){showGlobal("بدء محادثة جديدة متاح للعميل. يمكنك الرد على المحادثات الواردة إليك.","warn");return;}
+ const professionalId=$("chatRecipient").value,subject=$("chatSubject").value.trim(),body=$("chatFirstMessage").value.trim();
+ if(!professionalId||!subject||!body)return;
+ const {data:conv,error}=await sb.from("conversations").insert({client_id:currentUser.id,professional_id:professionalId,subject,created_by:currentUser.id}).select("id").single();
+ if(error){showGlobal("تعذر بدء المحادثة: "+error.message,"error");return;}
+ const {error:msgError}=await sb.from("messages").insert({conversation_id:conv.id,sender_id:currentUser.id,body});
+ if(msgError){showGlobal("تم إنشاء المحادثة لكن تعذر إرسال الرسالة الأولى: "+msgError.message,"error");return;}
+ e.target.reset();showGlobal("تم بدء المحادثة وإرسال رسالتك.","success");await loadConversations();await openConversation(conv.id);
+}
+async function loadConversations(adminView=false){
+ if(!currentUser)return;
+ $("newChatCard")?.classList.toggle("hidden",!profile||profile.account_type!=="client");
+ if(profile?.account_type==="client")await loadChatRecipients();
+ const {data,error}=await sb.from("conversations").select("id,subject,client_id,professional_id,last_message_at,client:profiles!conversations_client_id_fkey(full_name),professional:profiles!conversations_professional_id_fkey(full_name)").order("last_message_at",{ascending:false}).limit(100);
+ const target=adminView?$("adminConversationsList"):$("conversationsList");if(!target)return;
+ if(error){target.innerHTML='<div class="notice error">تعذر تحميل المحادثات: '+esc(error.message)+'</div>';return;}
+ const rows=data||[];
+ target.innerHTML=rows.length?rows.map(c=>{
+  const other=c.client_id===currentUser.id?(c.professional?.full_name||"المحامي/الوسيط"):(c.client?.full_name||"العميل");
+  return '<button class="list-item" style="text-align:right;width:100%" onclick="openConversation(\''+c.id+'\')"><strong>'+esc(c.subject)+'</strong><div class="muted small">'+esc(other)+' • '+new Date(c.last_message_at).toLocaleString("ar")+'</div></button>';
+ }).join(""):'<div class="empty">لا توجد محادثات حتى الآن.</div>';
+}
+async function openConversation(id){
+ activeConversationId=id;
+ const {data:conv,error}=await sb.from("conversations").select("id,subject,professional:profiles!conversations_professional_id_fkey(full_name)").eq("id",id).single();
+ if(error){showGlobal("تعذر فتح المحادثة: "+error.message,"error");return;}
+ $("activeChatTitle").textContent=conv.subject+" — "+(conv.professional?.full_name||"المحادثة");
+ $("chatReplyForm").classList.remove("hidden");await renderChatMessages();
+ if(chatRealtimeChannel)sb.removeChannel(chatRealtimeChannel);
+ chatRealtimeChannel=sb.channel("chat-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"conversation_id=eq."+id},()=>renderChatMessages()).subscribe();
+}
+async function renderChatMessages(){
+ if(!activeConversationId)return;
+ const {data,error}=await sb.from("messages").select("id,sender_id,body,created_at").eq("conversation_id",activeConversationId).order("created_at",{ascending:true}).limit(300);
+ const el=$("chatMessages");if(!el)return;
+ if(error){el.innerHTML='<div class="notice error">تعذر تحميل الرسائل: '+esc(error.message)+'</div>';return;}
+ el.innerHTML=data?.length?data.map(m=>'<div class="list-item"><div class="row between"><strong>'+(m.sender_id===currentUser.id?"أنت":(isAdmin?"عضو المحادثة":"الطرف الآخر"))+'</strong><span class="muted small">'+new Date(m.created_at).toLocaleString("ar")+'</span></div><div class="feed-post">'+esc(m.body)+'</div></div>').join(""):'<div class="empty">لا توجد رسائل بعد.</div>';
+}
+async function sendChatMessage(e){
+ e.preventDefault();if(!activeConversationId||!currentUser)return;
+ const body=$("chatReplyText").value.trim();if(!body)return;
+ const {error}=await sb.from("messages").insert({conversation_id:activeConversationId,sender_id:currentUser.id,body});
+ if(error){showGlobal("تعذر إرسال الرسالة: "+error.message,"error");return;}
+ $("chatReplyText").value="";await renderChatMessages();await loadConversations(isAdmin&&$("admin-chats")&&!$("admin-chats").classList.contains("hidden"));
+}
+
 $("year").textContent=new Date().getFullYear();
 initSupabase();
 </script>
