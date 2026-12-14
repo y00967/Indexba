@@ -643,7 +643,7 @@ async function loadAnnouncements(){
       const url=sb.storage.from("announcement-images").getPublicUrl(path).data.publicUrl;
       return '<img src="'+esc(url)+'" alt="صورة الإعلان" loading="lazy" onclick="openImageViewer(this.src)">';
     }).join("")+'</div>':"";
-    const remove=isAdmin?'<div class="row" style="margin-top:10px"><button class="btn danger" onclick="deleteAnnouncement(\''+a.id+'\')">حذف الإعلان</button></div>':"";
+    const remove=isAdmin?'<div class="row" style="margin-top:10px"><button class="btn danger" onclick="deleteAnnouncement(&quot;'+a.id+'&quot;)">حذف الإعلان</button></div>':"";
     return '<article class="list-item"><span class="badge published">إعلان إداري</span><h3>'+esc(a.title)+'</h3><div class="feed-post">'+esc(a.content)+'</div>'+gallery+'<div class="muted small">'+new Date(a.created_at).toLocaleDateString("ar")+'</div>'+remove+'</article>';
   }).join(""):'<div class="empty">لا توجد إعلانات موجهة لحسابك حالياً.</div>';
 }
