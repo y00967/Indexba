@@ -983,6 +983,23 @@ async function initializeSupabase(){
  }catch(e){console.error("Supabase initialization:",e);}
  renderPublic();updateNavigation();go("home");
 }
+async function renderDashboard(){
+ if(!needUser())return;
+ try{
+  const [friends,requests,posts,notes]=await Promise.all([
+   supabase.from("friendships").select("id",{count:"exact",head:true}).or("user1_id.eq."+current.id+",user2_id.eq."+current.id),
+   supabase.from("friend_requests").select("id",{count:"exact",head:true}).eq("recipient_id",current.id).eq("status","pending"),
+   supabase.from("articles").select("id",{count:"exact",head:true}).eq("author_id",current.id),
+   supabase.from("user_notes").select("id",{count:"exact",head:true}).eq("user_id",current.id)
+  ]);
+  document.getElementById("dashFriends").textContent=friends.count||0;
+  document.getElementById("dashRequests").textContent=requests.count||0;
+  document.getElementById("dashPosts").textContent=posts.count||0;
+  document.getElementById("dashNotes").textContent=notes.count||0;
+  document.getElementById("welcomeUser").innerHTML='<h3>مرحباً '+esc(current.name)+'</h3><span class="badge">'+esc(roleName(current.role))+'</span><p class="muted">حالة الحساب: '+esc(statusName(current.status))+'</p>';
+ }catch(e){console.error("Dashboard:",e);}
+}
+
 async function updateProfile(){
  if(!needUser())return;
  const updates={full_name:document.getElementById("editName").value.trim(),
