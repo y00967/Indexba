@@ -145,6 +145,8 @@
       </div>
       <div class="row" style="margin-top:12px"><button class="btn" type="submit">إرسال إلى الإدارة</button><span class="muted small">يمكنك إرسال رسالة دون حساب، لكن يفضّل تسجيل الدخول لمتابعة الطلب.</span></div>
     </form>
+    <div class="section-head"><h3>رسائلي وردود الإدارة</h3><button class="btn light" type="button" onclick="loadMyMessages()">تحديث</button></div>
+    <div id="myMessagesList" class="list"><div class="empty">سجّل الدخول لمتابعة رسائلك وردود الإدارة.</div></div>
   </div>
 </section>
 
@@ -305,7 +307,7 @@ function go(name){
   document.querySelectorAll("#mainTabs .tab").forEach(t=>t.classList.toggle("active",t.dataset.panel===name));
   $("panel-"+name)?.classList.add("active");
   if(name==="lawyers")loadLawyers(); if(name==="properties")loadProperties();
-  if(name==="feed")loadArticles(); if(name==="library"){renderPublicationForm();loadPublicLibrary();} if(name==="announcements")loadAnnouncements();
+  if(name==="feed")loadArticles(); if(name==="library"){renderPublicationForm();loadPublicLibrary();} if(name==="announcements")loadAnnouncements(); if(name==="contact"&&currentUser)loadMyMessages();
   if(name==="admin"&&isAdmin)loadAdminData();
   window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -639,11 +641,22 @@ async function loadAnnouncements(){
 
 function requestContact(subject){$("contactSubject").value=subject;$("contactKind").value=subject.includes("عقار")?"طلب التواصل بشأن عقار":"طلب التواصل مع محامٍ";go("contact");}
 async function sendContact(e){
-  e.preventDefault();if(!ready()){showGlobal("اربط Supabase أولاً حتى يتم إرسال الرسالة.","warn");return;}
-  const payload={user_id:currentUser?.id||null,subject:$("contactSubject").value.trim(),message:"نوع الطلب: "+$("contactKind").value+"\n\n"+$("contactMessage").value.trim(),status:"open"};
+  e.preventDefault();
+  if(!ready()){showGlobal("تعذر الاتصال بقاعدة البيانات. حاول لاحقاً.","error");return;}
+  if(!currentUser){showGlobal("سجّل الدخول أولاً حتى نربط الرسالة بحسابك وتتمكن من استلام رد الإدارة داخل المنصة.","warn");openAuth("login");return;}
+  const payload={user_id:currentUser.id,subject:$("contactSubject").value.trim(),message:"نوع الطلب: "+$("contactKind").value+"\n\n"+$("contactMessage").value.trim(),status:"open"};
   const {error}=await sb.from("contact_messages").insert(payload);
   if(error){showGlobal("تعذر إرسال الرسالة: "+error.message,"error");return;}
-  e.target.reset();showGlobal("تم إرسال طلبك إلى الإدارة.","success");
+  e.target.reset();showGlobal("تم إرسال رسالتك بنجاح. ستظهر ردود الإدارة في قسم «رسائلي وردود الإدارة».","success");
+  await loadMyMessages();
+}
+async function loadMyMessages(){
+  const el=$("myMessagesList");if(!el)return;
+  if(!currentUser){el.innerHTML='<div class="notice warn">سجّل الدخول لعرض رسائلك وردود الإدارة.</div>';return;}
+  el.innerHTML='<div class="empty">جارٍ تحميل رسائلك...</div>';
+  const {data,error}=await sb.from("contact_messages").select("id,subject,message,status,admin_reply,created_at").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(50);
+  if(error){el.innerHTML='<div class="notice error">تعذر تحميل رسائلك: '+esc(error.message)+'</div>';return;}
+  el.innerHTML=data?.length?data.map(m=>'<article class="list-item"><div class="row between"><h4>'+esc(m.subject)+'</h4><span class="badge '+(m.status==="closed"?"approved":"pending")+'">'+(m.status==="closed"?"تم الرد":"قيد المتابعة")+'</span></div><div class="feed-post">'+esc(m.message)+'</div>'+(m.admin_reply?'<div class="notice success"><strong>رد الإدارة:</strong><div class="feed-post">'+esc(m.admin_reply)+'</div></div>':'<div class="notice">لم يصل رد الإدارة بعد. سيظهر هنا عند الرد.</div>')+'<div class="muted small">'+new Date(m.created_at).toLocaleString("ar")+"</div></article>").join(""):'<div class="empty">لم ترسل أي رسائل إلى الإدارة بعد.</div>';
 }
 function prepareWorkspace(){
   const s=profile?.status||profile?.account_status||"pending";
