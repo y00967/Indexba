@@ -93,7 +93,7 @@
   <div id="postComposer" class="card post-composer hidden">
     <h3>إنشاء منشور جديد</h3>
     <form id="socialPostForm" onsubmit="publishSocialPost(event)">
-      <div class="field"><label>ماذا تريد أن تنشر؟</label><textarea id="socialPostContent" maxlength="5000" placeholder="اكتب منشورك هنا..."></textarea><button type="button" class="btn light" onclick="startVoiceInput('socialPostContent')">🎙️ إملاء المنشور بالصوت</button></div>
+      <div class="field"><label>ماذا تريد أن تنشر؟</label><textarea id="socialPostContent" maxlength="5000" placeholder="اكتب منشورك هنا..."></textarea><button type="button" class="btn light" onclick="startVoiceInput('socialPostContent')">🎙️ ابدأ / أوقف الإملاء</button></div>
       <div class="field"><label>إرفاق صور (حتى 7 صور، 5 ميجابايت للصورة)</label><input id="socialPostImages" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onchange="previewPostImages()"><div id="postImagePreview" class="image-preview"></div></div>
       <div class="row" style="margin-top:12px"><button class="btn" id="publishPostBtn" type="submit">نشر المنشور</button><span class="muted small">يمكن نشر نص أو صور أو الاثنين معاً.</span></div>
     </form>
@@ -114,7 +114,7 @@
         <div class="field"><label>اسم المؤلف</label><input id="publicationAuthor" required maxlength="150"></div>
         <div class="field"><label>نوع المادة</label><select id="publicationType"><option value="research">بحث قانوني</option><option value="book">كتاب</option></select></div>
         <div class="field"><label>التخصص</label><select id="publicationCategory"><option>القانون المدني</option><option>القانون الجنائي</option><option>القانون التجاري</option><option>الأحوال الشخصية</option><option>القانون الإداري</option><option>القانون الدستوري</option><option>الشريعة والفقه</option><option>دراسات عامة</option></select></div>
-        <div class="field full"><label>ملخص الكتاب أو البحث</label><textarea id="publicationAbstract" required maxlength="5000" placeholder="اكتب نبذة مختصرة عن المحتوى وأهم موضوعاته"></textarea><button type="button" class="btn light" onclick="startVoiceInput('publicationAbstract')">🎙️ إملاء الملخص بالصوت</button></div>
+        <div class="field full"><label>ملخص الكتاب أو البحث</label><textarea id="publicationAbstract" required maxlength="5000" placeholder="اكتب نبذة مختصرة عن المحتوى وأهم موضوعاته"></textarea><button type="button" class="btn light" onclick="startVoiceInput('publicationAbstract')">🎙️ ابدأ / أوقف الإملاء</button></div>
         <div class="field full"><label>ملف PDF (حتى 20 ميجابايت)</label><input id="publicationFile" type="file" accept="application/pdf,.pdf" required></div>
       </div>
       <button class="btn" type="submit" id="publicationSubmitBtn" style="margin-top:12px">إرسال للمراجعة</button>
@@ -138,7 +138,7 @@
       <div class="form-grid">
         <div class="field"><label>الموضوع</label><input id="contactSubject" required maxlength="180" placeholder="موضوع الرسالة"></div>
         <div class="field"><label>نوع الطلب</label><select id="contactKind"><option>استفسار عام</option><option>طلب التواصل مع محامٍ</option><option>طلب التواصل بشأن عقار</option><option>مشكلة في الحساب</option><option>اقتراح أو شكوى</option></select></div>
-        <div class="field full"><label>تفاصيل الرسالة</label><textarea id="contactMessage" required maxlength="5000" placeholder="اكتب تفاصيل طلبك"></textarea><button type="button" class="btn light" onclick="startVoiceInput('contactMessage')">🎙️ إملاء الرسالة بالصوت</button></div>
+        <div class="field full"><label>تفاصيل الرسالة</label><textarea id="contactMessage" required maxlength="5000" placeholder="اكتب تفاصيل طلبك"></textarea><button type="button" class="btn light" onclick="startVoiceInput('contactMessage')">🎙️ ابدأ / أوقف الإملاء</button></div>
       </div>
       <div class="row" style="margin-top:12px"><button class="btn" type="submit">إرسال إلى الإدارة</button><span class="muted small">يمكنك إرسال رسالة دون حساب، لكن يفضّل تسجيل الدخول لمتابعة الطلب.</span></div>
     </form>
@@ -244,7 +244,7 @@
 */
 const SUPABASE_URL = "https://vcficgzaqothvluxfugp.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZjZmljZ3phcW90aHZsdXhmdWdwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxODU1NjIsImV4cCI6MjExMjc2MTU2Mn0.yxORQQXpd7dDcBr4zPHpmTZCrxmPnBAZXGVx0I_u-wQ";
-let sb = null, currentUser = null, profile = null, isAdmin = false, authMode = "login";
+let sb = null, currentUser = null, profile = null, isAdmin = false, authMode = "login", activeVoiceRecognition = null;
 let lawyersCache = [], propertiesCache = [];
 
 const $ = id => document.getElementById(id);
@@ -283,17 +283,18 @@ function renderPublicationForm(){
   if(currentUser&&$("publicationAuthor")&&!$("publicationAuthor").value)$("publicationAuthor").value=profile?.full_name||"";
 }
 function startVoiceInput(targetId){
+  if(activeVoiceRecognition){activeVoiceRecognition.stop();activeVoiceRecognition=null;showGlobal("تم إيقاف الإملاء الصوتي.","success");return;}
   const target=$(targetId),Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!target)return;
   if(!Speech){showGlobal("الإملاء الصوتي غير مدعوم في هذا المتصفح. جرّب Chrome أو استخدم لوحة المفاتيح الصوتية في هاتفك.","warn");return;}
-  const recognition=new Speech();recognition.lang="ar-SA";recognition.continuous=true;recognition.interimResults=true;
+  const recognition=new Speech();activeVoiceRecognition=recognition;recognition.lang="ar-SA";recognition.continuous=true;recognition.interimResults=true;
   const editable=target.isContentEditable,original=editable?target.innerText:(target.value||"");let finalText="";
   const write=value=>{if(editable)target.innerText=value;else target.value=value;};
   recognition.onresult=event=>{let interim="";for(let i=event.resultIndex;i<event.results.length;i++){const part=event.results[i][0].transcript;if(event.results[i].isFinal)finalText+=part+" ";else interim+=part;}write(original+(original&&finalText?" ":"")+finalText+interim);};
   recognition.onerror=event=>showGlobal("تعذر التقاط الصوت: "+(event.error||"تحقق من إذن الميكروفون واتصال الإنترنت."),"error");
-  recognition.onend=()=>write((original+(original&&finalText?" ":"")+finalText).trim());
-  try{recognition.start();showGlobal("تحدث الآن. عند الانتهاء انتظر توقف التسجيل.","success");}
-  catch(err){showGlobal("تعذر بدء الإملاء. تحقق من إذن الميكروفون.","error");}
+  recognition.onend=()=>{write((original+(original&&finalText?" ":"")+finalText).trim());if(activeVoiceRecognition===recognition)activeVoiceRecognition=null;};
+  try{recognition.start();showGlobal("الإملاء يعمل الآن. اضغط زر الميكروفون مرة أخرى لإيقافه.","success");}
+  catch(err){activeVoiceRecognition=null;showGlobal("تعذر بدء الإملاء. تحقق من إذن الميكروفون.","error");}
 }
 function closeModal(){$("authModal").classList.remove("show");}
 function setAuthMode(mode){
@@ -384,7 +385,7 @@ async function openUserProfile(uid){
  }
  var q=await sb.from("articles").select("id,title,content,category,image_paths,created_at").eq("author_id",uid).eq("status","published").order("created_at",{ascending:false}).limit(100);
  var edit="";
- if(own){edit='<div class="card" style="margin-top:16px"><h3>تعديل بياناتك الشخصية</h3><form onsubmit="saveMyProfile(event)"><div class="field"><label>الصورة الشخصية (JPG أو PNG أو WEBP، حتى 3 ميجابايت)</label><input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewAvatar()"><div id="avatarPreview">'+avatarMarkup(p,'')+'</div></div><div class="field"><label>الاسم الظاهر</label><input id="myProfileName" maxlength="120" required value="'+esc(p.full_name||'')+'"></div><div class="field"><label>المدينة</label><input id="myProfileCity" maxlength="100" value="'+esc(p.city||'')+'"></div><div class="field"><label>نبذة تعريفية</label><textarea id="myProfileBio" maxlength="700">'+esc(p.bio||'')+'</textarea><button type="button" class="btn light" onclick="startVoiceInput('myProfileBio')">🎙️ إملاء النبذة بالصوت</button></div><button class="btn" type="submit">حفظ التعديلات</button></form></div>';}
+ if(own){edit='<div class="card" style="margin-top:16px"><h3>تعديل بياناتك الشخصية</h3><form onsubmit="saveMyProfile(event)"><div class="field"><label>الصورة الشخصية (JPG أو PNG أو WEBP، حتى 3 ميجابايت)</label><input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewAvatar()"><div id="avatarPreview">'+avatarMarkup(p,'')+'</div></div><div class="field"><label>الاسم الظاهر</label><input id="myProfileName" maxlength="120" required value="'+esc(p.full_name||'')+'"></div><div class="field"><label>المدينة</label><input id="myProfileCity" maxlength="100" value="'+esc(p.city||'')+'"></div><div class="field"><label>نبذة تعريفية</label><textarea id="myProfileBio" maxlength="700">'+esc(p.bio||'')+'</textarea><button type="button" class="btn light" onclick="startVoiceInput('myProfileBio')">🎙️ ابدأ / أوقف الإملاء</button></div><button class="btn" type="submit">حفظ التعديلات</button></form></div>';}
  var rows=q.data||[],list=q.error?'<div class="notice error">تعذر تحميل المنشورات: '+esc(q.error.message)+'</div>':rows.length?rows.map(function(a){var im=(a.image_paths||[]).map(function(x){return sb.storage.from("article-images").getPublicUrl(x).data.publicUrl;});return '<article class="list-item profile-post"><div class="muted small">'+new Date(a.created_at).toLocaleDateString("ar")+'</div><h3>'+esc(a.title||"منشور")+'</h3><div class="feed-post">'+esc(a.content||"")+'</div>'+(im.length?'<div class="post-gallery">'+im.map(function(u){return '<img src="'+esc(u)+'" alt="صورة المنشور" onclick="openImageViewer(\''+esc(u)+'\')">';}).join("")+'</div>':'')+'</article>';}).join(""):'<div class="empty">لم ينشر هذا الحساب أي منشورات بعد.</div>';
  el.innerHTML='<div class="card"><div class="profile-hero">'+avatarMarkup(p,'')+'<div><h2 style="margin:0">'+esc(p.full_name||"عضو مستشارك")+'</h2><div class="muted">'+esc(accountTypeText(p.account_type))+(p.status==="approved"?" • حساب معتمد":"")+'</div><div class="muted small">'+esc(p.city||"")+'</div></div></div>'+(p.bio?'<p>'+esc(p.bio)+'</p>':'<p class="muted">لا توجد نبذة تعريفية.</p>')+'<div class="muted small">عضو منذ '+new Date(p.created_at).toLocaleDateString("ar")+'</div></div>'+edit+'<div class="section-head"><h2>منشورات '+esc(p.full_name||"العضو")+'</h2><span class="muted small">'+rows.length+' منشور</span></div>'+list;
 }
@@ -714,7 +715,7 @@ async function replyMessage(id){
 function memoKey(){return "mstchrk_memos_"+(currentUser?.id||"guest");}
 async function showMemo(){
   if(!currentUser){notify("سجّل الدخول لاستخدام المفكرة.","error");return;}
-  $("workspaceTool").innerHTML=`<div class="card"><h3>المفكرة القانونية</h3><form onsubmit="saveMemo(event)"><div class="field"><label>عنوان الملاحظة أو المهمة</label><input id="memoTitle" required maxlength="150"></div><div class="field"><label>التفاصيل</label><textarea id="memoBody"></textarea><button type="button" class="btn light" onclick="startVoiceInput('memoBody')">🎙️ إملاء الملاحظة بالصوت</button></div><div class="field"><label>التاريخ</label><input id="memoDate" type="date"></div><button class="btn" style="margin-top:10px">حفظ</button></form><div id="memoNotice"></div><div id="memoList" class="list" style="margin-top:14px">جارٍ تحميل المفكرة...</div></div>`;
+  $("workspaceTool").innerHTML=`<div class="card"><h3>المفكرة القانونية</h3><form onsubmit="saveMemo(event)"><div class="field"><label>عنوان الملاحظة أو المهمة</label><input id="memoTitle" required maxlength="150"></div><div class="field"><label>التفاصيل</label><textarea id="memoBody"></textarea><button type="button" class="btn light" onclick="startVoiceInput('memoBody')">🎙️ ابدأ / أوقف الإملاء</button></div><div class="field"><label>التاريخ</label><input id="memoDate" type="date"></div><button class="btn" style="margin-top:10px">حفظ</button></form><div id="memoNotice"></div><div id="memoList" class="list" style="margin-top:14px">جارٍ تحميل المفكرة...</div></div>`;
   await migrateLegacyMemos();
   await renderMemos();
 }
@@ -748,7 +749,7 @@ async function deleteMemo(id){
   await renderMemos();
 }
 function showEditor(){
-  $("workspaceTool").innerHTML=`<div class="card"><h3>محرر المستندات</h3><div class="tool-row"><button class="btn light" onclick="document.execCommand('bold')">عريض</button><button class="btn light" onclick="document.execCommand('italic')">مائل</button><button class="btn light" onclick="startVoiceInput('docEditor')">🎙️ إملاء المستند بالصوت</button><button class="btn light" onclick="window.print()">طباعة / PDF</button><button class="btn light" onclick="downloadText()">تنزيل TXT</button></div><div id="docEditor" class="editor" contenteditable="true" dir="rtl">اكتب مسودتك هنا...</div></div>`;
+  $("workspaceTool").innerHTML=`<div class="card"><h3>محرر المستندات</h3><div class="tool-row"><button class="btn light" onclick="document.execCommand('bold')">عريض</button><button class="btn light" onclick="document.execCommand('italic')">مائل</button><button class="btn light" onclick="startVoiceInput('docEditor')">🎙️ ابدأ / أوقف الإملاء</button><button class="btn light" onclick="window.print()">طباعة / PDF</button><button class="btn light" onclick="downloadText()">تنزيل TXT</button></div><div id="docEditor" class="editor" contenteditable="true" dir="rtl">اكتب مسودتك هنا...</div></div>`;
 }
 function downloadText(){const textContent=$("docEditor")?.innerText||"";const blob=new Blob([textContent],{type:"text/plain;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="mstchrk-document.txt";a.click();URL.revokeObjectURL(a.href);}
 async function showLibrary(){
