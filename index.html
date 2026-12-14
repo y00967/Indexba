@@ -236,6 +236,28 @@
  </div>
 </div>
 
+<script>
+/* مراقبة أخطاء JavaScript وموارد الصفحة حتى لا تبقى الأزرار بلا تفسير */
+(function(){
+  function report(message){
+    var old=document.getElementById("runtimeErrorNotice");
+    if(old)return;
+    var box=document.createElement("div");
+    box.id="runtimeErrorNotice";
+    box.style.cssText="position:relative;z-index:99999;margin:12px;padding:14px;border:2px solid #b42318;border-radius:10px;background:#fff1f0;color:#7f1d1d;font: bold 14px/1.7 Tahoma,Arial,sans-serif;direction:rtl";
+    box.textContent="تعذر تشغيل بعض وظائف الموقع. حدّث الصفحة، وإذا استمرت المشكلة أرسل هذه الرسالة للدعم: "+String(message||"خطأ غير محدد").slice(0,220);
+    (document.querySelector("main")||document.body).prepend(box);
+  }
+  window.addEventListener("error",function(event){
+    if(event&&event.message)report(event.message);
+    else if(event&&event.target&&event.target.src)report("تعذر تحميل ملف: "+event.target.src);
+  },true);
+  window.addEventListener("unhandledrejection",function(event){
+    var reason=event&&event.reason;
+    report(reason&&reason.message?reason.message:reason||"تعذر إكمال عملية داخل الصفحة");
+  });
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* ========================= إعداد Supabase =========================
