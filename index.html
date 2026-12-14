@@ -370,7 +370,7 @@ async function publishSocialPost(e){
     const {error}=await sb.from("articles").insert({
       author_id:currentUser.id,
       title:content.slice(0,80)||"منشور بالصور",
-      content:content||null,
+      content:content||"",
       category:"عام",
       publication_type:"post",
       image_paths:uploaded,
