@@ -343,6 +343,10 @@ BEGIN
   IF auth.uid() IS NULL OR target_user_id = auth.uid() THEN
     RAISE EXCEPTION 'invalid friend request';
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND account_status = 'approved')
+     OR NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = target_user_id AND account_status = 'approved') THEN
+    RAISE EXCEPTION 'both accounts must be approved';
+  END IF;
   IF EXISTS (
     SELECT 1 FROM public.user_blocks b
     WHERE (b.blocker_id = auth.uid() AND b.blocked_id = target_user_id)
@@ -376,6 +380,9 @@ BEGIN
   SELECT * INTO r FROM public.friend_requests WHERE id = request_id FOR UPDATE;
   IF NOT FOUND OR r.status <> 'pending' THEN
     RAISE EXCEPTION 'request not found or already handled';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND account_status = 'approved') THEN
+    RAISE EXCEPTION 'account is not approved';
   END IF;
   IF response IN ('accepted','rejected') AND auth.uid() = r.recipient_id THEN
     UPDATE public.friend_requests SET status = response, updated_at = now() WHERE id = request_id;
