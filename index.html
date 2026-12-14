@@ -287,10 +287,11 @@ function startVoiceInput(targetId){
   if(!target)return;
   if(!Speech){showGlobal("الإملاء الصوتي غير مدعوم في هذا المتصفح. جرّب Chrome أو استخدم لوحة المفاتيح الصوتية في هاتفك.","warn");return;}
   const recognition=new Speech();recognition.lang="ar-YE";recognition.continuous=true;recognition.interimResults=true;
-  const original=target.value;let finalText="";
-  recognition.onresult=event=>{let interim="";for(let i=event.resultIndex;i<event.results.length;i++){const part=event.results[i][0].transcript;if(event.results[i].isFinal)finalText+=part+" ";else interim+=part;}target.value=original+(original&&finalText?" ":"")+finalText+interim;};
+  const editable=target.isContentEditable,original=editable?target.innerText:(target.value||"");let finalText="";
+  const write=value=>{if(editable)target.innerText=value;else target.value=value;};
+  recognition.onresult=event=>{let interim="";for(let i=event.resultIndex;i<event.results.length;i++){const part=event.results[i][0].transcript;if(event.results[i].isFinal)finalText+=part+" ";else interim+=part;}write(original+(original&&finalText?" ":"")+finalText+interim);};
   recognition.onerror=event=>showGlobal("تعذر التقاط الصوت: "+(event.error||"تحقق من إذن الميكروفون واتصال الإنترنت."),"error");
-  recognition.onend=()=>{target.value=(original+(original&&finalText?" ":"")+finalText).trim();};
+  recognition.onend=()=>write((original+(original&&finalText?" ":"")+finalText).trim());
   try{recognition.start();showGlobal("تحدث الآن. عند الانتهاء انتظر توقف التسجيل.","success");}
   catch(err){showGlobal("تعذر بدء الإملاء. تحقق من إذن الميكروفون.","error");}
 }
