@@ -224,3 +224,30 @@ USING (
   bucket_id = 'mstchrk-avatars'
   AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
 );
+
+
+-- صور المنشورات: كل مستخدم يرفع إلى مجلده الخاص، والقراءة عامة للمنشورات المنشورة.
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('mstchrk-posts', 'mstchrk-posts', true)
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "Public read Mstchrk post images" ON storage.objects;
+CREATE POLICY "Public read Mstchrk post images"
+ON storage.objects FOR SELECT
+USING (bucket_id = 'mstchrk-posts');
+
+DROP POLICY IF EXISTS "Users upload own Mstchrk post images" ON storage.objects;
+CREATE POLICY "Users upload own Mstchrk post images"
+ON storage.objects FOR INSERT TO authenticated
+WITH CHECK (
+  bucket_id = 'mstchrk-posts'
+  AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+);
+
+DROP POLICY IF EXISTS "Users delete own Mstchrk post images" ON storage.objects;
+CREATE POLICY "Users delete own Mstchrk post images"
+ON storage.objects FOR DELETE TO authenticated
+USING (
+  bucket_id = 'mstchrk-posts'
+  AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
+);
