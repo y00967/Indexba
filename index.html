@@ -1094,32 +1094,28 @@ async function renderAdmin(){
 }
 async function approveUser(id){
  if(!adminOn)return;
- const {error}=await supabase.from("profiles").update({status:"approved",account_status:"approved",updated_at:new Date().toISOString()}).eq("id",id);
- if(error){alert(error.message);return;}
- const u=db.users.find(x=>x.id===id);
- if(u&&u.role==="lawyer")await supabase.from("lawyer_applications").update({application_status:"approved",reviewed_by:current.id,reviewed_at:new Date().toISOString()}).eq("user_id",id);
- if(u&&u.role==="agent")await supabase.from("real_estate_agents").update({approved:true}).eq("user_id",id);
- renderAdmin();
+ const {error}=await supabase.rpc("admin_set_profile_status",{target_user_id:id,new_status:"approved"});
+ if(error){alert(error.message);return;}renderAdmin();
 }
 async function rejectUser(id){
  if(!adminOn||!confirm("رفض طلب الحساب؟"))return;
- const {error}=await supabase.from("profiles").update({status:"rejected",account_status:"rejected",updated_at:new Date().toISOString()}).eq("id",id);
+ const {error}=await supabase.rpc("admin_set_profile_status",{target_user_id:id,new_status:"rejected"});
  if(error){alert(error.message);return;}renderAdmin();
 }
 async function suspendUser(id){
  if(!adminOn)return;
- const {error}=await supabase.from("profiles").update({status:"suspended",account_status:"suspended",updated_at:new Date().toISOString()}).eq("id",id);
+ const {error}=await supabase.rpc("admin_set_profile_status",{target_user_id:id,new_status:"suspended"});
  if(error){alert(error.message);return;}renderAdmin();
 }
 async function deleteUser(id){if(adminOn)alert("حذف مستخدم Auth يتطلب إجراءً آمناً من الخادم؛ استخدم الإيقاف بدلاً من الحذف المباشر.");}
 async function publishArticle(id){
  if(!adminOn)return;
- const {error}=await supabase.from("articles").update({status:"published",updated_at:new Date().toISOString()}).eq("id",id);
+ const {error}=await supabase.rpc("admin_set_article_status",{target_article_id:id,new_status:"published"});
  if(error){alert(error.message);return;}renderAdmin();
 }
 async function adminDeletePost(id){
  if(!adminOn||!confirm("حذف المنشور نهائياً؟"))return;
- const {error}=await supabase.from("articles").delete().eq("id",id);
+ const {error}=await supabase.rpc("admin_delete_article",{target_article_id:id});
  if(error){alert(error.message);return;}renderAdmin();
 }
 
