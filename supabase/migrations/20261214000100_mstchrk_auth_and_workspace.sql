@@ -1,0 +1,118 @@
+-- مستشارك: ربط المصادقة والملفات الشخصية والمفكرة
+-- نفّذ هذا الملف مرة واحدة من Supabase SQL Editor بعد مراجعة أسماء الجداول الحالية.
+
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS national_number text,
+  ADD COLUMN IF NOT EXISTS license_number text,
+  ADD COLUMN IF NOT EXISTS city text,
+  ADD COLUMN IF NOT EXISTS address text,
+  ADD COLUMN IF NOT EXISTS signature text,
+  ADD COLUMN IF NOT EXISTS avatar_url text;
+
+-- السماح للمستخدم بإنشاء وتحديث ملفه فقط؛ صلاحيات المدير الحالية تبقى كما هي.
+DROP POLICY IF EXISTS "Users insert own profile" ON public.profiles;
+CREATE POLICY "Users insert own profile"
+ON public.profiles FOR INSERT TO authenticated
+WITH CHECK (id = (SELECT auth.uid()));
+
+DROP POLICY IF EXISTS "Users update own profile" ON public.profiles;
+CREATE POLICY "Users update own profile"
+ON public.profiles FOR UPDATE TO authenticated
+USING (id = (SELECT auth.uid()))
+WITH CHECK (id = (SELECT auth.uid()));
+
+-- إنشاء ملف شخصي تلقائياً عند إنشاء حساب Auth، مع إنشاء طلب المحامي/الوسيط عند الحاجة.
+CREATE OR REPLACE FUNCTION public.handle_new_mstchrk_user()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_type text := COALESCE(NEW.raw_user_meta_data->>'account_type', 'client');
+  v_license text := NULLIF(NEW.raw_user_meta_data->>'license_number', '');
+BEGIN
+  INSERT INTO public.profiles
+    (id, full_name, phone, account_type, status, account_status, email,
+     national_number, license_number, city, address, signature)
+  VALUES
+    (NEW.id,
+     COALESCE(NEW.raw_user_meta_data->>'full_name', ''),
+     NEW.raw_user_meta_data->>'phone',
+     v_type, 'pending', 'pending', NEW.email,
+     NEW.raw_user_meta_data->>'national_number', v_license,
+     NEW.raw_user_meta_data->>'city', NEW.raw_user_meta_data->>'address',
+     NEW.raw_user_meta_data->>'signature')
+  ON CONFLICT (id) DO UPDATE SET
+    full_name = EXCLUDED.full_name,
+    phone = EXCLUDED.phone,
+    account_type = EXCLUDED.account_type,
+    email = EXCLUDED.email,
+    national_number = EXCLUDED.national_number,
+    license_number = EXCLUDED.license_number,
+    city = EXCLUDED.city,
+    address = EXCLUDED.address,
+    signature = EXCLUDED.signature;
+
+  IF v_type = 'lawyer' AND v_license IS NOT NULL THEN
+    INSERT INTO public.lawyer_applications (user_id, license_number, city, application_status)
+    SELECT NEW.id, v_license, NEW.raw_user_meta_data->>'city', 'pending'
+    WHERE NOT EXISTS (
+      SELECT 1 FROM public.lawyer_applications WHERE user_id = NEW.id
+    );
+  ELSIF v_type = 'agent' THEN
+    INSERT INTO public.real_estate_agents (user_id, city, phone_public, approved)
+    SELECT NEW.id, NEW.raw_user_meta_data->>'city', NEW.raw_user_meta_data->>'phone', false
+    WHERE NOT EXISTS (
+      SELECT 1 FROM public.real_estate_agents WHERE user_id = NEW.id
+    );
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created_mstchrk ON auth.users;
+CREATE TRIGGER on_auth_user_created_mstchrk
+AFTER INSERT ON auth.users
+FOR EACH ROW EXECUTE FUNCTION public.handle_new_mstchrk_user();
+
+-- مفكرة المستخدم الخاصة.
+CREATE TABLE IF NOT EXISTS public.user_notes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  title text NOT NULL DEFAULT '',
+  note_date date,
+  content text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.user_notes ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users manage own notes" ON public.user_notes;
+CREATE POLICY "Users manage own notes"
+ON public.user_notes FOR ALL TO authenticated
+USING (user_id = (SELECT auth.uid()))
+WITH CHECK (user_id = (SELECT auth.uid()));
+
+-- الإعجابات على المقالات/المنشورات.
+CREATE TABLE IF NOT EXISTS public.post_likes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  article_id uuid NOT NULL REFERENCES public.articles(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(article_id, user_id)
+);
+ALTER TABLE public.post_likes ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Authenticated read post likes" ON public.post_likes;
+CREATE POLICY "Authenticated read post likes"
+ON public.post_likes FOR SELECT TO authenticated USING (true);
+DROP POLICY IF EXISTS "Users add own post likes" ON public.post_likes;
+CREATE POLICY "Users add own post likes"
+ON public.post_likes FOR INSERT TO authenticated
+WITH CHECK (user_id = (SELECT auth.uid()));
+DROP POLICY IF EXISTS "Users remove own post likes" ON public.post_likes;
+CREATE POLICY "Users remove own post likes"
+ON public.post_likes FOR DELETE TO authenticated
+USING (user_id = (SELECT auth.uid()));
+
+COMMENT ON TABLE public.user_notes IS 'Private notes and appointments for each authenticated user.';
+COMMENT ON TABLE public.post_likes IS 'Unique likes on articles and posts.';
