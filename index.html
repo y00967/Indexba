@@ -859,24 +859,8 @@ function renderPublic(){
 ========================= */
 
 function adminLogin(){
- const name=document.getElementById("adminName").value.trim();
- const pass=document.getElementById("adminPass").value;
- if(!name||!pass){msg("adminMsg","أدخل اسم المدير وكلمة المرور.");return}
-
- if(!db.admin){
-  if(pass.length<8){msg("adminMsg","كلمة المرور يجب ألا تقل عن 8 أحرف.");return}
-  db.admin={name,pass};
-  save();adminOn=true;go("admin");
-  alert("تم إنشاء حساب المدير الأول على هذا المتصفح.");
-  return;
- }
- if(db.admin.name!==name||db.admin.pass!==pass){
-  msg("adminMsg","بيانات الإدارة غير صحيحة.");return;
- }
- adminOn=true;go("admin");
+ msg("adminMsg","استخدم تسجيل دخول Supabase؛ لا يتم إنشاء مدير تلقائياً من المتصفح.");
 }
-function adminLogout(){adminOn=false;go("home")}
-
 function renderAdmin(){
  if(!adminOn)return;
 
