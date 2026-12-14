@@ -21,7 +21,7 @@
 .image-viewer{position:fixed;inset:0;background:#000e;z-index:100;display:none;align-items:center;justify-content:center;padding:18px}
 .image-viewer.show{display:flex}
 .image-viewer img{max-width:96vw;max-height:90vh;object-fit:contain;border-radius:10px}
-@media(max-width:560px){.post-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.post-gallery img{height:145px}.image-preview{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#eaf1f8;border:2px solid #e2e8f0;display:inline-grid;place-items:center;color:#142b45;font-weight:800;flex:none}.avatar.small-avatar{width:34px;height:34px}.profile-link{display:inline-flex;align-items:center;gap:9px;border:0;background:transparent;padding:0;color:var(--navy);font-weight:700;text-align:right}.profile-hero{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.profile-hero .avatar{width:92px;height:92px}.profile-post{margin-top:12px}\n@media(max-width:560px){.post-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.post-gallery img{height:145px}.image-preview{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr}.hero-art{min-height:90px}.stats{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.grid,.form-grid{grid-template-columns:1fr}.topbar{padding:10px 14px}.brand{font-size:18px}.top-actions .desktop{display:none}.container{margin:14px auto}.hero{padding:22px}.section-head{align-items:flex-start}.stats{grid-template-columns:repeat(2,1fr)}}
 </style>
@@ -54,7 +54,7 @@
   <button class="tab active" data-panel="home" onclick="go('home')">الرئيسية</button>
   <button class="tab" data-panel="lawyers" onclick="go('lawyers')">دليل المحامين</button>
   <button class="tab" data-panel="properties" onclick="go('properties')">العقارات</button>
-  <button class="tab" data-panel="feed" onclick="go('feed')">المنشورات</button>
+  <button class="tab" data-panel="feed" onclick="go('feed')">المنشورات</button>\n<button class="tab hidden" data-panel="profile" id="profileTab" onclick="openMyProfile()">ملفي الشخصي</button>
   <button class="tab" data-panel="announcements" onclick="go('announcements')">الإعلانات والتعميمات</button>
   <button class="tab" data-panel="contact" onclick="go('contact')">تواصل مع الإدارة</button>
   <button class="tab hidden" data-panel="workspace" id="workspaceTab" onclick="go('workspace')">مساحتي</button>
@@ -101,7 +101,7 @@
   <div id="feedList" class="list"><div class="empty">جارٍ تحميل المنشورات...</div></div>
 </section>
 
-<section class="panel" id="panel-announcements">
+<section class="panel" id="panel-profile"><div class="section-head"><h2>الصفحة الشخصية</h2><button class="btn light" onclick="go('feed')">العودة للمنشورات</button></div><div id="profilePageContent"><div class="empty">اختر حساباً لعرض صفحته الشخصية.</div></div></section>\n<section class="panel" id="panel-announcements">
   <div class="section-head"><h2>الإعلانات والتعميمات</h2><button class="btn light" onclick="loadAnnouncements()">تحديث</button></div>
   <div id="announcementsList" class="list"><div class="empty">اضغط تحديث لعرض الإعلانات.</div></div>
 </section>
@@ -309,10 +309,33 @@ function updateHeader(){
   $("userLabel").textContent=currentUser?(profile?.full_name||currentUser.email):"زائر";
   $("loginTop").classList.toggle("hidden",!!currentUser);$("registerTop").classList.toggle("hidden",!!currentUser);
   $("logoutTop").classList.toggle("hidden",!currentUser);
-  $("workspaceTab").classList.toggle("hidden",!currentUser);
+  $("workspaceTab").classList.toggle("hidden",!currentUser);$("profileTab").classList.toggle("hidden",!currentUser);
   $("adminTab").classList.toggle("hidden",!isAdmin);
   if(currentUser)prepareWorkspace();
   renderPostComposer();
+}
+function accountTypeText(t){return ({lawyer:"محامٍ",agent:"وسيط عقاري",client:"عميل"})[t]||"عضو";}
+function avatarMarkup(p,small){var u=p&&p.avatar_path?sb.storage.from("profile-avatars").getPublicUrl(p.avatar_path).data.publicUrl:null;return u?'<img class="avatar '+(small||'')+'" src="'+esc(u)+'" alt="الصورة الشخصية">':'<span class="avatar '+(small||'')+'">'+esc((p&&p.full_name||"م").trim().charAt(0)||"م")+'</span>';}
+function openMyProfile(){if(!currentUser){openAuth("login");return;}openUserProfile(currentUser.id);}
+async function openUserProfile(uid){
+ go("profile");var el=$("profilePageContent");el.innerHTML='<div class="empty">جارٍ تحميل الصفحة الشخصية...</div>';
+ var own=!!currentUser&&currentUser.id===uid,p=profile;
+ if(!own){var pr=await sb.from("public_profiles").select("id,full_name,account_type,status,created_at,avatar_path,bio,city").eq("id",uid).maybeSingle();if(pr.error||!pr.data){el.innerHTML='<div class="notice warn">تعذر العثور على الصفحة الشخصية.</div>';return;}p=pr.data;}
+ if(!p){el.innerHTML='<div class="notice warn">تعذر تحميل بيانات الحساب.</div>';return;}
+ var q=await sb.from("articles").select("id,title,content,category,image_paths,created_at").eq("author_id",uid).eq("status","published").order("created_at",{ascending:false}).limit(100);
+ var edit="";
+ if(own){edit='<div class="card" style="margin-top:16px"><h3>تعديل بياناتك الشخصية</h3><form onsubmit="saveMyProfile(event)"><div class="field"><label>الصورة الشخصية (JPG أو PNG أو WEBP، حتى 3 ميجابايت)</label><input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewAvatar()"><div id="avatarPreview">'+avatarMarkup(p,'')+'</div></div><div class="field"><label>الاسم الظاهر</label><input id="myProfileName" maxlength="120" required value="'+esc(p.full_name||'')+'"></div><div class="field"><label>المدينة</label><input id="myProfileCity" maxlength="100" value="'+esc(p.city||'')+'"></div><div class="field"><label>نبذة تعريفية</label><textarea id="myProfileBio" maxlength="700">'+esc(p.bio||'')+'</textarea></div><button class="btn" type="submit">حفظ التعديلات</button></form></div>';}
+ var rows=q.data||[],list=q.error?'<div class="notice error">تعذر تحميل المنشورات: '+esc(q.error.message)+'</div>':rows.length?rows.map(function(a){var im=(a.image_paths||[]).map(function(x){return sb.storage.from("article-images").getPublicUrl(x).data.publicUrl;});return '<article class="list-item profile-post"><div class="muted small">'+new Date(a.created_at).toLocaleDateString("ar")+'</div><h3>'+esc(a.title||"منشور")+'</h3><div class="feed-post">'+esc(a.content||"")+'</div>'+(im.length?'<div class="post-gallery">'+im.map(function(u){return '<img src="'+esc(u)+'" alt="صورة المنشور" onclick="openImageViewer(\\''+esc(u)+'\\')">';}).join("")+'</div>':'')+'</article>';}).join(""):'<div class="empty">لم ينشر هذا الحساب أي منشورات بعد.</div>';
+ el.innerHTML='<div class="card"><div class="profile-hero">'+avatarMarkup(p,'')+'<div><h2 style="margin:0">'+esc(p.full_name||"عضو مستشارك")+'</h2><div class="muted">'+esc(accountTypeText(p.account_type))+(p.status==="approved"?" • حساب معتمد":"")+'</div><div class="muted small">'+esc(p.city||"")+'</div></div></div>'+(p.bio?'<p>'+esc(p.bio)+'</p>':'<p class="muted">لا توجد نبذة تعريفية.</p>')+'<div class="muted small">عضو منذ '+new Date(p.created_at).toLocaleDateString("ar")+'</div></div>'+edit+'<div class="section-head"><h2>منشورات '+esc(p.full_name||"العضو")+'</h2><span class="muted small">'+rows.length+' منشور</span></div>'+list;
+}
+function previewAvatar(){var f=$("profileAvatarFile").files[0];if(!f)return;if(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>3145728){$("profileAvatarFile").value="";showGlobal("اختر صورة JPG أو PNG أو WEBP لا تتجاوز 3 ميجابايت.","error");return;}$("avatarPreview").innerHTML='<img class="avatar" src="'+URL.createObjectURL(f)+'" alt="معاينة الصورة">';}
+async function saveMyProfile(e){
+ e.preventDefault();if(!currentUser||!ready())return;var name=$("myProfileName").value.trim(),bio=$("myProfileBio").value.trim(),city=$("myProfileCity").value.trim(),f=$("profileAvatarFile").files[0],path=profile&&profile.avatar_path||null;
+ if(!name){showGlobal("الاسم مطلوب.","warn");return;}
+ try{if(f){var ext=f.type==="image/png"?"png":f.type==="image/webp"?"webp":"jpg";path=currentUser.id+"/avatar."+ext;var up=await sb.storage.from("profile-avatars").upload(path,f,{upsert:true,contentType:f.type});if(up.error)throw up.error;}
+ var res=await sb.from("profiles").update({full_name:name,bio:bio,city:city,avatar_path:path}).eq("id",currentUser.id);if(res.error)throw res.error;
+ await loadProfile();showGlobal("تم حفظ بياناتك الشخصية.","success");await openUserProfile(currentUser.id);
+ }catch(err){showGlobal("تعذر حفظ الملف الشخصي: "+err.message,"error");}
 }
 function statusClass(s){return ["approved","published"].includes(s)?"approved":s==="rejected"||s==="suspended"?"rejected":"pending";}
 function statusText(s){return ({pending:"قيد المراجعة",approved:"معتمد",published:"منشور",rejected:"مرفوض",suspended:"موقوف",active:"نشط"})[s]||s||"غير محدد";}
