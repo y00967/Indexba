@@ -560,7 +560,7 @@ function openImageViewer(url){
   $("imageViewerImg").src=url;$("imageViewer").classList.add("show");
 }
 function closeImageViewer(){
-  $("imageViewer").classList.remove("show");$("imageViewerImg").removeAttribute("src");
+  $("imageViewer").classList.remove("show");$("imageViewerImg").src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
 }
 async function submitPublication(e){
   e.preventDefault();if(!currentUser){openAuth("login");return;}
@@ -811,6 +811,6 @@ async function deleteReference(id){
 $("year").textContent=new Date().getFullYear();
 initSupabase();
 </script>
-<div id="imageViewer" class="image-viewer" onclick="closeImageViewer()"><button class="icon-btn" style="position:absolute;top:16px;left:16px" aria-label="إغلاق">إغلاق ✕</button><img id="imageViewerImg" alt="عرض الصورة" onclick="event.stopPropagation()"></div>
+<div id="imageViewer" class="image-viewer" onclick="closeImageViewer()"><button class="icon-btn" style="position:absolute;top:16px;left:16px" aria-label="إغلاق">إغلاق ✕</button><img id="imageViewerImg" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="عرض الصورة" onclick="event.stopPropagation()"></div>
 </body>
 </html>
