@@ -251,3 +251,182 @@ USING (
   bucket_id = 'mstchrk-posts'
   AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
 );
+
+
+-- علاقات الأعضاء والحظر: تخزين مركزي مع سياسات RLS.
+CREATE TABLE IF NOT EXISTS public.friend_requests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  sender_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  recipient_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','rejected','cancelled')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (sender_id <> recipient_id)
+);
+CREATE INDEX IF NOT EXISTS friend_requests_sender_idx ON public.friend_requests(sender_id, status);
+CREATE INDEX IF NOT EXISTS friend_requests_recipient_idx ON public.friend_requests(recipient_id, status);
+ALTER TABLE public.friend_requests ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Participants read friend requests" ON public.friend_requests;
+CREATE POLICY "Participants read friend requests"
+ON public.friend_requests FOR SELECT TO authenticated
+USING (sender_id = (SELECT auth.uid()) OR recipient_id = (SELECT auth.uid()));
+DROP POLICY IF EXISTS "Users send own friend requests" ON public.friend_requests;
+CREATE POLICY "Users send own friend requests"
+ON public.friend_requests FOR INSERT TO authenticated
+WITH CHECK (sender_id = (SELECT auth.uid()));
+
+CREATE TABLE IF NOT EXISTS public.friendships (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user1_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  user2_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (user1_id < user2_id),
+  UNIQUE(user1_id, user2_id)
+);
+ALTER TABLE public.friendships ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users read own friendships" ON public.friendships;
+CREATE POLICY "Users read own friendships"
+ON public.friendships FOR SELECT TO authenticated
+USING (user1_id = (SELECT auth.uid()) OR user2_id = (SELECT auth.uid()));
+DROP POLICY IF EXISTS "Users remove own friendships" ON public.friendships;
+CREATE POLICY "Users remove own friendships"
+ON public.friendships FOR DELETE TO authenticated
+USING (user1_id = (SELECT auth.uid()) OR user2_id = (SELECT auth.uid()));
+
+CREATE TABLE IF NOT EXISTS public.user_blocks (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  blocker_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  blocked_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (blocker_id <> blocked_id),
+  UNIQUE(blocker_id, blocked_id)
+);
+ALTER TABLE public.user_blocks ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Users manage own blocks" ON public.user_blocks;
+CREATE POLICY "Users manage own blocks"
+ON public.user_blocks FOR ALL TO authenticated
+USING (blocker_id = (SELECT auth.uid()))
+WITH CHECK (blocker_id = (SELECT auth.uid()));
+
+-- إظهار ملف الطرف الآخر فقط عند وجود علاقة أو طلب صداقة أو حظر بين الحسابين.
+DROP POLICY IF EXISTS "Users read related profiles" ON public.profiles;
+CREATE POLICY "Users read related profiles"
+ON public.profiles FOR SELECT TO authenticated
+USING (
+  id = (SELECT auth.uid())
+  OR EXISTS (
+    SELECT 1 FROM public.friendships f
+    WHERE (f.user1_id = (SELECT auth.uid()) AND f.user2_id = profiles.id)
+       OR (f.user2_id = (SELECT auth.uid()) AND f.user1_id = profiles.id)
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.friend_requests r
+    WHERE (r.sender_id = (SELECT auth.uid()) AND r.recipient_id = profiles.id)
+       OR (r.recipient_id = (SELECT auth.uid()) AND r.sender_id = profiles.id)
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.user_blocks b
+    WHERE (b.blocker_id = (SELECT auth.uid()) AND b.blocked_id = profiles.id)
+       OR (b.blocked_id = (SELECT auth.uid()) AND b.blocker_id = profiles.id)
+  )
+);
+
+CREATE OR REPLACE FUNCTION public.send_friend_request(target_user_id uuid)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  new_request_id uuid;
+BEGIN
+  IF auth.uid() IS NULL OR target_user_id = auth.uid() THEN
+    RAISE EXCEPTION 'invalid friend request';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.user_blocks b
+    WHERE (b.blocker_id = auth.uid() AND b.blocked_id = target_user_id)
+       OR (b.blocker_id = target_user_id AND b.blocked_id = auth.uid())
+  ) THEN
+    RAISE EXCEPTION 'friend request blocked';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.friendships f
+    WHERE (f.user1_id = LEAST(auth.uid(), target_user_id) AND f.user2_id = GREATEST(auth.uid(), target_user_id))
+  ) THEN
+    RAISE EXCEPTION 'already friends';
+  END IF;
+  INSERT INTO public.friend_requests(sender_id, recipient_id, status)
+  VALUES (auth.uid(), target_user_id, 'pending')
+  RETURNING id INTO new_request_id;
+  RETURN new_request_id;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.send_friend_request(uuid) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.respond_friend_request(request_id uuid, response text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  r public.friend_requests%ROWTYPE;
+BEGIN
+  SELECT * INTO r FROM public.friend_requests WHERE id = request_id FOR UPDATE;
+  IF NOT FOUND OR r.status <> 'pending' THEN
+    RAISE EXCEPTION 'request not found or already handled';
+  END IF;
+  IF response IN ('accepted','rejected') AND auth.uid() = r.recipient_id THEN
+    UPDATE public.friend_requests SET status = response, updated_at = now() WHERE id = request_id;
+    IF response = 'accepted' THEN
+      INSERT INTO public.friendships(user1_id, user2_id)
+      VALUES (LEAST(r.sender_id, r.recipient_id), GREATEST(r.sender_id, r.recipient_id))
+      ON CONFLICT (user1_id, user2_id) DO NOTHING;
+    END IF;
+  ELSIF response = 'cancelled' AND auth.uid() = r.sender_id THEN
+    UPDATE public.friend_requests SET status = 'cancelled', updated_at = now() WHERE id = request_id;
+  ELSE
+    RAISE EXCEPTION 'not allowed to respond to this request';
+  END IF;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.respond_friend_request(uuid, text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.block_member(target_user_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF auth.uid() IS NULL OR target_user_id = auth.uid() THEN
+    RAISE EXCEPTION 'invalid block target';
+  END IF;
+  INSERT INTO public.user_blocks(blocker_id, blocked_id)
+  VALUES (auth.uid(), target_user_id)
+  ON CONFLICT (blocker_id, blocked_id) DO NOTHING;
+  DELETE FROM public.friendships
+  WHERE (user1_id = LEAST(auth.uid(), target_user_id) AND user2_id = GREATEST(auth.uid(), target_user_id));
+  UPDATE public.friend_requests
+  SET status = CASE WHEN sender_id = auth.uid() THEN 'cancelled' ELSE 'rejected' END,
+      updated_at = now()
+  WHERE status = 'pending'
+    AND ((sender_id = auth.uid() AND recipient_id = target_user_id)
+      OR (sender_id = target_user_id AND recipient_id = auth.uid()));
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.block_member(uuid) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.unblock_member(target_user_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  DELETE FROM public.user_blocks
+  WHERE blocker_id = auth.uid() AND blocked_id = target_user_id;
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.unblock_member(uuid) TO authenticated;
