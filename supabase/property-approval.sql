@@ -15,7 +15,8 @@ create table if not exists public.property_submissions (
   reviewed_by uuid references auth.users(id)
 );
 alter table public.property_submissions enable row level security;
-grant select, insert, update on public.property_submissions to authenticated;
+grant select on public.property_submissions to anon, authenticated;
+grant insert, update on public.property_submissions to authenticated;
 drop policy if exists "property submissions visible to public or owner or admin" on public.property_submissions;
 create policy "property submissions visible to public or owner or admin"
 on public.property_submissions for select to anon, authenticated
@@ -40,7 +41,8 @@ create table if not exists public.property_comments (
   reviewed_by uuid references auth.users(id)
 );
 alter table public.property_comments enable row level security;
-grant select, insert, update on public.property_comments to authenticated;
+grant select on public.property_comments to anon, authenticated;
+grant insert, update on public.property_comments to authenticated;
 drop policy if exists "property comments visible after approval" on public.property_comments;
 create policy "property comments visible after approval"
 on public.property_comments for select to anon, authenticated
