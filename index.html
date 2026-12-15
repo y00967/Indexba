@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#142b45">
+<meta name="description" content="مستشارك: منصة الخدمات القانونية والعقارية والتواصل المهني في مكان واحد.">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon.svg">
 <title>مستشارك | منصة الخدمات القانونية والعقارية</title>
 <style>
 :root{--navy:#142b45;--blue:#2468a5;--gold:#c69b45;--bg:#f3f5f8;--card:#fff;--text:#1e293b;--muted:#64748b;--line:#e2e8f0;--green:#16845b;--red:#b42318;--shadow:0 8px 28px rgba(20,43,69,.08)}
@@ -1261,6 +1265,7 @@ async function sendChatMessage(e){
 $("year").textContent=new Date().getFullYear();
 initSupabase();
 if(ready())loadHomePublic();
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(err=>console.warn("تعذر تسجيل Service Worker:",err)));}
 </script>
 <div id="imageViewer" class="image-viewer" onclick="closeImageViewer()"><button class="icon-btn" style="position:absolute;top:16px;left:16px" aria-label="إغلاق">إغلاق ✕</button><img id="imageViewerImg" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="عرض الصورة" onclick="event.stopPropagation()"></div>
 </body>
