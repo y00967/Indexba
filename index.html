@@ -557,7 +557,7 @@ function updateHeader(){
   $("userLabel").textContent=currentUser?(profile?.full_name||currentUser.email):"زائر";
   $("loginTop").classList.toggle("hidden",!!currentUser);$("registerTop").classList.toggle("hidden",!!currentUser);
   $("accountMenu").classList.toggle("hidden",!currentUser);
-  $("logoutTop").classList.add("hidden");
+  // تسجيل الخروج موجود داخل القائمة العلوية ولا يحتاج إلى عنصر مستقل.
   $("workspaceTab").classList.toggle("hidden",!currentUser||isStaff&&!isAdmin);$("profileTab").classList.toggle("hidden",!currentUser||isStaff&&!isAdmin);
   $("adminTab").classList.toggle("hidden",!isAdmin);
   $("chatsTab").classList.toggle("hidden",!currentUser&&!isAdmin||isStaff&&!isAdmin);
