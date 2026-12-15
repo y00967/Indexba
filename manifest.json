@@ -2,17 +2,23 @@
   "id": "/",
   "name": "مستشارك",
   "short_name": "مستشارك",
-  "description": "منصة الخدمات القانونية والعقارية والتواصل المهني في مكان واحد.",
+  "description": "منصة مستشارك اليمنية للخدمات القانونية والعقارية ودليل المحامين والوسطاء العقاريين والمحتوى المهني.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "any",
   "theme_color": "#142b45",
   "background_color": "#142b45",
-  "categories": ["business", "productivity"],
+  "categories": [
+    "business",
+    "productivity"
+  ],
   "icons": [
     {
       "src": "/icon.svg",
