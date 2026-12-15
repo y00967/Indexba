@@ -197,7 +197,7 @@
   <div class="card" style="margin-top:14px">
     <h3>تحويل PDF أو صورة إلى Word</h3>
     <p class="muted">اختر ملف PDF أو صورة واضحة. سيُستخرج النص محلياً في المتصفح ثم يُنشأ ملف Word قابل للتحرير. جودة التعرف تعتمد على وضوح الصورة وجودة المسح.</p>
-    <div class="field no-print"><label>ملف PDF أو صورة</label><input id="documentConvertFile" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" capture="environment"></div>
+    <div class="field no-print"><label>ملف PDF أو صورة</label><input id="documentConvertFile" type="file" accept="application/pdf,image/png,image/jpeg,image/webp"><label style="margin-top:8px">أو التقط صورة بالكاميرا</label><input id="cameraImageFile" type="file" accept="image/*" capture="environment"></div>
     <div class="legal-toolbar no-print"><button class="btn" onclick="convertDocumentToWord()">استخراج النص وتحويله إلى Word</button></div>
     <div id="conversionStatus" class="notice hidden"></div>
     <textarea id="conversionText" rows="12" placeholder="سيظهر النص المستخرج هنا ويمكنك مراجعته وتصحيحه قبل تنزيل Word."></textarea>
@@ -1026,7 +1026,7 @@ function speakLegalMemo(){const text=$("legalMemoEditor").innerText.trim();if(!t
 function stopLegalSpeech(){if("speechSynthesis" in window)window.speechSynthesis.cancel();}
 function loadExternalScript(src){return new Promise((resolve,reject)=>{const old=document.querySelector('script[data-lib="'+src+'"]');if(old){if(old.dataset.loaded==="yes")return resolve();old.addEventListener("load",resolve,{once:true});old.addEventListener("error",reject,{once:true});return;}const script=document.createElement("script");script.src=src;script.dataset.lib=src;script.onload=()=>{script.dataset.loaded="yes";resolve();};script.onerror=()=>reject(new Error("تعذر تحميل مكتبة معالجة المستندات؛ تحقق من الاتصال."));document.head.appendChild(script);});}
 async function convertDocumentToWord(){
- const file=$("documentConvertFile").files[0],status=$("conversionStatus"),out=$("conversionText");if(!file){status.className="notice warn";status.textContent="اختر ملف PDF أو صورة أولاً.";return;}
+ const file=$("documentConvertFile").files[0]||$("cameraImageFile").files[0],status=$("conversionStatus"),out=$("conversionText");if(!file){status.className="notice warn";status.textContent="اختر ملف PDF أو صورة أولاً.";return;}
  status.className="notice";status.textContent="جارٍ تجهيز أدوات قراءة الملف...";
  try{
   await loadExternalScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
