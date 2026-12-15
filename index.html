@@ -64,7 +64,7 @@
     <button class="btn ghost" id="loginTop" onclick="openAuth('login')">دخول</button>
     <button class="btn gold" id="registerTop" onclick="openAuth('register')">إنشاء حساب</button>
     <details class="account-menu hidden" id="accountMenu"><summary>القائمة ☰</summary><div class="menu-pop">
-      <button type="button" onclick="menuGo('profile')">الصفحة الشخصية</button>
+      <button type="button" id="menuProfile" onclick="menuGo('profile')">الصفحة الشخصية</button>
       <button type="button" id="menuLegalTools" onclick="menuGo('legalTools')">الأدوات القانونية</button>
       <button type="button" id="menuSettings" onclick="menuGo('settings')">الإعدادات</button>
       <button type="button" id="menuStaffMessages" class="hidden" onclick="menuGo('staffMessages')">قراءة رسائل الإدارة</button>
@@ -213,6 +213,13 @@
       <div class="field"><label>تأكيد كلمة المرور</label><input id="confirmPassword" type="password" minlength="8" required autocomplete="new-password"></div>
     </div><button class="btn" style="margin-top:12px">حفظ كلمة المرور</button></form>
     <div id="passwordNotice"></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>ربط وتوثيق رقم الهاتف للحساب</h3>
+    <p class="muted">أدخل رقمك الدولي لتوثيقه وربطه بحساب الدخول. يلزم تفعيل مزود رسائل SMS في إعدادات Supabase.</p>
+    <form onsubmit="sendPhoneLinkCode(event)"><div class="field"><label>رقم الهاتف</label><input id="linkPhone" type="tel" required placeholder="+9677XXXXXXXX"></div><button class="btn light" style="margin-top:10px">إرسال رمز توثيق الهاتف</button></form>
+    <form onsubmit="verifyPhoneLink(event)" style="margin-top:12px"><div class="form-grid"><div class="field"><label>رمز التوثيق</label><input id="linkPhoneOtp" inputmode="numeric" required></div></div><button class="btn" style="margin-top:10px">تأكيد وربط الرقم</button></form>
+    <div id="phoneLinkNotice"></div>
   </div>
   <div class="card" style="margin-top:14px">
     <h3>استعادة كلمة المرور عبر الهاتف</h3>
@@ -529,6 +536,8 @@ async function resetPassword(){
 async function logout(){if(ready())await sb.auth.signOut();currentUser=null;profile=null;isAdmin=false;isStaff=false;updateHeader();go("home");}
 function menuGo(panel){$("accountMenu")?.removeAttribute("open");if(panel==="profile"){openMyProfile();return;}if(!currentUser){openAuth("login");return;}if(panel==="staffMessages"&&!isStaff&&!isAdmin)return;go(panel);}
 async function changePassword(e){e.preventDefault();if(!currentUser)return;const p=$("newPassword").value,c=$("confirmPassword").value;if(p.length<8||p!==c){$("passwordNotice").innerHTML='<div class="notice error">تأكد من تطابق كلمتي المرور وأن تكون 8 أحرف على الأقل.</div>';return;}const {error}=await sb.auth.updateUser({password:p});$("passwordNotice").innerHTML=error?'<div class="notice error">'+esc(error.message)+'</div>':'<div class="notice success">تم تغيير كلمة المرور بنجاح.</div>';if(!error)e.target.reset();}
+async function sendPhoneLinkCode(e){e.preventDefault();const phone=$("linkPhone").value.trim();if(!/^\\+[1-9]\\d{7,14}$/.test(phone)){$("phoneLinkNotice").innerHTML='<div class="notice error">اكتب الرقم بالصيغة الدولية.</div>';return;}const {error}=await sb.auth.updateUser({phone});$("phoneLinkNotice").innerHTML=error?'<div class="notice error">'+esc(error.message)+'</div>':'<div class="notice success">أُرسل رمز التوثيق إذا كانت خدمة SMS مهيأة. أدخل الرمز لتأكيد الرقم.</div>';}
+async function verifyPhoneLink(e){e.preventDefault();const phone=$("linkPhone").value.trim(),token=$("linkPhoneOtp").value.trim();const {error}=await sb.auth.verifyOtp({phone,token,type:"phone_change"});$("phoneLinkNotice").innerHTML=error?'<div class="notice error">'+esc(error.message)+'</div>':'<div class="notice success">تم توثيق رقم الهاتف وربطه بحسابك.</div>';if(!error){const {error:profileError}=await sb.from("profiles").update({phone}).eq("id",currentUser.id);if(profileError)showGlobal("تم توثيق الرقم في تسجيل الدخول، لكن تعذر تحديث عرضه في الملف الشخصي: "+profileError.message,"warn");}}
 async function sendPhoneRecoveryCode(e){e.preventDefault();const phone=$("recoveryPhone").value.trim();if(!/^\+[1-9]\d{7,14}$/.test(phone)){$("phoneRecoveryNotice").innerHTML='<div class="notice error">اكتب الرقم بالصيغة الدولية، مثل +9677XXXXXXXX.</div>';return;}const {error}=await sb.auth.signInWithOtp({phone,options:{shouldCreateUser:false}});$("phoneRecoveryNotice").innerHTML=error?'<div class="notice error">'+esc(error.message)+'</div>':'<div class="notice success">إذا كان الرقم موثقاً ومهيأً في خدمة SMS، فسيصلك رمز التحقق.</div>';}
 async function verifyPhoneRecovery(e){e.preventDefault();const phone=$("recoveryPhone").value.trim(),token=$("recoveryOtp").value.trim(),password=$("recoveryNewPassword").value;if(password.length<8){$("phoneRecoveryNotice").innerHTML='<div class="notice error">كلمة المرور يجب ألا تقل عن 8 أحرف.</div>';return;}const {data,error}=await sb.auth.verifyOtp({phone,token,type:"sms"});if(error){$("phoneRecoveryNotice").innerHTML='<div class="notice error">'+esc(error.message)+'</div>';return;}const {error:updateError}=await sb.auth.updateUser({password});$("phoneRecoveryNotice").innerHTML=updateError?'<div class="notice error">'+esc(updateError.message)+'</div>':'<div class="notice success">تم التحقق وتعيين كلمة المرور الجديدة. احتفظ بها في مكان آمن.</div>';if(!updateError)e.target.reset();}
 async function loadProfile(){
@@ -550,6 +559,7 @@ function updateHeader(){
   $("workspaceTab").classList.toggle("hidden",!currentUser||isStaff&&!isAdmin);$("profileTab").classList.toggle("hidden",!currentUser||isStaff&&!isAdmin);
   $("adminTab").classList.toggle("hidden",!isAdmin);
   $("chatsTab").classList.toggle("hidden",!currentUser&&!isAdmin||isStaff&&!isAdmin);
+  $("menuProfile").classList.toggle("hidden",isStaff&&!isAdmin);
   $("menuLegalTools").classList.toggle("hidden",isStaff&&!isAdmin);
   $("menuSettings").classList.toggle("hidden",isStaff&&!isAdmin);
   $("menuStaffMessages").classList.toggle("hidden",!isStaff&&!isAdmin);
