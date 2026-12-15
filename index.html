@@ -146,7 +146,7 @@
   <button class="tab" data-panel="library" onclick="go('library')">المكتبة والأبحاث</button>
 <button class="tab hidden" data-panel="profile" id="profileTab" onclick="openMyProfile()">ملفي الشخصي</button>
   <button class="tab" data-panel="announcements" onclick="go('announcements')">الإعلانات والتعميمات</button>
-  <button class="tab" data-panel="contact" onclick="go('contact')">تواصل مع الإدارة</button>
+  <button class="tab" data-panel="contact" onclick="go('contact')">الدعم والاستعلام</button>
   <button class="tab hidden" data-panel="chats" id="chatsTab" onclick="go('chats')">المراسلات</button>
   <button class="tab hidden" data-panel="workspace" id="workspaceTab" onclick="go('workspace')">مساحتي</button>
   <button class="tab hidden" data-panel="admin" id="adminTab" onclick="go('admin')">الإدارة</button>
@@ -323,7 +323,7 @@
 <section class="panel" id="panel-contact">
   <div class="section-head"><h2>الدعم والاستعلام وطلب حل المشكلة</h2></div>
   <div class="card">
-    <p class="muted">أرسل استفسارك أو طلب التواصل مع محامٍ أو وسيط عقاري إلى إدارة مستشارك. ستتم متابعة الطلب من خلال المنصة.</p>
+    <p class="muted">أرسل استفسارك أو طلب التواصل مع محامٍ أو وسيط عقاري إلى إدارة مستشارك. ستتم متابعة الطلب من خلال المنصة.</p><div class="row" style="margin:12px 0"><button class="btn light" type="button" onclick="supportTechnical()">الدعم الفني</button><button class="btn light" type="button" onclick="supportInquiry()">استعلام</button><button class="btn gold" type="button" onclick="supportResolve()">طلب حل مشكلة</button></div>
     <form id="contactForm" onsubmit="sendContact(event)">
       <div class="form-grid">
         <div class="field"><label>الموضوع</label><input id="contactSubject" required maxlength="180" placeholder="موضوع الرسالة"></div>
@@ -1067,6 +1067,10 @@ async function loadAnnouncements(){
 }
 
 function requestContact(subject){$("contactSubject").value=subject;$("contactKind").value=subject.includes("عقار")?"طلب التواصل بشأن عقار":"طلب التواصل مع محامٍ";go("contact");}
+function supportTechnical(){setSupportKind("طلب دعم فني");}
+function supportInquiry(){setSupportKind("استفسار عام");}
+function supportResolve(){setSupportKind("طلب حل مشكلة في الموقع");}
+function setSupportKind(kind){if(!currentUser){openAuth("login");return;} $("contactKind").value=kind;$("contactSubject").value=kind==="طلب حل مشكلة في الموقع"?"طلب حل مشكلة في منصة مستشارك":kind;$("contactMessage").focus();}
 async function sendContact(e){
   e.preventDefault();
   if(!ready()){showGlobal("تعذر الاتصال بقاعدة البيانات. حاول لاحقاً.","error");return;}
