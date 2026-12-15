@@ -1097,8 +1097,16 @@ async function submitApplication(e){
   const type=profile?.account_type;
   try{
     if(type==="lawyer"){
-      const {error}=await sb.from("lawyer_applications").insert({user_id:currentUser.id,license_number:$("licenseNumber").value.trim(),specialty:$("applicationSpecialty").value.trim()||null,city:$("applicationCity").value.trim()||null,application_status:"pending"});
-      if(error)throw error;
+      const licenseNumber=$("licenseNumber").value.trim(),file=$("licenseCardFile")?.files?.[0];
+      if(!licenseNumber)throw new Error("أدخل رقم بطاقة مزاولة المهنة.");
+      if(!file)throw new Error("أرفق صورة بطاقة مزاولة المهنة قبل إرسال الطلب.");
+      if(!["image/jpeg","image/png","image/webp","application/pdf"].includes(file.type)||file.size>5242880)throw new Error("صيغة البطاقة غير مدعومة أو حجمها أكبر من 5 ميجابايت.");
+      const ext=file.type==="application/pdf"?"pdf":file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+      const cardPath=currentUser.id+"/license-card-"+Date.now()+"."+ext;
+      const upload=await sb.storage.from("lawyer-documents").upload(cardPath,file,{contentType:file.type,upsert:false});
+      if(upload.error)throw upload.error;
+      const {error}=await sb.from("lawyer_applications").insert({user_id:currentUser.id,license_number:licenseNumber,license_card_path:cardPath,specialty:$("applicationSpecialty").value.trim()||null,city:$("applicationCity").value.trim()||null,application_status:"pending"});
+      if(error){await sb.storage.from("lawyer-documents").remove([cardPath]);throw error;}
     }else if(type==="agent"){
       // سجل الوسيط ينشأ تلقائياً بواسطة مشغّل التسجيل؛ نحدّثه بدلاً من إدخال سجل مكرر.
       const {error}=await sb.from("real_estate_agents").update({city:$("applicationCity").value.trim()||null,service_area:$("applicationArea").value.trim()||null}).eq("user_id",currentUser.id);
