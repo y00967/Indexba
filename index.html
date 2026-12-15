@@ -498,7 +498,7 @@ function statusClass(s){return ["approved","published"].includes(s)?"approved":s
 function statusText(s){return ({pending:"قيد المراجعة",approved:"معتمد",published:"منشور",rejected:"مرفوض",suspended:"موقوف",active:"نشط"})[s]||s||"غير محدد";}
 async function loadLawyers(){
   if(!ready()){$("lawyersList").innerHTML='<div class="empty">اربط Supabase لعرض الدليل.</div>';return;}
-  const {data,error}=await sb.from("profiles").select("id,full_name,phone,account_type,status,city").eq("account_type","lawyer").eq("status","approved").order("full_name");
+  const {data,error}=await sb.from("public_profiles").select("id,full_name,account_type,status,city").eq("account_type","lawyer").eq("status","approved").order("full_name");
   if(error){$("lawyersList").innerHTML=`<div class="empty">${esc(error.message)}</div>`;return;}
   lawyersCache=data||[];filterLawyers();
 }
