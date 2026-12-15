@@ -388,7 +388,8 @@
   <div id="applicationArea" class="card hidden" style="margin-top:14px">
     <h3>طلب اعتماد مهني</h3><p class="muted">أكمل بيانات طلب المحاماة أو الوساطة. لا يتم تفعيل الحساب المهني إلا بعد موافقة الإدارة.</p>
     <form id="applicationForm" onsubmit="submitApplication(event)"><div class="form-grid">
-      <div class="field"><label>رقم الترخيص / القيد</label><input id="licenseNumber" required></div>
+      <div class="field"><label>رقم بطاقة مزاولة المهنة / القيد</label><input id="licenseNumber" required maxlength="100" placeholder="أدخل الرقم كما هو مدون في البطاقة"></div>
+      <div class="field"><label>صورة بطاقة مزاولة المهنة (للمحامي فقط، JPG أو PNG أو WEBP أو PDF، حتى 5 ميجابايت)</label><input id="licenseCardFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"><small class="muted">الملف خاص ولا يظهر للعامة، ويطلع عليه صاحب الطلب والإدارة فقط.</small></div>
       <div class="field"><label>التخصص أو مجال العمل</label><input id="applicationSpecialty"></div>
       <div class="field"><label>المدينة</label><input id="applicationCity"></div>
       <div class="field"><label>نطاق الخدمة</label><input id="applicationArea"></div>
