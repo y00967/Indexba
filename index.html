@@ -592,6 +592,7 @@ async function restoreSession(){
     if(event==="PASSWORD_RECOVERY"){go("settings");const n=$("passwordNotice");if(n)n.innerHTML='<div class="notice success">تم التحقق من رابط الاستعادة. أدخل كلمة المرور الجديدة وأكدها ثم اضغط حفظ كلمة المرور.</div>';}
     startNotificationChecks();
   });
+  startNotificationChecks();
 }
 async function submitAuth(e){
   e.preventDefault(); if(!ready()){notify("أدخل إعدادات Supabase أولاً.","error");return;}
@@ -1546,7 +1547,15 @@ function renderNotifications(){
  el.innerHTML=currentNotifications.length?currentNotifications.map(x=>`<button type="button" class="list-item" style="display:block;width:100%;text-align:right;border:0;background:${seen.has(x.id)?"#fff":"#f0f7ff"}" onclick="openNotification(${JSON.stringify(x.target)},${JSON.stringify(x.id)})"><strong>${seen.has(x.id)?"":"● "}${esc(x.title)}</strong><div>${esc(x.detail||"")}</div><div class="muted small">${new Date(x.createdAt).toLocaleString("ar")}</div></button>`).join(""):'<div class="empty">لا توجد طلبات أو رسائل جديدة حالياً.</div>';
 }
 function toggleNotifications(){const p=$("notificationPanel");if(!p)return;const opening=p.classList.contains("hidden");p.classList.toggle("hidden");if(opening){const seen=getSeenNotifications();currentNotifications.forEach(x=>seen.add(x.id));saveSeenNotifications(seen);renderNotifications();const c=$("notificationCount");if(c){c.textContent="0";c.classList.add("hidden");}}}
-function openNotification(target,id){const seen=getSeenNotifications();seen.add(id);saveSeenNotifications(seen);$("notificationPanel")?.classList.add("hidden");renderNotifications();if(isAdmin){go("admin");const tab=document.querySelector(`#adminTabBar button[onclick*="adminTab(\'${target}\'"]`);if(target==="propertyRequests"||target==="applications"||target==="publications"||target==="messages"||target==="contactRequests"){const btn=Array.from(document.querySelectorAll("#panel-admin .tabs button")).find(x=>x.getAttribute("onclick")?.includes("adminTab(\'"+target+"\'"));if(btn)adminTab(target,btn);}}else go(target);}
+function openNotification(target,id){
+ const seen=getSeenNotifications();seen.add(id);saveSeenNotifications(seen);
+ $("notificationPanel")?.classList.add("hidden");renderNotifications();
+ if(isAdmin){
+  go("admin");
+  const btn=Array.from(document.querySelectorAll("#panel-admin button")).find(x=>(x.getAttribute("onclick")||"").includes("adminTab(\'"+target+"\'"));
+  if(btn)adminTab(target,btn);
+ }else go(target);
+}
 let notificationTimer=null;
 function startNotificationChecks(){if(notificationTimer)clearInterval(notificationTimer);if(!currentUser){$("notificationBell")?.classList.add("hidden");return;}refreshNotifications();notificationTimer=setInterval(refreshNotifications,45000);}
 window.addEventListener("focus",()=>{if(currentUser)refreshNotifications();});
