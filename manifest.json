@@ -2,21 +2,23 @@
   "id": "/",
   "name": "مستشارك",
   "short_name": "مستشارك",
-  "description": "منصة الخدمات القانونية والعقارية",
+  "description": "منصة الخدمات القانونية والعقارية والتواصل المهني في مكان واحد.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
   "theme_color": "#142b45",
   "background_color": "#142b45",
+  "categories": ["business", "productivity"],
   "icons": [
     {
       "src": "/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }
