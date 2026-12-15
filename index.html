@@ -547,8 +547,8 @@ async function loadProfile(){
   if(error)console.warn("profile:",error.message);
   const {data:adminData,error:adminError}=await sb.rpc("is_admin");
   isAdmin=!adminError&&adminData===true;
-  const {data:staffData}=await sb.rpc("is_message_reader");
-  isStaff=!isAdmin&&staffData===true;
+  const {data:staffData,error:staffError}=await sb.from("admin_staff").select("user_id").eq("user_id",currentUser.id).eq("active",true).maybeSingle();
+  isStaff=!isAdmin&&!staffError&&!!staffData;
   updateHeader();
 }
 function updateHeader(){
