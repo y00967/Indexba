@@ -290,19 +290,13 @@
     <div id="phoneLinkNotice"></div>
   </div>
   <div class="card" style="margin-top:14px">
-    <h3>استعادة كلمة المرور عبر الهاتف</h3>
-    <p class="muted">يجب أن يكون رقم الهاتف موثقاً في حسابك، وأن تكون خدمة SMS مفعلة ومهيأة في Supabase. أدخل الرقم بصيغته الدولية.</p>
-    <form onsubmit="sendPhoneRecoveryCode(event)">
-      <div class="field"><label>رقم الهاتف</label><input id="recoveryPhone" type="tel" required placeholder="+9677XXXXXXXX"></div>
-      <button class="btn light" style="margin-top:10px">إرسال رمز التحقق SMS</button>
+    <h3>استعادة كلمة المرور عبر البريد الإلكتروني</h3>
+    <p class="muted">أدخل البريد الإلكتروني المسجل في حسابك، وسنرسل إليه رابطاً آمناً لإعادة تعيين كلمة المرور. لا تحتاج إلى خدمة رسائل SMS.</p>
+    <form onsubmit="resetPasswordFromSettings(event)">
+      <div class="field"><label>البريد الإلكتروني المسجل</label><input id="recoveryEmail" type="email" required autocomplete="email" placeholder="name@example.com"></div>
+      <button class="btn light" style="margin-top:10px">إرسال رابط الاستعادة</button>
     </form>
-    <form onsubmit="verifyPhoneRecovery(event)" style="margin-top:12px">
-      <div class="form-grid">
-        <div class="field"><label>رمز التحقق</label><input id="recoveryOtp" inputmode="numeric" required></div>
-        <div class="field"><label>كلمة المرور الجديدة</label><input id="recoveryNewPassword" type="password" minlength="8" required></div>
-      </div><button class="btn" style="margin-top:10px">التحقق وتعيين كلمة المرور</button>
-    </form>
-    <div id="phoneRecoveryNotice"></div>
+    <div id="emailRecoveryNotice"></div>
   </div>
 </section>
 <section class="panel" id="panel-staffMessages">
@@ -585,9 +579,10 @@ async function restoreSession(){
   const {data,error}=await sb.auth.getSession(); if(error)console.warn(error);
   if(data.session){currentUser=data.session.user;await loadProfile();}
   else updateHeader();
-  sb.auth.onAuthStateChange(async (_event,session)=>{
+  sb.auth.onAuthStateChange(async (event,session)=>{
     currentUser=session?.user||null;
     if(currentUser) await loadProfile(); else {profile=null;isAdmin=false;updateHeader();}
+    if(event==="PASSWORD_RECOVERY"){go("settings");const n=$("passwordNotice");if(n)n.innerHTML='<div class="notice success">تم التحقق من رابط الاستعادة. أدخل كلمة المرور الجديدة وأكدها ثم اضغط حفظ كلمة المرور.</div>';}
   });
 }
 async function submitAuth(e){
@@ -623,8 +618,13 @@ function menuGo(panel){$("accountMenu")?.removeAttribute("open");if(panel==="pro
 async function changePassword(e){e.preventDefault();if(!currentUser)return;const p=$("newPassword").value,c=$("confirmPassword").value;if(p.length<8||p!==c){$("passwordNotice").innerHTML='<div class="notice error">تأكد من تطابق كلمتي المرور وأن تكون 8 أحرف على الأقل.</div>';return;}const {error}=await sb.auth.updateUser({password:p});$("passwordNotice").innerHTML=error?'<div class="notice error">'+esc(error.message)+'</div>':'<div class="notice success">تم تغيير كلمة المرور بنجاح.</div>';if(!error)e.target.reset();}
 async function sendPhoneLinkCode(e){e.preventDefault();const phone=$("linkPhone").value.trim();if(!/^\+[1-9]\d{7,14}$/.test(phone)){$("phoneLinkNotice").innerHTML='<div class="notice error">اكتب الرقم بالصيغة الدولية.</div>';return;}const {error}=await sb.auth.updateUser({phone});$("phoneLinkNotice").innerHTML=error?'<div class="notice error">'+esc(error.message)+'</div>':'<div class="notice success">أُرسل رمز التوثيق إذا كانت خدمة SMS مهيأة. أدخل الرمز لتأكيد الرقم.</div>';}
 async function verifyPhoneLink(e){e.preventDefault();const phone=$("linkPhone").value.trim(),token=$("linkPhoneOtp").value.trim();const {error}=await sb.auth.verifyOtp({phone,token,type:"phone_change"});$("phoneLinkNotice").innerHTML=error?'<div class="notice error">'+esc(error.message)+'</div>':'<div class="notice success">تم توثيق رقم الهاتف وربطه بحسابك.</div>';if(!error){const {error:profileError}=await sb.from("profiles").update({phone}).eq("id",currentUser.id);if(profileError)showGlobal("تم توثيق الرقم في تسجيل الدخول، لكن تعذر تحديث عرضه في الملف الشخصي: "+profileError.message,"warn");}}
-async function sendPhoneRecoveryCode(e){e.preventDefault();const phone=$("recoveryPhone").value.trim();if(!/^\+[1-9]\d{7,14}$/.test(phone)){$("phoneRecoveryNotice").innerHTML='<div class="notice error">اكتب الرقم بالصيغة الدولية، مثل +9677XXXXXXXX.</div>';return;}const {error}=await sb.auth.signInWithOtp({phone,options:{shouldCreateUser:false}});$("phoneRecoveryNotice").innerHTML=error?'<div class="notice error">'+esc(error.message)+'</div>':'<div class="notice success">إذا كان الرقم موثقاً ومهيأً في خدمة SMS، فسيصلك رمز التحقق.</div>';}
-async function verifyPhoneRecovery(e){e.preventDefault();const phone=$("recoveryPhone").value.trim(),token=$("recoveryOtp").value.trim(),password=$("recoveryNewPassword").value;if(password.length<8){$("phoneRecoveryNotice").innerHTML='<div class="notice error">كلمة المرور يجب ألا تقل عن 8 أحرف.</div>';return;}const {data,error}=await sb.auth.verifyOtp({phone,token,type:"sms"});if(error){$("phoneRecoveryNotice").innerHTML='<div class="notice error">'+esc(error.message)+'</div>';return;}const {error:updateError}=await sb.auth.updateUser({password});$("phoneRecoveryNotice").innerHTML=updateError?'<div class="notice error">'+esc(updateError.message)+'</div>':'<div class="notice success">تم التحقق وتعيين كلمة المرور الجديدة. احتفظ بها في مكان آمن.</div>';if(!updateError)e.target.reset();}
+async function resetPasswordFromSettings(e){
+  e.preventDefault();
+  if(!ready())return;
+  const email=$("recoveryEmail").value.trim();
+  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  $("emailRecoveryNotice").innerHTML=error?'<div class="notice error">'+esc(error.message)+'</div>':'<div class="notice success">إذا كان البريد مسجلاً، فسيصلك رابط آمن. افتح الرابط ثم أدخل كلمة المرور الجديدة في إعدادات الحساب.</div>';
+}
 async function loadProfile(){
   if(!currentUser||!ready())return;
   const {data,error}=await sb.from("profiles").select("*").eq("id",currentUser.id).maybeSingle();
