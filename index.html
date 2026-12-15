@@ -101,6 +101,10 @@
 </div>
 
 <section class="panel active" id="panel-home">
+  <div class="section-head"><h2>آخر المنشورات العامة</h2><button class="btn light" onclick="loadHomePublic()">تحديث</button></div>
+  <div id="homePublicPosts" class="list"><div class="empty">جارٍ تحميل المنشورات...</div></div>
+  <div class="section-head"><h2>أحدث الحسابات العامة</h2><button class="btn light" onclick="loadHomePublic()">تحديث</button></div>
+  <div id="homePublicAccounts" class="grid"><div class="empty">جارٍ تحميل الحسابات...</div></div>
   <div class="section-head"><h2>خدمات المنصة</h2><span class="muted small">خدمات منظمة تحت إشراف الإدارة</span></div>
   <div class="grid">
     <article class="card"><div class="feature-icon">⚖️</div><h3>دليل المحامين</h3><p class="muted">التعرّف على المحامين المعتمدين وتخصصاتهم ومناطق خدماتهم.</p><button class="btn light" onclick="go('lawyers')">عرض الدليل</button></article>
@@ -109,10 +113,6 @@
   </div>
   <div class="section-head"><h2>ابدأ باستخدام مستشارك</h2></div>
   <div class="card"><p>أنشئ حساباً مناسباً لك. حسابات المحامين والوسطاء العقاريين تبقى قيد المراجعة حتى اعتمادها من الإدارة.</p><div class="row"><button class="btn" onclick="openAuth('register')">إنشاء حساب جديد</button><button class="btn light" onclick="openAuth('login')">لدي حساب بالفعل</button></div></div>
-  <div class="section-head"><h2>آخر المنشورات العامة</h2><button class="btn light" onclick="loadHomePublic()">تحديث</button></div>
-  <div id="homePublicPosts" class="list"><div class="empty">جارٍ تحميل المنشورات...</div></div>
-  <div class="section-head"><h2>أحدث الحسابات العامة</h2><button class="btn light" onclick="loadHomePublic()">تحديث</button></div>
-  <div id="homePublicAccounts" class="grid"><div class="empty">جارٍ تحميل الحسابات...</div></div>
 </section>
 
 <section class="panel" id="panel-lawyers">
@@ -1260,6 +1260,7 @@ async function sendChatMessage(e){
 
 $("year").textContent=new Date().getFullYear();
 initSupabase();
+if(ready())loadHomePublic();
 </script>
 <div id="imageViewer" class="image-viewer" onclick="closeImageViewer()"><button class="icon-btn" style="position:absolute;top:16px;left:16px" aria-label="إغلاق">إغلاق ✕</button><img id="imageViewerImg" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="عرض الصورة" onclick="event.stopPropagation()"></div>
 </body>
