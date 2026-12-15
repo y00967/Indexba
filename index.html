@@ -1178,8 +1178,9 @@ async function loadConversations(adminView=false){
  target.innerHTML=rows.length?rows.map(c=>{
   const other=c.client_id===currentUser.id?(c.professional?.full_name||"المحامي/الوسيط"):(c.client?.full_name||"العميل");
   const participants=adminView?("العميل: "+(c.client?.full_name||"—")+" • المهني: "+(c.professional?.full_name||"—")):other;
-  const action=adminView?"go('chats');openConversation('"+c.id+"')":"openConversation('"+c.id+"')";
-  return '<button class="list-item" style="text-align:right;width:100%" onclick="'+action+'"><strong>'+esc(c.subject)+'</strong><div class="muted small">'+esc(participants)+' • '+new Date(c.last_message_at).toLocaleString("ar")+'</div></button>';
+  const approved=c.approval_status==="approved";
+  const action=adminView?"go('chats');openConversation('"+c.id+"')":(approved?"openConversation('"+c.id+"')":"");
+  return '<button class="list-item" style="text-align:right;width:100%" '+(action?'onclick="'+action+'"':'disabled')+'><strong>'+esc(c.subject)+'</strong> <span class="badge '+(approved?'approved':c.approval_status==='rejected'?'rejected':'pending')+'">'+(approved?'موافق عليه':c.approval_status==='rejected'?'مرفوض':'بانتظار موافقة الإدارة')+'</span><div class="muted small">'+esc(participants)+' • '+new Date(c.last_message_at).toLocaleString("ar")+'</div></button>';
  }).join(""):'<div class="empty">لا توجد محادثات حتى الآن.</div>';
 }
 async function openConversation(id){
