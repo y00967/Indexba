@@ -269,13 +269,13 @@
   <div class="section-head"><h2>المراسلات المباشرة</h2><button class="btn light" onclick="loadConversations()">تحديث</button></div>
   <div class="notice warn">تنبيه خصوصية: يمكن لإدارة منصة مستشارك الاطلاع على محادثات المنصة والمشاركة فيها لأغراض الإشراف وحل النزاعات والدعم. لا ترسل كلمات مرور أو بيانات شديدة الحساسية.</div>
   <div id="newChatCard" class="card hidden">
-    <h3>بدء محادثة جديدة</h3>
+    <h3>طلب التواصل المباشر</h3><p class="muted">سيصل طلبك إلى الإدارة، ولن تُفتح المحادثة إلا بعد الموافقة.</p>
     <form onsubmit="createConversation(event)">
       <div class="form-grid">
         <div class="field"><label>المحامي أو الوسيط المعتمد</label><select id="chatRecipient" required><option value="">اختر المستلم</option></select></div>
         <div class="field"><label>موضوع المحادثة</label><input id="chatSubject" maxlength="180" required></div>
         <div class="field full"><label>الرسالة الأولى</label><textarea id="chatFirstMessage" maxlength="10000" required></textarea></div>
-      </div><button class="btn" type="submit">بدء المراسلة</button>
+      </div><button class="btn" type="submit">إرسال طلب الموافقة</button>
     </form>
   </div>
   <div class="chat-layout" style="margin-top:14px">
@@ -336,7 +336,8 @@
     <button class="tab" onclick="adminTab('content',this)">نشر المحتوى</button>
     <button class="tab" onclick="adminTab('publications',this)">مراجعة الكتب والأبحاث</button>
     <button class="tab" onclick="adminTab('messages',this)">رسائل التواصل</button>
-    <button class="tab" onclick="adminTab('chats',this)">مراسلات الأعضاء</button>
+    <button class="tab" onclick="adminTab('contactRequests',this);loadContactRequests()">طلبات الموافقة على التواصل</button>
+     <button class="tab" onclick="adminTab('chats',this)">مراسلات الأعضاء</button>
     <button class="tab" onclick="adminTab('staff',this)">موظفو الإدارة</button>
   </div>
   <div id="admin-users" class="admin-sub">
@@ -363,6 +364,7 @@
   </div>
   <div id="admin-publications" class="admin-sub hidden"><div class="section-head"><h3>مراجعة الكتب والأبحاث</h3><button class="btn light" onclick="loadPendingPublications()">تحديث</button></div><div id="pendingPublicationsList" class="list"></div></div>
   <div id="admin-messages" class="admin-sub hidden"><div class="section-head"><h3>رسائل المستخدمين</h3></div><div id="messagesList" class="list"></div></div>
+  <div id="admin-contactRequests" class="admin-sub hidden"><div class="section-head"><h3>طلبات التواصل المباشر</h3><button class="btn light" onclick="loadContactRequests()">تحديث</button></div><p class="muted">لا تبدأ المحادثة إلا بعد موافقة الإدارة. عند الرفض لن يتمكن الطرفان من إرسال الرسائل.</p><div id="contactRequestsList" class="list"></div></div>
   <div id="admin-chats" class="admin-sub hidden"><div class="section-head"><h3>محادثات الأعضاء</h3><button class="btn light" onclick="go('chats')">فتح صندوق المراسلات والرد</button> <button class="btn light" onclick="loadConversations(true)">تحديث</button></div><div id="adminConversationsList" class="list"></div></div>
   <div id="admin-staff" class="admin-sub hidden">
     <div class="card"><h3>تعيين موظف لقراءة الرسائل فقط</h3><p class="muted">اختر حساباً مسجلاً مسبقاً في المنصة. لا تنشئ هذه الوظيفة حسابات دخول ولا تمنح الموظف صلاحيات الإدارة.</p>
@@ -616,14 +618,14 @@ async function loadLawyers(){
 function filterLawyers(){
   const q=($("lawyerSearch")?.value||"").toLowerCase(),sp=$("lawyerSpecialty")?.value||"";
   const rows=lawyersCache.filter(x=>(x.full_name||"").toLowerCase().includes(q));
-  $("lawyersList").innerHTML=rows.length?rows.map(x=>`<article class="card"><h3>${esc(x.full_name)}</h3><p class="muted">محامٍ معتمد ${x.city?"• "+esc(x.city):""}</p><span class="badge approved">معتمد</span><div style="margin-top:12px"><button class="btn light" onclick="requestContact('طلب التواصل مع المحامي: ${esc(x.full_name)}')">طلب تواصل عبر الإدارة</button> <button class="btn" onclick="startChatWith('${x.id}','${esc(x.full_name)}')">مراسلة مباشرة</button></div></article>`).join(""):'<div class="empty">لا توجد نتائج مطابقة حالياً.</div>';
+  $("lawyersList").innerHTML=rows.length?rows.map(x=>`<article class="card"><h3>${esc(x.full_name)}</h3><p class="muted">محامٍ معتمد ${x.city?"• "+esc(x.city):""}</p><span class="badge approved">معتمد</span><div style="margin-top:12px"><button class="btn light" onclick="requestContact('طلب التواصل مع المحامي: ${esc(x.full_name)}')">طلب تواصل عبر الإدارة</button> <button class="btn" onclick="startChatWith('${x.id}','${esc(x.full_name)}')">طلب موافقة التواصل</button></div></article>`).join(""):'<div class="empty">لا توجد نتائج مطابقة حالياً.</div>';
 }
 async function loadProperties(){
   if(!ready()){$("propertiesList").innerHTML='<div class="empty">اربط Supabase لعرض العقارات.</div>';return;}
   const {data,error}=await sb.from("properties").select("id,agent_id,title,description,property_type,transaction_type,city,price,status,created_at").eq("status","published").order("created_at",{ascending:false});
   if(error){$("propertiesList").innerHTML=`<div class="empty">${esc(error.message)}</div>`;return;}
   propertiesCache=data||[];
-  $("propertiesList").innerHTML=propertiesCache.length?propertiesCache.map(p=>`<article class="card"><span class="badge published">منشور</span><h3 style="margin-top:9px">${esc(p.title)}</h3><p class="muted">${esc(p.city||"")} • ${esc(p.property_type||"عقار")} • ${p.transaction_type==="rent"?"إيجار":"بيع"}</p><p>${esc(p.description||"لا يوجد وصف.")}</p><strong>${p.price?Number(p.price).toLocaleString("ar")+" ر.ي":"السعر عند التواصل"}</strong><div style="margin-top:12px"><button class="btn" onclick="requestContact('طلب التواصل بشأن العقار: ${esc(p.title)}')">طلب تواصل عبر الإدارة</button> <button class="btn light" onclick="startChatWith('${p.agent_id}','وسيط العقار')">مراسلة الوسيط</button></div></article>`).join(""):'<div class="empty">لا توجد عقارات منشورة حالياً.</div>';
+  $("propertiesList").innerHTML=propertiesCache.length?propertiesCache.map(p=>`<article class="card"><span class="badge published">منشور</span><h3 style="margin-top:9px">${esc(p.title)}</h3><p class="muted">${esc(p.city||"")} • ${esc(p.property_type||"عقار")} • ${p.transaction_type==="rent"?"إيجار":"بيع"}</p><p>${esc(p.description||"لا يوجد وصف.")}</p><strong>${p.price?Number(p.price).toLocaleString("ar")+" ر.ي":"السعر عند التواصل"}</strong><div style="margin-top:12px"><button class="btn" onclick="requestContact('طلب التواصل بشأن العقار: ${esc(p.title)}')">طلب تواصل عبر الإدارة</button> <button class="btn light" onclick="startChatWith('${p.agent_id}','وسيط العقار')">طلب موافقة التواصل مع الوسيط</button></div></article>`).join(""):'<div class="empty">لا توجد عقارات منشورة حالياً.</div>';
 }
 let selectedPostImageUrls=[];
 function renderPostComposer(){
@@ -1133,6 +1135,11 @@ function subscribeChatInbox(){
     if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Chat inbox realtime status:",status);
   });
 }
+function startChatWith(professionalId,professionalName){
+ if(!currentUser){showGlobal("سجّل الدخول أولاً لطلب التواصل.","warn");openAuth("login");return;}
+ if(profile?.account_type!=="client"){showGlobal("طلب التواصل المباشر متاح لحسابات العملاء فقط.","warn");return;}
+ go("chats");setTimeout(async()=>{await loadChatRecipients();const el=$("chatRecipient");if(el)el.value=professionalId;$("chatSubject").value="طلب التواصل مع "+professionalName;$("chatFirstMessage").focus();},0);
+}
 async function loadChatRecipients(){
  const el=$("chatRecipient");if(!el||!currentUser)return;
  const {data,error}=await sb.from("profiles").select("id,full_name,account_type").in("account_type",["lawyer","agent"]).eq("status","approved").order("full_name");
@@ -1141,20 +1148,30 @@ async function loadChatRecipients(){
 }
 async function createConversation(e){
  e.preventDefault();if(!currentUser||!profile)return;
- if(profile.account_type!=="client"){showGlobal("بدء محادثة جديدة متاح للعميل. يمكنك الرد على المحادثات الواردة إليك.","warn");return;}
+ if(profile.account_type!=="client"){showGlobal("طلب التواصل متاح للعميل فقط.","warn");return;}
  const professionalId=$("chatRecipient").value,subject=$("chatSubject").value.trim(),body=$("chatFirstMessage").value.trim();
  if(!professionalId||!subject||!body)return;
- const {data:conv,error}=await sb.from("conversations").insert({client_id:currentUser.id,professional_id:professionalId,subject,created_by:currentUser.id}).select("id").single();
- if(error){showGlobal("تعذر بدء المحادثة: "+error.message,"error");return;}
- const {error:msgError}=await sb.from("messages").insert({conversation_id:conv.id,sender_id:currentUser.id,body});
- if(msgError){showGlobal("تم إنشاء المحادثة لكن تعذر إرسال الرسالة الأولى: "+msgError.message,"error");return;}
- e.target.reset();showGlobal("تم بدء المحادثة وإرسال رسالتك.","success");await loadConversations();await openConversation(conv.id);
+ const {data:conv,error}=await sb.from("conversations").insert({client_id:currentUser.id,professional_id:professionalId,subject,created_by:currentUser.id,approval_status:"pending",request_message:body}).select("id").single();
+ if(error){showGlobal("تعذر إرسال طلب الموافقة: "+error.message,"error");return;}
+ e.target.reset();showGlobal("تم إرسال طلب التواصل إلى الإدارة. ستتمكن من المراسلة بعد الموافقة فقط.","success");await loadConversations();
+}
+async function loadContactRequests(){
+ if(!isAdmin)return;const el=$("contactRequestsList");if(!el)return;el.innerHTML='<div class="empty">جارٍ تحميل الطلبات...</div>';
+ const {data,error}=await sb.from("conversations").select("id,subject,request_message,created_at,client:profiles!conversations_client_id_fkey(full_name),professional:profiles!conversations_professional_id_fkey(full_name)").eq("approval_status","pending").order("created_at",{ascending:false}).limit(100);
+ if(error){el.innerHTML='<div class="notice error">تعذر تحميل طلبات التواصل: '+esc(error.message)+'</div>';return;}
+ el.innerHTML=data?.length?data.map(x=>'<article class="list-item"><h4>'+esc(x.subject)+'</h4><p>العميل: '+esc(x.client?.full_name||"—")+' • المحامي/الوسيط: '+esc(x.professional?.full_name||"—")+'</p><div class="notice">'+esc(x.request_message||"لا توجد رسالة مرفقة")+'</div><div class="row"><button class="btn" onclick="reviewContactRequest(\''+x.id+'\',\'approved\')">الموافقة على التواصل</button><button class="btn danger" onclick="reviewContactRequest(\''+x.id+'\',\'rejected\')">رفض الطلب</button></div></article>').join(""):'<div class="empty">لا توجد طلبات معلقة.</div>';
+}
+async function reviewContactRequest(id,status){
+ if(!isAdmin)return;const label=status==="approved"?"الموافقة على التواصل":"رفض الطلب";if(!confirm("هل تريد "+label+"؟"))return;
+ const {error}=await sb.from("conversations").update({approval_status:status}).eq("id",id).eq("approval_status","pending");
+ if(error){showGlobal("تعذر تحديث طلب التواصل: "+error.message,"error");return;}
+ showGlobal(status==="approved"?"تمت الموافقة. أصبح بإمكان الطرفين المراسلة.":"تم رفض طلب التواصل.","success");await loadContactRequests();await loadConversations(true);
 }
 async function loadConversations(adminView=false){
  if(!currentUser)return;
  $("newChatCard")?.classList.toggle("hidden",!profile||profile.account_type!=="client");
  if(profile?.account_type==="client")await loadChatRecipients();
- const {data,error}=await sb.from("conversations").select("id,subject,client_id,professional_id,last_message_at,client:profiles!conversations_client_id_fkey(full_name),professional:profiles!conversations_professional_id_fkey(full_name)").order("last_message_at",{ascending:false}).limit(100);
+ const {data,error}=await sb.from("conversations").select("id,subject,client_id,professional_id,last_message_at,approval_status,client:profiles!conversations_client_id_fkey(full_name),professional:profiles!conversations_professional_id_fkey(full_name)").order("last_message_at",{ascending:false}).limit(100);
  const target=adminView?$("adminConversationsList"):$("conversationsList");if(!target)return;
  if(error){target.innerHTML='<div class="notice error">تعذر تحميل المحادثات: '+esc(error.message)+'</div>';return;}
  const rows=data||[];
@@ -1166,13 +1183,19 @@ async function loadConversations(adminView=false){
  }).join(""):'<div class="empty">لا توجد محادثات حتى الآن.</div>';
 }
 async function openConversation(id){
- activeConversationId=id;
- const {data:conv,error}=await sb.from("conversations").select("id,subject,client:profiles!conversations_client_id_fkey(full_name),professional:profiles!conversations_professional_id_fkey(full_name)").eq("id",id).single();
+ const {data:conv,error}=await sb.from("conversations").select("id,subject,approval_status,request_message,client_id,client:profiles!conversations_client_id_fkey(full_name),professional:profiles!conversations_professional_id_fkey(full_name)").eq("id",id).single();
  if(error){showGlobal("تعذر فتح المحادثة: "+error.message,"error");return;}
+ if(conv.approval_status!=="approved"&&!isAdmin){showGlobal(conv.approval_status==="rejected"?"تم رفض طلب التواصل.":"طلبك بانتظار موافقة الإدارة؛ لا يمكن إرسال رسائل قبل الموافقة.","warn");return;}
+ activeConversationId=id;
  const clientName=conv.client?.full_name||"العميل",professionalName=conv.professional?.full_name||"المحامي/الوسيط";
- const otherName=currentUser.id===undefined?"":(profile?.account_type==="client"?professionalName:(profile?.account_type==="lawyer"||profile?.account_type==="agent"?clientName:""));
+ const otherName=profile?.account_type==="client"?professionalName:(profile?.account_type==="lawyer"||profile?.account_type==="agent"?clientName:"");
  $("activeChatTitle").textContent=conv.subject+(isAdmin?" — العميل: "+clientName+" — المهني: "+professionalName:(otherName?" — "+otherName:""));
- $("chatReplyForm").classList.remove("hidden");await renderChatMessages();
+ $("chatReplyForm").classList.toggle("hidden",conv.approval_status!=="approved");
+ if(conv.approval_status==="approved"&&currentUser.id===conv.client_id&&conv.request_message){
+  const {count}=await sb.from("messages").select("id",{count:"exact",head:true}).eq("conversation_id",id);
+  if(!count){const {error:initialError}=await sb.from("messages").insert({conversation_id:id,sender_id:currentUser.id,body:conv.request_message});if(!initialError)await sb.from("conversations").update({request_message:null}).eq("id",id);}
+ }
+ await renderChatMessages();
  if(chatRealtimeChannel)sb.removeChannel(chatRealtimeChannel);
  chatRealtimeChannel=sb.channel("chat-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"conversation_id=eq."+id},()=>renderChatMessages()).subscribe((status)=>{
    if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Chat realtime status:",status);
