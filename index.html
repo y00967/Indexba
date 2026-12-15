@@ -197,7 +197,7 @@
   <div class="card" style="margin-top:14px">
     <h3>تحويل PDF أو صورة إلى Word</h3>
     <p class="muted">اختر ملف PDF أو صورة واضحة. سيُستخرج النص محلياً في المتصفح ثم يُنشأ ملف Word قابل للتحرير. جودة التعرف تعتمد على وضوح الصورة وجودة المسح.</p>
-    <div class="field no-print"><label>ملف PDF أو صورة</label><input id="documentConvertFile" type="file" accept="application/pdf,image/png,image/jpeg,image/webp"></div>
+    <div class="field no-print"><label>ملف PDF أو صورة</label><input id="documentConvertFile" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" capture="environment"></div>
     <div class="legal-toolbar no-print"><button class="btn" onclick="convertDocumentToWord()">استخراج النص وتحويله إلى Word</button></div>
     <div id="conversionStatus" class="notice hidden"></div>
     <textarea id="conversionText" rows="12" placeholder="سيظهر النص المستخرج هنا ويمكنك مراجعته وتصحيحه قبل تنزيل Word."></textarea>
@@ -547,7 +547,7 @@ function updateHeader(){
   $("loginTop").classList.toggle("hidden",!!currentUser);$("registerTop").classList.toggle("hidden",!!currentUser);
   $("accountMenu").classList.toggle("hidden",!currentUser);
   $("logoutTop").classList.add("hidden");
-  $("workspaceTab").classList.toggle("hidden",!currentUser);$("profileTab").classList.toggle("hidden",!currentUser);
+  $("workspaceTab").classList.toggle("hidden",!currentUser||isStaff&&!isAdmin);$("profileTab").classList.toggle("hidden",!currentUser||isStaff&&!isAdmin);
   $("adminTab").classList.toggle("hidden",!isAdmin);
   $("chatsTab").classList.toggle("hidden",!currentUser&&!isAdmin||isStaff&&!isAdmin);
   $("menuLegalTools").classList.toggle("hidden",isStaff&&!isAdmin);
