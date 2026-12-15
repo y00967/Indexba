@@ -700,14 +700,14 @@ async function loadHomePublic(){
     const authors=ids.length?await sb.from("public_profiles").select("id,full_name,account_type,avatar_path").in("id",ids):{data:[],error:null};
     const map=Object.fromEntries((authors.data||[]).map(x=>[x.id,x]));
     postsEl.innerHTML=postsResult.data.map(a=>{
-      const p=map[a.author_id],author=p?'<button class="profile-link" onclick="openUserProfile(\\''+a.author_id+'\\')">'+avatarMarkup(p,"small-avatar")+'<span>'+esc(p.full_name||"عضو")+'</span></button>':'<span class="muted">عضو مستشارك</span>';
+      const p=map[a.author_id],author=p?'<button class="profile-link" onclick="openUserProfile(\''+a.author_id+'\')">'+avatarMarkup(p,"small-avatar")+'<span>'+esc(p.full_name||"عضو")+'</span></button>':'<span class="muted">عضو مستشارك</span>';
       const imgs=(a.image_paths||[]).slice(0,3).map(path=>'<img src="'+esc(sb.storage.from("article-images").getPublicUrl(path).data.publicUrl)+'" alt="صورة المنشور" loading="lazy">').join("");
-      return '<article class="list-item"><div class="row between">'+author+'<span class="muted small">'+new Date(a.created_at).toLocaleDateString("ar")+'</span></div><h3>'+esc(a.title||"منشور")+'</h3><div class="feed-post">'+esc(a.content||"")+'</div>'+(imgs?'<div class="post-gallery">'+imgs+'</div>':'')+'<button class="btn light" style="margin-top:8px" onclick="go(\\'feed\\')">عرض المنشورات والتفاعل</button></article>';
+      return '<article class="list-item"><div class="row between">'+author+'<span class="muted small">'+new Date(a.created_at).toLocaleDateString("ar")+'</span></div><h3>'+esc(a.title||"منشور")+'</h3><div class="feed-post">'+esc(a.content||"")+'</div>'+(imgs?'<div class="post-gallery">'+imgs+'</div>':'')+'<button class="btn light" style="margin-top:8px" onclick="go(\'feed\')">عرض المنشورات والتفاعل</button></article>';
     }).join("");
   }
   if(accountsResult.error)accountsEl.innerHTML='<div class="notice error">تعذر تحميل الحسابات: '+esc(accountsResult.error.message)+'</div>';
   else if(!accountsResult.data?.length)accountsEl.innerHTML='<div class="empty">لا توجد حسابات معتمدة للعرض حالياً.</div>';
-  else accountsEl.innerHTML=accountsResult.data.map(p=>'<article class="card"><div class="profile-hero">'+avatarMarkup(p,"")+'<div><h3>'+esc(p.full_name||"عضو مستشارك")+'</h3><div class="muted small">'+esc(accountTypeText(p.account_type))+(p.city?" • "+esc(p.city):"")+'</div></div></div>'+(p.bio?'<p class="muted">'+esc(p.bio)+'</p>':'')+'<button class="btn light" onclick="openUserProfile(\\''+p.id+'\\')">زيارة الصفحة الشخصية</button></article>').join("");
+  else accountsEl.innerHTML=accountsResult.data.map(p=>'<article class="card"><div class="profile-hero">'+avatarMarkup(p,"")+'<div><h3>'+esc(p.full_name||"عضو مستشارك")+'</h3><div class="muted small">'+esc(accountTypeText(p.account_type))+(p.city?" • "+esc(p.city):"")+'</div></div></div>'+(p.bio?'<p class="muted">'+esc(p.bio)+'</p>':'')+'<button class="btn light" onclick="openUserProfile(\''+p.id+'\')">زيارة الصفحة الشخصية</button></article>').join("");
 }
 
 async function loadArticles(){
