@@ -773,13 +773,15 @@ async function loadPropertySubmissions(){
   const userIds=[...new Set(comments.map(x=>x.user_id))];
   const people=userIds.length?await sb.from("public_profiles").select("id,full_name").in("id",userIds):{data:[]};
   const names=Object.fromEntries((people.data||[]).map(x=>[x.id,x.full_name||"عضو"]));
-  el.innerHTML=data.map(p=>{
+  const cards=await Promise.all(data.map(async p=>{
     const paths=Array.isArray(p.image_paths)?p.image_paths:[];
-    const gallery=paths.length?'<div class="post-gallery">'+paths.map(path=>'<img src="'+esc(sb.storage.from("property-images").getPublicUrl(path).data.publicUrl)+'" alt="صورة العقار" loading="lazy" onclick="openImageViewer(this.src)">').join("")+'</div>':'<div class="muted small">لم ترفق صور لهذا العقار.</div>';
+    const signedImages=await Promise.all(paths.map(async path=>{const {data:img}=await sb.storage.from("property-images").createSignedUrl(path,3600);return img?.signedUrl||"";}));
+    const gallery=signedImages.some(Boolean)?'<div class="post-gallery">'+signedImages.filter(Boolean).map(url=>'<img src="'+esc(url)+'" alt="صورة العقار" loading="lazy" onclick="openImageViewer(this.src)">').join("")+'</div>':'<div class="muted small">لم ترفق صور لهذا العقار.</div>';
     const rows=comments.filter(x=>x.property_id===p.id);
     const commentsHtml=rows.length?rows.map(x=>'<div class="comment-item"><strong>'+esc(names[x.user_id]||"عضو")+'</strong><div>'+esc(x.comment)+'</div><span class="muted small">'+new Date(x.created_at).toLocaleString("ar")+'</span></div>').join(""):'<div class="muted small">لا توجد تعليقات معتمدة بعد.</div>';
     return '<article class="card"><span class="badge published">معتمد من الإدارة</span><h3 style="margin-top:8px">'+esc(p.title)+'</h3><p class="muted">'+esc(p.city)+' • '+esc(p.property_type)+' • '+(p.transaction_type==="rent"?"إيجار":"بيع")+'</p><p>'+esc(p.description||"")+'</p><strong>'+(p.price?Number(p.price).toLocaleString("ar")+" ر.ي":"السعر عند التواصل")+'</strong>'+gallery+'<div class="comment-list">'+commentsHtml+'</div>'+(currentUser?'<form onsubmit="submitPropertyComment(event,\''+p.id+'\')"><div class="field"><label>أضف تعليقاً على العقار أو صوره</label><textarea name="comment" maxlength="1000" required placeholder="اكتب تعليقك..."></textarea></div><button class="btn light" style="margin-top:8px">إرسال التعليق للمراجعة</button></form>':'<div class="notice">سجّل الدخول لإضافة تعليق.</div>')+'</article>';
-  }).join("");
+  }));
+  el.innerHTML=cards.join("");
 }
 async function submitPropertyComment(e,propertyId){
   e.preventDefault();if(!currentUser){openAuth("login");return;}
@@ -794,10 +796,13 @@ async function loadPendingPropertyRequests(){
   const {data,error}=await sb.from("property_submissions").select("id,user_id,title,city,property_type,transaction_type,price,description,image_paths,created_at").eq("status","pending").order("created_at",{ascending:false}).limit(100);
   if(error){el.innerHTML='<div class="notice error">'+esc(error.message)+'</div>';return;}
   if(!data?.length){el.innerHTML='<div class="empty">لا توجد طلبات نشر عقارات معلقة.</div>';return;}
-  el.innerHTML=data.map(p=>{
-    const gallery=(p.image_paths||[]).map(path=>'<img src="'+esc(sb.storage.from("property-images").getPublicUrl(path).data.publicUrl)+'" alt="صورة مرفقة" style="width:110px;height:90px;object-fit:cover;border-radius:8px;margin:4px" onclick="openImageViewer(this.src)">').join("");
+  const cards=await Promise.all(data.map(async p=>{
+    const paths=Array.isArray(p.image_paths)?p.image_paths:[];
+    const signed=await Promise.all(paths.map(async path=>{const {data:img}=await sb.storage.from("property-images").createSignedUrl(path,1800);return img?.signedUrl||"";}));
+    const gallery=signed.filter(Boolean).map(url=>'<img src="'+esc(url)+'" alt="صورة مرفقة" style="width:110px;height:90px;object-fit:cover;border-radius:8px;margin:4px" onclick="openImageViewer(this.src)">').join("");
     return '<article class="list-item"><span class="badge pending">بانتظار الموافقة</span><h3>'+esc(p.title)+'</h3><p>'+esc(p.city)+' • '+esc(p.property_type)+' • '+(p.transaction_type==="rent"?"إيجار":"بيع")+'</p><p>'+esc(p.description||"")+'</p><strong>'+(p.price?Number(p.price).toLocaleString("ar")+" ر.ي":"السعر عند التواصل")+'</strong><div>'+gallery+'</div><div class="row" style="margin-top:10px"><button class="btn" onclick="reviewPropertyRequest(\''+p.id+'\',\'published\')">موافقة ونشر</button><button class="btn danger" onclick="reviewPropertyRequest(\''+p.id+'\',\'rejected\')">رفض</button></div></article>';
-  }).join("");
+  }));
+  el.innerHTML=cards.join("");
 }
 async function reviewPropertyRequest(id,status){
   if(!isAdmin)return;
