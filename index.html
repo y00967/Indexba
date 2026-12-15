@@ -1128,7 +1128,7 @@ async function loadAdminData(){
   if(!isAdmin)return;
   const [u,a,m,p,r]=await Promise.all([
     sb.from("profiles").select("id,full_name,email,account_type,status,account_status,created_at").order("created_at",{ascending:false}).limit(200),
-    sb.from("lawyer_applications").select("id,user_id,license_number,specialty,city,application_status,created_at").order("created_at",{ascending:false}).limit(100),
+    sb.from("lawyer_applications").select("id,user_id,license_number,license_card_path,specialty,city,application_status,created_at").order("created_at",{ascending:false}).limit(100),
     sb.from("contact_messages").select("id,user_id,subject,message,status,created_at").order("created_at",{ascending:false}).limit(100),
     sb.from("properties").select("id,status").limit(500),
     sb.from("articles").select("id,status").limit(500)
@@ -1136,7 +1136,7 @@ async function loadAdminData(){
   const users=u.data||[],apps=a.data||[],msgs=m.data||[];
   $("adminStats").innerHTML=[["الحسابات",users.length],["طلبات المحامين",apps.length],["رسائل التواصل",msgs.length],["العقارات",p.data?.length||0]].map(x=>`<div class="card stat"><span class="muted small">${x[0]}</span><strong>${x[1]}</strong></div>`).join("");
   $("usersTable").innerHTML=u.error?`<div class="notice error">${esc(u.error.message)}</div>`:users.length?`<table><thead><tr><th>الاسم</th><th>البريد</th><th>النوع</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${users.map(x=>`<tr><td>${esc(x.full_name)}</td><td>${esc(x.email)}</td><td>${esc(x.account_type)}</td><td><span class="badge ${statusClass(x.status)}">${statusText(x.status)}</span></td><td><button class="btn light" onclick="changeUserStatus('${x.id}','approved')">اعتماد</button> <button class="btn danger" onclick="changeUserStatus('${x.id}','suspended')">إيقاف</button></td></tr>`).join("")}</tbody></table>`:'<div class="empty">لا توجد حسابات.</div>';
-  $("applicationsTable").innerHTML=a.error?`<div class="notice error">${esc(a.error.message)}</div>`:apps.length?apps.map(x=>`<div class="list-item"><h4>طلب محاماة — ${esc(x.license_number)}</h4><p class="muted">${esc(x.specialty||"") } • ${esc(x.city||"")} • ${statusText(x.application_status)}</p><div class="row"><button class="btn" onclick="reviewLawyer('${x.id}','${x.user_id}','approved')">اعتماد</button><button class="btn danger" onclick="reviewLawyer('${x.id}','${x.user_id}','rejected')">رفض</button></div></div>`).join(""):'<div class="empty">لا توجد طلبات محاماة.</div>';
+  await renderLawyerApplications(apps,a.error);
   $("messagesList").innerHTML=m.error?`<div class="notice error">${esc(m.error.message)}</div>`:msgs.length?msgs.map(x=>`<div class="list-item"><h4>${esc(x.subject)}</h4><p>${esc(x.message)}</p><div class="muted small">الحالة: ${esc(x.status)} • ${new Date(x.created_at).toLocaleString("ar")}</div><button class="btn light" onclick="replyMessage('${x.id}')">تحديث الحالة / الرد</button></div>`).join(""):'<div class="empty">لا توجد رسائل.</div>';
 }
 function adminTab(name,btn){
@@ -1147,6 +1147,16 @@ function adminTab(name,btn){
   btn.parentElement.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));btn.classList.add("active");
   if(name==="publications")loadPendingPublications();
   if(name==="propertyRequests"){loadPendingPropertyRequests();loadPendingPropertyComments();}
+}
+async function renderLawyerApplications(apps,error){
+ const el=$("applicationsTable");if(error){el.innerHTML='<div class="notice error">'+esc(error.message)+'</div>';return;}
+ if(!apps.length){el.innerHTML='<div class="empty">لا توجد طلبات محاماة.</div>';return;}
+ const cards=await Promise.all(apps.map(async x=>{
+  let link='<p class="muted">لم تُرفق صورة للبطاقة في هذا الطلب.</p>';
+  if(x.license_card_path){const signed=await sb.storage.from("lawyer-documents").createSignedUrl(x.license_card_path,300);link=!signed.error&&signed.data?.signedUrl?'<p><a class="btn light" href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener">عرض بطاقة مزاولة المهنة</a></p>':'<p class="notice error">تعذر فتح صورة البطاقة: '+esc(signed.error?.message||"")+'</p>';}
+  return '<div class="list-item"><h4>طلب محاماة — '+esc(x.license_number)+'</h4><p class="muted">'+esc(x.specialty||"")+' • '+esc(x.city||"")+' • '+statusText(x.application_status)+'</p>'+link+'<div class="row"><button class="btn" onclick="reviewLawyer(\''+x.id+'\',\''+x.user_id+'\',\'approved\')">اعتماد</button><button class="btn danger" onclick="reviewLawyer(\''+x.id+'\',\''+x.user_id+'\',\'rejected\')">رفض</button></div></div>';
+ }));
+ el.innerHTML=cards.join("");
 }
 async function changeUserStatus(id,status){
   if(!isAdmin)return;
