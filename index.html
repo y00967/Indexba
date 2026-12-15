@@ -113,7 +113,7 @@
       <button type="button" id="menuProfile" onclick="menuGo('profile')">الصفحة الشخصية</button>
       <button type="button" id="menuLegalTools" onclick="menuGo('legalTools')">الأدوات القانونية</button>
       <button type="button" id="menuSettings" onclick="menuGo('settings')">الإعدادات</button>
-      <button type="button" id="menuStaffMessages" class="hidden" onclick="menuGo('staffMessages')">قراءة رسائل الإدارة</button>
+      <button type="button" id="menuStaffMessages" class="hidden" onclick="menuGo('staffMessages')">الدعم والرد على الرسائل</button>
       <button type="button" onclick="logout()">تسجيل الخروج</button>
     </div></details>
   </div>
@@ -448,7 +448,7 @@
   <div id="admin-contactRequests" class="admin-sub hidden"><div class="section-head"><h3>طلبات التواصل المباشر</h3><button class="btn light" onclick="loadContactRequests()">تحديث</button></div><p class="muted">لا تبدأ المحادثة إلا بعد موافقة الإدارة. عند الرفض لن يتمكن الطرفان من إرسال الرسائل.</p><div id="contactRequestsList" class="list"></div></div>
   <div id="admin-chats" class="admin-sub hidden"><div class="section-head"><h3>محادثات الأعضاء</h3><button class="btn light" onclick="go('chats')">فتح صندوق المراسلات والرد</button> <button class="btn light" onclick="loadConversations(true)">تحديث</button></div><div id="adminConversationsList" class="list"></div></div>
   <div id="admin-staff" class="admin-sub hidden">
-    <div class="card"><h3>تعيين موظف لقراءة الرسائل فقط</h3><p class="muted">اختر حساباً مسجلاً مسبقاً في المنصة. لا تنشئ هذه الوظيفة حسابات دخول ولا تمنح الموظف صلاحيات الإدارة.</p>
+    <div class="card"><h3>تعيين موظف للدعم والرد على الرسائل</h3><p class="muted">اختر حساباً مسجلاً مسبقاً في المنصة. لا تنشئ هذه الوظيفة حسابات دخول، وتمنح الموظف صلاحية الرد على طلبات الدعم فقط دون صلاحيات الإدارة.</p>
       <div class="form-grid"><div class="field"><label>الحساب المراد تعيينه</label><select id="staffUserSelect"><option value="">جارٍ تحميل الحسابات...</option></select></div><div class="field" style="justify-content:end"><button class="btn" type="button" onclick="addStaffMember()">تعيين الموظف</button></div></div>
       <div id="staffAdminNotice"></div>
     </div>
@@ -1195,7 +1195,7 @@ async function loadStaffManagement(){
 async function addStaffMember(){
  if(!isAdmin)return;const uid=$("staffUserSelect").value;if(!uid){$("staffAdminNotice").innerHTML='<div class="notice warn">اختر حساباً أولاً.</div>';return;}
  const {error}=await sb.from("admin_staff").insert({user_id:uid,created_by:currentUser.id,active:true});
- $("staffAdminNotice").innerHTML=error?'<div class="notice error">'+esc(error.message)+'</div>':'<div class="notice success">تم تعيين الموظف بصلاحية قراءة الرسائل فقط.</div>';await loadStaffManagement();
+ $("staffAdminNotice").innerHTML=error?'<div class="notice error">'+esc(error.message)+'</div>':'<div class="notice success">تم تعيين الموظف بصلاحية الدعم والرد على رسائل المستخدمين.</div>';await loadStaffManagement();
 }
 async function toggleStaffMember(uid,active){
  if(!isAdmin)return;const {error}=await sb.from("admin_staff").update({active}).eq("user_id",uid);if(error){showGlobal("تعذر تحديث صلاحية الموظف: "+error.message,"error");return;}await loadStaffManagement();
