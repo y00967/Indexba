@@ -170,8 +170,28 @@
 
 <section class="panel" id="panel-properties">
   <div class="section-head"><h2>العقارات المنشورة</h2><button class="btn light" onclick="loadProperties()">تحديث</button></div>
-  <div class="notice">للاستفسار عن أي عقار، استخدم زر «طلب تواصل عبر الإدارة». لا توجد مراسلات مباشرة أو تعليقات عامة على العقارات.</div>
-  <div class="grid" id="propertiesList"><div class="empty">اضغط تحديث لعرض العقارات المنشورة.</div></div>
+  <div class="notice">يمكن لأي عضو مسجل إرسال طلب نشر عقار مع الصور. لن يظهر العقار أو التعليقات للزوار إلا بعد موافقة الإدارة.</div>
+  <div class="card" style="margin-bottom:14px">
+    <div class="row between"><h3>طلب نشر عقار</h3><button class="btn" type="button" onclick="togglePropertyRequestForm()">＋ طلب نشر عقار</button></div>
+    <div id="propertyRequestLogin" class="notice hidden">سجّل الدخول أولاً لإرسال طلب نشر عقار. <button class="btn light" onclick="openAuth('login')">تسجيل الدخول</button></div>
+    <form id="propertyRequestForm" class="hidden" onsubmit="submitPropertyRequest(event)" style="margin-top:12px">
+      <div class="form-grid">
+        <div class="field"><label>عنوان العقار</label><input id="requestPropertyTitle" required maxlength="180"></div>
+        <div class="field"><label>المدينة / المنطقة</label><input id="requestPropertyCity" required maxlength="120"></div>
+        <div class="field"><label>نوع العقار</label><select id="requestPropertyType"><option>سكني</option><option>تجاري</option><option>أرض</option><option>مزرعة</option><option>أخرى</option></select></div>
+        <div class="field"><label>نوع العملية</label><select id="requestTransactionType"><option value="sale">بيع</option><option value="rent">إيجار</option></select></div>
+        <div class="field"><label>السعر بالريال اليمني (اختياري)</label><input id="requestPropertyPrice" type="number" min="0"></div>
+        <div class="field full"><label>وصف العقار وبيانات التواصل المناسبة</label><textarea id="requestPropertyDescription" maxlength="4000" required></textarea></div>
+        <div class="field full"><label>صور العقار (حتى 7 صور، 5 ميجابايت للصورة)</label><input id="requestPropertyImages" type="file" accept="image/jpeg,image/png,image/webp" multiple onchange="previewPropertyRequestImages()"><div id="requestPropertyPreview" class="image-preview"></div></div>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="submitPropertyRequestBtn" type="submit">إرسال الطلب للمراجعة</button><span class="muted small">ستظهر الصور والتعليقات بعد موافقة الإدارة.</span></div>
+      <div id="propertyRequestNotice"></div>
+    </form>
+  </div>
+  <div class="section-head"><h3>العقارات المعتمدة</h3><button class="btn light" onclick="loadPropertySubmissions()">تحديث</button></div>
+  <div id="propertySubmissionsList" class="list"><div class="empty">جارٍ تحميل العقارات...</div></div>
+  <div class="section-head"><h3>العقارات السابقة</h3></div>
+  <div class="grid" id="propertiesList"><div class="empty">جارٍ تحميل العقارات السابقة...</div></div>
 </section>
 
 <section class="panel" id="panel-feed">
@@ -383,6 +403,7 @@
     <button class="tab" onclick="adminTab('applications',this)">طلبات الاعتماد</button>
     <button class="tab" onclick="adminTab('content',this)">نشر المحتوى</button>
     <button class="tab" onclick="adminTab('publications',this)">مراجعة الكتب والأبحاث</button>
+    <button class="tab" onclick="adminTab('propertyRequests',this)">طلبات نشر العقارات والتعليقات</button>
     <button class="tab" onclick="adminTab('messages',this)">رسائل التواصل</button>
     <button class="tab" onclick="adminTab('contactRequests',this);loadContactRequests()">طلبات الموافقة على التواصل</button>
      <button class="tab" onclick="adminTab('chats',this)">مراسلات الأعضاء</button>
@@ -411,6 +432,13 @@
     </div>
   </div>
   <div id="admin-publications" class="admin-sub hidden"><div class="section-head"><h3>مراجعة الكتب والأبحاث</h3><button class="btn light" onclick="loadPendingPublications()">تحديث</button></div><div id="pendingPublicationsList" class="list"></div></div>
+  <div id="admin-propertyRequests" class="admin-sub hidden">
+    <div class="section-head"><h3>طلبات نشر العقارات</h3><button class="btn light" onclick="loadPendingPropertyRequests()">تحديث</button></div>
+    <div id="pendingPropertyRequestsList" class="list"></div>
+    <div class="divider" style="margin:18px 0;border-top:1px solid var(--line)"></div>
+    <div class="section-head"><h3>مراجعة تعليقات العقارات</h3><button class="btn light" onclick="loadPendingPropertyComments()">تحديث</button></div>
+    <div id="pendingPropertyCommentsList" class="list"></div>
+  </div>
   <div id="admin-messages" class="admin-sub hidden"><div class="section-head"><h3>رسائل المستخدمين</h3></div><div id="messagesList" class="list"></div></div>
   <div id="admin-contactRequests" class="admin-sub hidden"><div class="section-head"><h3>طلبات التواصل المباشر</h3><button class="btn light" onclick="loadContactRequests()">تحديث</button></div><p class="muted">لا تبدأ المحادثة إلا بعد موافقة الإدارة. عند الرفض لن يتمكن الطرفان من إرسال الرسائل.</p><div id="contactRequestsList" class="list"></div></div>
   <div id="admin-chats" class="admin-sub hidden"><div class="section-head"><h3>محادثات الأعضاء</h3><button class="btn light" onclick="go('chats')">فتح صندوق المراسلات والرد</button> <button class="btn light" onclick="loadConversations(true)">تحديث</button></div><div id="adminConversationsList" class="list"></div></div>
@@ -518,7 +546,7 @@ function go(name){
   document.querySelectorAll("#mainTabs .tab").forEach(t=>t.classList.toggle("active",t.dataset.panel===name));
   $("panel-"+name)?.classList.add("active");
   if(name==="home")loadHomePublic();
-  if(name==="lawyers")loadLawyers(); if(name==="properties")loadProperties();
+  if(name==="lawyers")loadLawyers(); if(name==="properties"){loadProperties();renderPropertyRequestAccess();}
   if(name==="feed")loadArticles(); if(name==="library"){renderPublicationForm();loadPublicLibrary();} if(name==="announcements")loadAnnouncements(); if(name==="contact"&&currentUser)loadMyMessages();
   if(name==="admin"&&isAdmin)loadAdminData();
   if(name==="staffMessages"&&isStaff)loadStaffMessages();
@@ -682,6 +710,118 @@ async function loadProperties(){
   propertiesCache=data||[];
   $("propertiesList").innerHTML=propertiesCache.length?propertiesCache.map(p=>`<article class="card"><span class="badge published">منشور</span><h3 style="margin-top:9px">${esc(p.title)}</h3><p class="muted">${esc(p.city||"")} • ${esc(p.property_type||"عقار")} • ${p.transaction_type==="rent"?"إيجار":"بيع"}</p><p>${esc(p.description||"لا يوجد وصف.")}</p><strong>${p.price?Number(p.price).toLocaleString("ar")+" ر.ي":"السعر عند التواصل"}</strong><div style="margin-top:12px"><button class="btn" onclick="requestContact('طلب التواصل بشأن العقار: ${esc(p.title)}')">طلب تواصل عبر الإدارة</button> <button class="btn light" onclick="startChatWith('${p.agent_id}','وسيط العقار')">طلب موافقة التواصل مع الوسيط</button></div></article>`).join(""):'<div class="empty">لا توجد عقارات منشورة حالياً.</div>';
 }
+
+function renderPropertyRequestAccess(){
+  $("propertyRequestLogin")?.classList.toggle("hidden",!!currentUser);
+  $("propertyRequestForm")?.classList.toggle("hidden",!currentUser);
+}
+function togglePropertyRequestForm(){
+  if(!currentUser){$("propertyRequestLogin")?.classList.remove("hidden");openAuth("login");return;}
+  $("propertyRequestForm")?.classList.toggle("hidden");
+}
+function previewPropertyRequestImages(){
+  const input=$("requestPropertyImages"),files=Array.from(input?.files||[]);
+  if(files.length>7){input.value="";$("requestPropertyPreview").innerHTML="";showGlobal("الحد الأقصى 7 صور للعقار الواحد.","error");return;}
+  for(const file of files){
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){
+      input.value="";$("requestPropertyPreview").innerHTML="";showGlobal("يسمح بصور JPG وPNG وWEBP، بحد أقصى 5 ميجابايت للصورة.","error");return;
+    }
+  }
+  $("requestPropertyPreview").innerHTML=files.map(file=>'<img src="'+URL.createObjectURL(file)+'" alt="معاينة صورة العقار">').join("");
+}
+async function submitPropertyRequest(e){
+  e.preventDefault();
+  if(!currentUser){openAuth("login");return;}
+  if(!ready())return;
+  const files=Array.from($("requestPropertyImages").files||[]);
+  if(files.length>7){showGlobal("الحد الأقصى 7 صور.","error");return;}
+  const btn=$("submitPropertyRequestBtn");btn.disabled=true;btn.textContent="جارٍ إرسال الطلب...";
+  const paths=[];
+  try{
+    for(const file of files){
+      if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)throw new Error("تحقق من نوع الصور وحجم كل صورة.");
+      const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-70)||"property-image";
+      const path=currentUser.id+"/"+crypto.randomUUID()+"-"+safe;
+      const {error}=await sb.storage.from("property-images").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+      if(error)throw error;
+      paths.push(path);
+    }
+    const price=$("requestPropertyPrice").value;
+    const {error}=await sb.from("property_submissions").insert({
+      user_id:currentUser.id,title:$("requestPropertyTitle").value.trim(),city:$("requestPropertyCity").value.trim(),
+      property_type:$("requestPropertyType").value,transaction_type:$("requestTransactionType").value,
+      price:price?Number(price):null,description:$("requestPropertyDescription").value.trim(),image_paths:paths,status:"pending"
+    });
+    if(error)throw error;
+    e.target.reset();$("requestPropertyPreview").innerHTML="";
+    $("propertyRequestNotice").innerHTML='<div class="notice success">تم استلام طلبك. سيظهر العقار بعد موافقة الإدارة.</div>';
+    await loadPropertySubmissions();
+  }catch(err){
+    if(paths.length)await sb.storage.from("property-images").remove(paths);
+    $("propertyRequestNotice").innerHTML='<div class="notice error">تعذر إرسال الطلب: '+esc(err.message||"خطأ غير معروف")+'</div>';
+  }finally{btn.disabled=false;btn.textContent="إرسال الطلب للمراجعة";}
+}
+async function loadPropertySubmissions(){
+  const el=$("propertySubmissionsList");if(!el||!ready())return;
+  el.innerHTML='<div class="empty">جارٍ تحميل العقارات المعتمدة...</div>';
+  const {data,error}=await sb.from("property_submissions").select("id,user_id,title,city,property_type,transaction_type,price,description,image_paths,created_at").eq("status","published").order("created_at",{ascending:false}).limit(100);
+  if(error){el.innerHTML='<div class="notice error">تعذر تحميل طلبات العقارات الجديدة: '+esc(error.message)+'</div>';return;}
+  if(!data?.length){el.innerHTML='<div class="empty">لا توجد عقارات معتمدة حتى الآن.</div>';return;}
+  const ids=data.map(x=>x.id);
+  const commentsResult=await sb.from("property_comments").select("id,property_id,user_id,comment,created_at").in("property_id",ids).eq("status","published").order("created_at",{ascending:true});
+  const comments=commentsResult.data||[];
+  const userIds=[...new Set(comments.map(x=>x.user_id))];
+  const people=userIds.length?await sb.from("public_profiles").select("id,full_name").in("id",userIds):{data:[]};
+  const names=Object.fromEntries((people.data||[]).map(x=>[x.id,x.full_name||"عضو"]));
+  el.innerHTML=data.map(p=>{
+    const paths=Array.isArray(p.image_paths)?p.image_paths:[];
+    const gallery=paths.length?'<div class="post-gallery">'+paths.map(path=>'<img src="'+esc(sb.storage.from("property-images").getPublicUrl(path).data.publicUrl)+'" alt="صورة العقار" loading="lazy" onclick="openImageViewer(this.src)">').join("")+'</div>':'<div class="muted small">لم ترفق صور لهذا العقار.</div>';
+    const rows=comments.filter(x=>x.property_id===p.id);
+    const commentsHtml=rows.length?rows.map(x=>'<div class="comment-item"><strong>'+esc(names[x.user_id]||"عضو")+'</strong><div>'+esc(x.comment)+'</div><span class="muted small">'+new Date(x.created_at).toLocaleString("ar")+'</span></div>').join(""):'<div class="muted small">لا توجد تعليقات معتمدة بعد.</div>';
+    return '<article class="card"><span class="badge published">معتمد من الإدارة</span><h3 style="margin-top:8px">'+esc(p.title)+'</h3><p class="muted">'+esc(p.city)+' • '+esc(p.property_type)+' • '+(p.transaction_type==="rent"?"إيجار":"بيع")+'</p><p>'+esc(p.description||"")+'</p><strong>'+(p.price?Number(p.price).toLocaleString("ar")+" ر.ي":"السعر عند التواصل")+'</strong>'+gallery+'<div class="comment-list">'+commentsHtml+'</div>'+(currentUser?'<form onsubmit="submitPropertyComment(event,\''+p.id+'\')"><div class="field"><label>أضف تعليقاً على العقار أو صوره</label><textarea name="comment" maxlength="1000" required placeholder="اكتب تعليقك..."></textarea></div><button class="btn light" style="margin-top:8px">إرسال التعليق للمراجعة</button></form>':'<div class="notice">سجّل الدخول لإضافة تعليق.</div>')+'</article>';
+  }).join("");
+}
+async function submitPropertyComment(e,propertyId){
+  e.preventDefault();if(!currentUser){openAuth("login");return;}
+  const comment=e.target.elements.comment.value.trim();if(!comment)return;
+  const {error}=await sb.from("property_comments").insert({property_id:propertyId,user_id:currentUser.id,comment,status:"pending"});
+  if(error){showGlobal("تعذر إرسال التعليق: "+error.message,"error");return;}
+  e.target.reset();showGlobal("تم إرسال تعليقك للمراجعة. سيظهر بعد موافقة الإدارة.","success");
+}
+async function loadPendingPropertyRequests(){
+  const el=$("pendingPropertyRequestsList");if(!isAdmin||!el)return;
+  el.innerHTML='<div class="empty">جارٍ تحميل الطلبات...</div>';
+  const {data,error}=await sb.from("property_submissions").select("id,user_id,title,city,property_type,transaction_type,price,description,image_paths,created_at").eq("status","pending").order("created_at",{ascending:false}).limit(100);
+  if(error){el.innerHTML='<div class="notice error">'+esc(error.message)+'</div>';return;}
+  if(!data?.length){el.innerHTML='<div class="empty">لا توجد طلبات نشر عقارات معلقة.</div>';return;}
+  el.innerHTML=data.map(p=>{
+    const gallery=(p.image_paths||[]).map(path=>'<img src="'+esc(sb.storage.from("property-images").getPublicUrl(path).data.publicUrl)+'" alt="صورة مرفقة" style="width:110px;height:90px;object-fit:cover;border-radius:8px;margin:4px" onclick="openImageViewer(this.src)">').join("");
+    return '<article class="list-item"><span class="badge pending">بانتظار الموافقة</span><h3>'+esc(p.title)+'</h3><p>'+esc(p.city)+' • '+esc(p.property_type)+' • '+(p.transaction_type==="rent"?"إيجار":"بيع")+'</p><p>'+esc(p.description||"")+'</p><strong>'+(p.price?Number(p.price).toLocaleString("ar")+" ر.ي":"السعر عند التواصل")+'</strong><div>'+gallery+'</div><div class="row" style="margin-top:10px"><button class="btn" onclick="reviewPropertyRequest(\''+p.id+'\',\'published\')">موافقة ونشر</button><button class="btn danger" onclick="reviewPropertyRequest(\''+p.id+'\',\'rejected\')">رفض</button></div></article>';
+  }).join("");
+}
+async function reviewPropertyRequest(id,status){
+  if(!isAdmin)return;
+  const {error}=await sb.from("property_submissions").update({status,reviewed_at:new Date().toISOString(),reviewed_by:currentUser.id}).eq("id",id).eq("status","pending");
+  if(error){showGlobal("تعذر مراجعة العقار: "+error.message,"error");return;}
+  showGlobal(status==="published"?"تم اعتماد العقار ونشره.":"تم رفض طلب نشر العقار.","success");
+  await loadPendingPropertyRequests();await loadPropertySubmissions();
+}
+async function loadPendingPropertyComments(){
+  const el=$("pendingPropertyCommentsList");if(!isAdmin||!el)return;
+  el.innerHTML='<div class="empty">جارٍ تحميل التعليقات...</div>';
+  const {data,error}=await sb.from("property_comments").select("id,property_id,user_id,comment,created_at,property_submissions(title)").eq("status","pending").order("created_at",{ascending:false}).limit(150);
+  if(error){el.innerHTML='<div class="notice error">'+esc(error.message)+'</div>';return;}
+  if(!data?.length){el.innerHTML='<div class="empty">لا توجد تعليقات بانتظار المراجعة.</div>';return;}
+  el.innerHTML=data.map(x=>'<article class="list-item"><span class="badge pending">تعليق قيد المراجعة</span><h4>العقار: '+esc(x.property_submissions?.title||"عقار")+'</h4><p>'+esc(x.comment)+'</p><div class="row"><button class="btn" onclick="reviewPropertyComment(\''+x.id+'\',\'published\')">موافقة وإظهار التعليق</button><button class="btn danger" onclick="reviewPropertyComment(\''+x.id+'\',\'rejected\')">رفض</button></div></article>').join("");
+}
+async function reviewPropertyComment(id,status){
+  if(!isAdmin)return;
+  const {error}=await sb.from("property_comments").update({status,reviewed_at:new Date().toISOString(),reviewed_by:currentUser.id}).eq("id",id).eq("status","pending");
+  if(error){showGlobal("تعذر مراجعة التعليق: "+error.message,"error");return;}
+  showGlobal(status==="published"?"تم اعتماد التعليق وإظهاره.":"تم رفض التعليق.","success");
+  await loadPendingPropertyComments();await loadPropertySubmissions();
+}
+
 let selectedPostImageUrls=[];
 function renderPostComposer(){
   $("postComposer")?.classList.toggle("hidden",!currentUser);
@@ -977,6 +1117,7 @@ function adminTab(name,btn){
   if(name==="staff")loadStaffManagement();
   btn.parentElement.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));btn.classList.add("active");
   if(name==="publications")loadPendingPublications();
+  if(name==="propertyRequests"){loadPendingPropertyRequests();loadPendingPropertyComments();}
 }
 async function changeUserStatus(id,status){
   if(!isAdmin)return;
