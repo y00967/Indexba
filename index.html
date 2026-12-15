@@ -310,8 +310,8 @@
   </div>
 </section>
 <section class="panel" id="panel-staffMessages">
-  <div class="section-head"><h2>رسائل المستخدمين — قراءة فقط</h2><button class="btn light" onclick="loadStaffMessages()">تحديث</button></div>
-  <div class="notice staff-only">صلاحية الموظف تقتصر على الاطلاع على الرسائل. لا تتوفر له أزرار الرد أو التعديل أو الحذف أو إدارة الحسابات.</div>
+  <div class="section-head"><h2>صندوق الدعم والاستعلامات</h2><button class="btn light" onclick="loadStaffMessages()">تحديث</button></div>
+  <div class="notice staff-only">يمكن للموظف الرد على استفسارات المستخدمين وطلبات الدعم وحل المشكلات. لا يملك صلاحيات إدارة الحسابات أو حذف الرسائل.</div>
   <div id="staffMessagesList" class="list"></div>
 </section>
 <section class="panel" id="panel-profile"><div class="section-head"><h2>الصفحة الشخصية</h2><button class="btn light" onclick="go('feed')">العودة للمنشورات</button></div><div id="profilePageContent"><div class="empty">اختر حساباً لعرض صفحته الشخصية.</div></div></section>
@@ -321,13 +321,13 @@
 </section>
 
 <section class="panel" id="panel-contact">
-  <div class="section-head"><h2>التواصل مع الإدارة</h2></div>
+  <div class="section-head"><h2>الدعم والاستعلام وطلب حل المشكلة</h2></div>
   <div class="card">
     <p class="muted">أرسل استفسارك أو طلب التواصل مع محامٍ أو وسيط عقاري إلى إدارة مستشارك. ستتم متابعة الطلب من خلال المنصة.</p>
     <form id="contactForm" onsubmit="sendContact(event)">
       <div class="form-grid">
         <div class="field"><label>الموضوع</label><input id="contactSubject" required maxlength="180" placeholder="موضوع الرسالة"></div>
-        <div class="field"><label>نوع الطلب</label><select id="contactKind"><option>استفسار عام</option><option>طلب التواصل مع محامٍ</option><option>طلب التواصل بشأن عقار</option><option>مشكلة في الحساب</option><option>اقتراح أو شكوى</option></select></div>
+        <div class="field"><label>نوع الطلب</label><select id="contactKind"><option>استفسار عام</option><option>طلب دعم فني</option><option>طلب حل مشكلة في الموقع</option><option>الإبلاغ عن خلل أو خطأ</option><option>مشكلة في الحساب أو تسجيل الدخول</option><option>طلب التواصل مع محامٍ</option><option>طلب التواصل بشأن عقار</option><option>اقتراح أو شكوى</option></select></div>
         <div class="field full"><label>تفاصيل الرسالة</label><textarea id="contactMessage" required maxlength="5000" placeholder="اكتب تفاصيل طلبك"></textarea><button type="button" class="btn light" onclick="startVoiceInput('contactMessage')">🎙️ ابدأ / أوقف الإملاء</button></div>
       </div>
       <div class="row" style="margin-top:12px"><button class="btn" type="submit">إرسال إلى الإدارة</button><span class="muted small">يجب تسجيل الدخول حتى تُربط الرسالة بحسابك وتتمكن من متابعة رد الإدارة.</span></div>
@@ -1071,7 +1071,9 @@ async function sendContact(e){
   e.preventDefault();
   if(!ready()){showGlobal("تعذر الاتصال بقاعدة البيانات. حاول لاحقاً.","error");return;}
   if(!currentUser){showGlobal("سجّل الدخول أولاً حتى نربط الرسالة بحسابك وتتمكن من استلام رد الإدارة داخل المنصة.","warn");openAuth("login");return;}
-  const payload={user_id:currentUser.id,subject:$("contactSubject").value.trim(),message:"نوع الطلب: "+$("contactKind").value+"\n\n"+$("contactMessage").value.trim(),status:"open"};
+  const kind=$("contactKind").value;
+  const subject=$("contactSubject").value.trim()||kind;
+  const payload={user_id:currentUser.id,subject:subject,message:"نوع الطلب: "+kind+"\n\n"+$("contactMessage").value.trim(),status:"open"};
   const {error}=await sb.from("contact_messages").insert(payload);
   if(error){showGlobal("تعذر إرسال الرسالة: "+error.message,"error");return;}
   e.target.reset();showGlobal("تم إرسال رسالتك بنجاح. ستظهر ردود الإدارة في قسم «رسائلي وردود الإدارة».","success");
@@ -1195,10 +1197,19 @@ async function toggleStaffMember(uid,active){
  if(!isAdmin)return;const {error}=await sb.from("admin_staff").update({active}).eq("user_id",uid);if(error){showGlobal("تعذر تحديث صلاحية الموظف: "+error.message,"error");return;}await loadStaffManagement();
 }
 async function loadStaffMessages(){
- if(!isStaff&&!isAdmin)return;const el=$("staffMessagesList");el.innerHTML='<div class="empty">جارٍ تحميل الرسائل...</div>';
- const {data,error}=await sb.from("contact_messages").select("id,subject,message,status,created_at,user_id").order("created_at",{ascending:false}).limit(150);
- if(error){el.innerHTML='<div class="notice error">تعذر قراءة الرسائل: '+esc(error.message)+'</div>';return;}
- el.innerHTML=data?.length?data.map(m=>'<article class="list-item"><h3>'+esc(m.subject)+'</h3><p>'+esc(m.message)+'</p><div class="muted small">الحالة: '+esc(m.status)+' • '+new Date(m.created_at).toLocaleString("ar")+'</div></article>').join(""):'<div class="empty">لا توجد رسائل.</div>';
+ if(!isStaff&&!isAdmin)return;const el=$("staffMessagesList");if(!el)return;el.innerHTML='<div class="empty">جارٍ تحميل الرسائل...</div>';
+ const {data,error}=await sb.from("contact_messages").select("id,subject,message,status,admin_reply,created_at,user_id").order("created_at",{ascending:false}).limit(150);
+ if(error){el.innerHTML='<div class="notice error">تعذر قراءة الرسائل: '+esc(error.message)+'<br>تحقق من سياسات RLS لجدول contact_messages.</div>';return;}
+ el.innerHTML=data?.length?data.map(m=>'<article class="list-item"><div class="row between"><h3>'+esc(m.subject)+'</h3><span class="badge '+(m.status==="closed"?"approved":"pending")+'">'+(m.status==="closed"?"تمت الإجابة":"بانتظار الرد")+'</span></div><div class="feed-post">'+esc(m.message)+'</div>'+(m.admin_reply?'<div class="notice success"><strong>الرد المرسل:</strong><div class="feed-post">'+esc(m.admin_reply)+'</div></div>':'')+'<div class="muted small">'+new Date(m.created_at).toLocaleString("ar")+'</div><div class="field" style="margin-top:10px"><label for="staffReply_'+m.id+'">الرد على المستخدم</label><textarea id="staffReply_'+m.id+'" rows="3" maxlength="5000" placeholder="اكتب إجابة واضحة أو خطوات حل المشكلة...">'+esc(m.admin_reply||"")+'</textarea></div><button class="btn" type="button" onclick="replyStaffMessage(\''+m.id+'\')">'+(m.admin_reply?"تحديث الرد":"إرسال الرد")+'</button></article>').join(""):'<div class="empty">لا توجد استفسارات أو طلبات دعم حالياً.</div>';
+}
+async function replyStaffMessage(id){
+ if(!isStaff&&!isAdmin)return;
+ const input=$("staffReply_"+id),reply=input?.value.trim();
+ if(!reply){showGlobal("اكتب الرد قبل إرساله.","warn");return;}
+ const {error}=await sb.from("contact_messages").update({admin_reply:reply,status:"closed"}).eq("id",id);
+ if(error){showGlobal("تعذر إرسال رد الموظف: "+error.message,"error");return;}
+ showGlobal("تم إرسال الرد للمستخدم بنجاح.","success");
+ await loadStaffMessages();
 }
 async function publishArticle(e){
   e.preventDefault();if(!isAdmin)return;
