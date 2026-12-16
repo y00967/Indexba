@@ -728,7 +728,7 @@ function updateHeader(){
     showGlobal(profile?.status==="rejected"?"تم رفض طلب الحساب. تواصل مع الإدارة لمعرفة الإجراء المطلوب.":profile?.status==="suspended"?"تم إيقاف الحساب من الإدارة. يرجى التواصل مع الإدارة.":"حسابك قيد مراجعة الإدارة. سيُفتح حسابك تلقائياً بعد الموافقة.","warn");
   }
 }
-function accountTypeText(t){return ({lawyer:"محامٍ",agent:"وسيط عقاري",client:"عميل"})[t]||"عضو";}
+function accountTypeText(t){return ({lawyer:"محامٍ",agent:"وسيط عقاري",client:"عميل",judge:"قاضٍ"})[t]||"عضو";}
 function avatarMarkup(p,small){var u=p&&p.avatar_path?sb.storage.from("profile-avatars").getPublicUrl(p.avatar_path).data.publicUrl:null;return u?'<img class="avatar '+(small||'')+'" src="'+esc(u)+'" alt="الصورة الشخصية">':'<span class="avatar '+(small||'')+'">'+esc((p&&p.full_name||"م").trim().charAt(0)||"م")+'</span>';}
 function openMyProfile(){if(!currentUser){openAuth("login");return;}openUserProfile(currentUser.id);}
 async function openUserProfile(uid){
