@@ -384,7 +384,7 @@
   <div id="workspaceStatus" class="notice warn">تظهر الأدوات المهنية بعد اعتماد الحساب من الإدارة.</div>
   <div id="lawyerTools" class="hidden">
     <div id="lawyerSubscriptionPanel" class="card" style="margin-bottom:14px"></div>
-    <div class="grid">
+    <div id="lawyerToolGrid" class="grid">
       <div class="card"><h3>⚖️ إدارة القضايا</h3><p class="muted">سجل القضايا والخصوم والمحاكم وحالة كل قضية.</p><button class="btn light" onclick="showLawyerCases()">فتح سجل القضايا</button></div>
       <div class="card"><h3>📅 دفتر الجلسات</h3><p class="muted">تسجيل الجلسات السابقة والقادمة وربطها بالقضايا.</p><button class="btn light" onclick="showLawyerHearings()">فتح دفتر الجلسات</button></div>
       <div class="card"><h3>⏰ المهام والمواعيد</h3><p class="muted">متابعة الأعمال المطلوبة ومواعيد إنجازها.</p><button class="btn light" onclick="showLawyerTasks()">فتح المهام</button></div>
@@ -395,7 +395,8 @@
     <div id="workspaceTool" style="margin-top:14px"></div>
   </div>
   <div id="agentTools" class="hidden">
-    <div class="card"><h3>إضافة عقار</h3><p class="muted">يُرسل العقار للمراجعة، ولا يظهر للعامة قبل نشره واعتماده.</p>
+    <div id="agentSubscriptionPanel" class="card" style="margin-bottom:14px"></div>
+    <div id="agentPropertyFormArea"><div class="card"><h3>إضافة عقار</h3><p class="muted">يُرسل العقار للمراجعة، ولا يظهر للعامة قبل نشره واعتماده.</p>
       <form id="propertyForm" onsubmit="submitProperty(event)"><div class="form-grid">
         <div class="field"><label>عنوان العقار</label><input id="propertyTitle" required maxlength="180"></div>
         <div class="field"><label>المدينة</label><input id="propertyCity" required maxlength="100"></div>
@@ -404,7 +405,7 @@
         <div class="field"><label>السعر</label><input id="propertyPrice" type="number" min="0"></div>
         <div class="field full"><label>الوصف</label><textarea id="propertyDescription"></textarea></div>
       </div><button class="btn" style="margin-top:12px">إرسال للمراجعة</button></form>
-    </div>
+    </div></div>
   </div>
   <div id="applicationArea" class="card hidden" style="margin-top:14px">
     <h3>طلب اعتماد مهني</h3><p class="muted">أكمل بيانات طلب المحاماة أو الوساطة. لا يتم تفعيل الحساب المهني إلا بعد موافقة الإدارة.</p>
@@ -505,7 +506,7 @@
    <div id="registerFields" class="hidden">
     <div class="field"><label>الاسم الكامل</label><input id="fullName" maxlength="120"></div>
     <div class="field"><label>رقم الهاتف</label><input id="phone" maxlength="30"></div>
-    <div class="field"><label>نوع الحساب</label><select id="accountType"><option value="client">عميل</option><option value="lawyer">محامٍ</option><option value="agent">وسيط عقاري</option></select></div>
+    <div class="field"><label>نوع الحساب</label><select id="accountType"><option value="client">عميل</option><option value="lawyer">محامٍ</option><option value="agent">وسيط عقاري</option><option value="judge">قاضٍ</option></select></div>
    </div>
    <div class="field"><label>البريد الإلكتروني</label><input id="authEmail" type="email" required autocomplete="email"></div>
    <div class="field"><label>كلمة المرور</label><input id="authPassword" type="password" required minlength="8" autocomplete="current-password"></div>
