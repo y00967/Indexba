@@ -1927,12 +1927,16 @@ async function openJudgeApprovedContact(requestId){
  if(!currentUser||profile?.account_type!=="judge")return;
  const {data:r,error}=await sb.from("contact_access_requests").select("id,target_profile_id,target_type,status,message,target:profiles!contact_access_requests_target_profile_id_fkey(full_name)").eq("id",requestId).eq("requester_id",currentUser.id).single();
  if(error||!r||r.status!=="approved"){showGlobal("لم تتم الموافقة على هذا الطلب بعد.","warn");return;}
- const {data:conv,error:insertError}=await sb.from("conversations").insert({client_id:currentUser.id,professional_id:r.target_profile_id,created_by:currentUser.id,subject:"تواصل القاضي مع "+(r.target?.full_name||"الحساب المهني"),approval_status:"approved",request_message:r.message}).select("id").single();
- if(insertError){
-   if(insertError.code==="23505"){showGlobal("تم إنشاء محادثة لهذا الطلب مسبقاً. افتح صندوق المراسلات.","warn");go("chats");return;}
-   showGlobal("تعذر فتح التواصل: "+insertError.message,"error");return;
+ const subject="تواصل القاضي مع "+(r.target?.full_name||"الحساب المهني");
+ const existing=await sb.from("conversations").select("id").eq("client_id",currentUser.id).eq("professional_id",r.target_profile_id).eq("subject",subject).eq("approval_status","approved").maybeSingle();
+ if(existing.error){showGlobal("تعذر التحقق من المحادثات السابقة: "+existing.error.message,"error");return;}
+ let conversationId=existing.data?.id;
+ if(!conversationId){
+  const {data:conv,error:insertError}=await sb.from("conversations").insert({client_id:currentUser.id,professional_id:r.target_profile_id,created_by:currentUser.id,subject,approval_status:"approved",request_message:r.message}).select("id").single();
+  if(insertError){showGlobal("تعذر فتح التواصل: "+insertError.message,"error");return;}
+  conversationId=conv.id;
  }
- go("chats");await openConversation(conv.id);
+ go("chats");await openConversation(conversationId);
 }
 async function loadJudgeAccessRequests(){
  if(!isAdmin)return;
