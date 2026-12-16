@@ -1314,7 +1314,7 @@ async function submitProperty(e){
 async function loadAdminData(){
   if(!isAdmin)return;
   const [u,a,m,p,r]=await Promise.all([
-    sb.from("profiles").select("id,full_name,email,account_type,status,account_status,created_at").order("created_at",{ascending:false}).limit(200),
+    sb.from("profiles").select("id,full_name,email,account_type,status,account_status,activated_at,created_at").order("created_at",{ascending:false}).limit(200),
     sb.from("lawyer_applications").select("id,user_id,license_number,license_card_path,specialty,city,application_status,created_at").order("created_at",{ascending:false}).limit(100),
     sb.from("contact_messages").select("id,user_id,subject,message,status,created_at").order("created_at",{ascending:false}).limit(100),
     sb.from("properties").select("id,status").limit(500),
@@ -1326,11 +1326,19 @@ async function loadAdminData(){
   await renderLawyerApplications(apps,a.error);
   $("messagesList").innerHTML=m.error?`<div class="notice error">${esc(m.error.message)}</div>`:msgs.length?msgs.map(x=>`<div class="list-item"><h4>${esc(x.subject)}</h4><p>${esc(x.message)}</p><div class="muted small">الحالة: ${esc(x.status)} • ${new Date(x.created_at).toLocaleString("ar")}</div><button class="btn light" onclick="replyMessage('${x.id}')">تحديث الحالة / الرد</button></div>`).join(""):'<div class="empty">لا توجد رسائل.</div>';
 }
+function adminStateBadge(condition,yes,no){
+ return condition?'<span class="badge approved">'+yes+'</span>':'<span class="badge pending">'+no+'</span>';
+}
 function renderAdminUsers(){
  const q=($("adminUserSearch")?.value||"").trim().toLowerCase();
- const rows=adminUsersCache.filter(x=>[x.full_name,x.email,x.account_type,x.status].join(" ").toLowerCase().includes(q));
- const body=rows.map(x=>'<tr><td><input type="checkbox" class="admin-user-check" value="'+x.id+'"></td><td>'+esc(x.full_name)+'</td><td>'+esc(x.email)+'</td><td>'+esc(accountTypeText(x.account_type))+'</td><td>'+statusText(x.status)+'</td><td><button class="btn light" data-id="'+x.id+'" data-status="approved" onclick="changeUserStatus(this.dataset.id,this.dataset.status)">اعتماد</button> <button class="btn" data-id="'+x.id+'" onclick="activateAccount(this.dataset.id)">تفعيل</button> <button class="btn danger" data-id="'+x.id+'" onclick="deleteAccount(this.dataset.id)">حذف</button></td></tr>').join("");
- $("usersTable").innerHTML=rows.length?'<table><thead><tr><th><input type="checkbox" onchange="document.querySelectorAll(\'.admin-user-check\').forEach(x=>x.checked=this.checked)"></th><th>الاسم</th><th>البريد</th><th>النوع</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+body+'</tbody></table>':'<div class="empty">لا توجد حسابات مطابقة.</div>';
+ const rows=adminUsersCache.filter(x=>[x.full_name,x.email,x.account_type,x.status,x.account_status].join(" ").toLowerCase().includes(q));
+ const body=rows.map(x=>{
+  const stopped=x.status==="suspended"||["suspended","blocked","disabled","inactive"].includes(String(x.account_status||"").toLowerCase());
+  const activated=!!x.activated_at&&!stopped;
+  const approved=x.status==="approved";
+  return '<tr><td><input type="checkbox" class="admin-user-check" value="'+x.id+'"></td><td>'+esc(x.full_name)+'</td><td>'+esc(x.email)+'</td><td>'+esc(accountTypeText(x.account_type))+'</td><td>'+adminStateBadge(stopped,"موقوف","غير موقوف")+'</td><td>'+adminStateBadge(activated,"مفعّل","غير مفعّل")+'</td><td>'+adminStateBadge(approved,"معتمد","غير معتمد")+'</td><td><button class="btn light" data-id="'+x.id+'" data-status="approved" onclick="changeUserStatus(this.dataset.id,this.dataset.status)">اعتماد</button> <button class="btn" data-id="'+x.id+'" onclick="activateAccount(this.dataset.id)">تفعيل</button> <button class="btn danger" data-id="'+x.id+'" onclick="deleteAccount(this.dataset.id)">حذف</button></td></tr>';
+ }).join("");
+ $("usersTable").innerHTML=rows.length?'<table><thead><tr><th><input type="checkbox" onchange="document.querySelectorAll(\'.admin-user-check\').forEach(x=>x.checked=this.checked)"></th><th>الاسم</th><th>البريد</th><th>النوع</th><th>الحساب موقوف</th><th>الحساب مفعّل</th><th>الحساب معتمد</th><th>الإجراء</th></tr></thead><tbody>'+body+'</tbody></table>':'<div class="empty">لا توجد حسابات مطابقة.</div>';
 }
 async function activateAccount(id){
  if(!isAdmin)return;
