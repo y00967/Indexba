@@ -382,6 +382,9 @@
   <div id="workspaceStatus" class="notice warn">تظهر الأدوات المهنية بعد اعتماد الحساب من الإدارة.</div>
   <div id="lawyerTools" class="hidden">
     <div class="grid">
+      <div class="card"><h3>⚖️ إدارة القضايا</h3><p class="muted">سجل القضايا والخصوم والمحاكم وحالة كل قضية.</p><button class="btn light" onclick="showLawyerCases()">فتح سجل القضايا</button></div>
+      <div class="card"><h3>📅 دفتر الجلسات</h3><p class="muted">تسجيل الجلسات السابقة والقادمة وربطها بالقضايا.</p><button class="btn light" onclick="showLawyerHearings()">فتح دفتر الجلسات</button></div>
+      <div class="card"><h3>⏰ المهام والمواعيد</h3><p class="muted">متابعة الأعمال المطلوبة ومواعيد إنجازها.</p><button class="btn light" onclick="showLawyerTasks()">فتح المهام</button></div>
       <div class="card"><h3>📒 المفكرة القانونية</h3><p class="muted">ملاحظات ومواعيد ومهام خاصة بحسابك.</p><button class="btn light" onclick="showMemo()">فتح المفكرة</button></div>
       <div class="card"><h3>📝 محرر المستندات</h3><p class="muted">اكتب مسودة قانونية واحفظها أو اطبعها.</p><button class="btn light" onclick="showEditor()">فتح المحرر</button></div>
       <div class="card"><h3>📚 مكتبتي</h3><p class="muted">مساحة تنظيمية للروابط والمراجع القانونية.</p><button class="btn light" onclick="showLibrary()">فتح مكتبتي</button></div>
@@ -1393,6 +1396,83 @@ async function loadLegalMemo(id){const {data,error}=await sb.from("user_notes").
 function printLegalMemo(){$("legalPrintTitle").textContent=$("legalMemoTitle").value.trim()||"مذكرة قانونية";$("legalPrintDate").textContent=$("legalMemoDate").value||"";window.print();}
 function speakLegalMemo(){const text=$("legalMemoEditor").innerText.trim();if(!text)return;if(!("speechSynthesis" in window)){legalMemoNotice("ميزة القراءة الصوتية غير مدعومة في هذا المتصفح.","warn");return;}stopLegalSpeech();const utterance=new SpeechSynthesisUtterance(text);utterance.lang="ar-SA";utterance.rate=.9;window.speechSynthesis.speak(utterance);}
 function stopLegalSpeech(){if("speechSynthesis" in window)window.speechSynthesis.cancel();}
+
+/* مكتب المحامي الإلكتروني: القضايا والجلسات والمهام — بيانات خاصة بصاحب الحساب */
+function officeNotice(msg,type="success"){const el=$("officeNotice");if(el)el.innerHTML='<div class="notice '+type+'">'+esc(msg)+'</div>';}
+async function showLawyerCases(){
+ if(!currentUser||profile?.account_type!=="lawyer"||profile?.status!=="approved"){showGlobal("هذه الأدوات مخصصة للمحامي المعتمد بعد تسجيل الدخول.","warn");return;}
+ $("workspaceTool").innerHTML=`<div class="card"><div class="section-head"><h3>سجل القضايا</h3><button class="btn light" onclick="showLawyerCases()">تحديث</button></div>
+ <form onsubmit="saveLawyerCase(event)"><div class="form-grid">
+ <div class="field"><label>رقم القضية / رقم الملف</label><input id="officeCaseNumber" required maxlength="100"></div>
+ <div class="field"><label>المحكمة</label><input id="officeCourt" required maxlength="180"></div>
+ <div class="field"><label>نوع القضية</label><select id="officeCaseType"><option>مدنية</option><option>جنائية</option><option>تجارية</option><option>أحوال شخصية</option><option>إدارية</option><option>عمالية</option><option>أخرى</option></select></div>
+ <div class="field"><label>اسم الموكل</label><input id="officeClient" maxlength="180"></div>
+ <div class="field"><label>الخصم</label><input id="officeOpponent" maxlength="180"></div>
+ <div class="field"><label>حالة القضية</label><select id="officeCaseStatus"><option value="active">قيد النظر</option><option value="paused">متوقفة</option><option value="completed">منتهية</option><option value="archived">مؤرشفة</option></select></div>
+ <div class="field full"><label>موضوع الدعوى وملاحظات الملف</label><textarea id="officeCaseNotes" maxlength="6000"></textarea></div></div><button class="btn" style="margin-top:12px">حفظ القضية</button></form><div id="officeNotice"></div>
+ <div class="section-head"><h3>القضايا المسجلة</h3></div><div id="officeCasesList" class="list">جارٍ التحميل...</div></div>`;
+ await renderLawyerCases();
+}
+async function renderLawyerCases(){
+ const el=$("officeCasesList");if(!el||!currentUser)return;
+ const {data,error}=await sb.from("lawyer_cases").select("*").eq("lawyer_id",currentUser.id).order("created_at",{ascending:false});
+ if(error){el.innerHTML='<div class="notice error">تعذر تحميل القضايا: '+esc(error.message)+'</div>';return;}
+ window.officeCases=data||[];
+ el.innerHTML=window.officeCases.length?window.officeCases.map(c=>'<div class="list-item"><div class="row between"><strong>'+esc(c.case_number)+'</strong><span class="badge">'+esc(({active:"قيد النظر",paused:"متوقفة",completed:"منتهية",archived:"مؤرشفة"})[c.status]||c.status)+'</span></div><div>'+esc(c.court_name)+' • '+esc(c.case_type||"")+'</div><div class="muted small">الموكل: '+esc(c.client_name||"غير محدد")+' | الخصم: '+esc(c.opposing_party||"غير محدد")+'</div><p>'+esc(c.notes||"")+'</p><div class="row"><button class="btn light" onclick="prepareOfficeHearing(\''+c.id+'\')">إضافة جلسة</button><button class="btn light" onclick="prepareOfficeTask(\''+c.id+'\')">إضافة مهمة</button><button class="btn danger" onclick="deleteLawyerCase(\''+c.id+'\')">حذف</button></div></div>').join(""):'<div class="empty">لم تسجل قضايا بعد.</div>';
+}
+async function saveLawyerCase(e){
+ e.preventDefault();if(!currentUser)return;
+ const row={lawyer_id:currentUser.id,case_number:$("officeCaseNumber").value.trim(),court_name:$("officeCourt").value.trim(),case_type:$("officeCaseType").value,client_name:$("officeClient").value.trim()||null,opposing_party:$("officeOpponent").value.trim()||null,status:$("officeCaseStatus").value,notes:$("officeCaseNotes").value.trim()||null};
+ const {error}=await sb.from("lawyer_cases").insert(row);if(error){officeNotice("تعذر حفظ القضية: "+error.message,"error");return;}
+ e.target.reset();officeNotice("تم حفظ القضية في حسابك.");await renderLawyerCases();
+}
+async function deleteLawyerCase(id){
+ if(!confirm("حذف ملف القضية؟ سيؤدي ذلك إلى حذف الجلسات المرتبطة بها."))return;
+ const {error}=await sb.from("lawyer_cases").delete().eq("id",id).eq("lawyer_id",currentUser.id);
+ if(error){officeNotice("تعذر حذف القضية: "+error.message,"error");return;}await renderLawyerCases();
+}
+async function officeCaseOptions(){
+ const {data,error}=await sb.from("lawyer_cases").select("id,case_number,court_name").eq("lawyer_id",currentUser.id).order("created_at",{ascending:false});
+ if(error)throw error;return data||[];
+}
+async function showLawyerHearings(){
+ if(!currentUser)return;let cases=[];try{cases=await officeCaseOptions();}catch(e){showGlobal(e.message,"error");return;}
+ const opts=cases.map(c=>'<option value="'+c.id+'">'+esc(c.case_number)+' — '+esc(c.court_name)+'</option>').join("");
+ $("workspaceTool").innerHTML=`<div class="card"><div class="section-head"><h3>دفتر الجلسات</h3><button class="btn light" onclick="showLawyerHearings()">تحديث</button></div>
+ ${cases.length?`<form onsubmit="saveLawyerHearing(event)"><div class="form-grid"><div class="field"><label>القضية</label><select id="officeHearingCase" required>${opts}</select></div><div class="field"><label>تاريخ الجلسة</label><input id="officeHearingDate" type="date" required></div><div class="field"><label>وقت الجلسة</label><input id="officeHearingTime" type="time"></div><div class="field"><label>رقم القاعة / الدائرة</label><input id="officeHearingRoom" maxlength="100"></div><div class="field full"><label>ما جرى في الجلسة</label><textarea id="officeHearingSummary" maxlength="5000"></textarea></div><div class="field full"><label>الإجراء أو المطلوب للجلسة القادمة</label><textarea id="officeHearingNext" maxlength="3000"></textarea></div></div><button class="btn" style="margin-top:12px">حفظ الجلسة</button></form>`:'<div class="notice warn">أضف قضية أولاً حتى تتمكن من تسجيل جلساتها.</div>'}
+ <div id="officeNotice"></div><div class="section-head"><h3>سجل الجلسات</h3></div><div id="officeHearingsList" class="list">جارٍ التحميل...</div></div>`;
+ await renderLawyerHearings();
+}
+async function saveLawyerHearing(e){
+ e.preventDefault();const row={lawyer_id:currentUser.id,case_id:$("officeHearingCase").value,hearing_date:$("officeHearingDate").value,hearing_time:$("officeHearingTime").value||null,court_room:$("officeHearingRoom").value.trim()||null,summary:$("officeHearingSummary").value.trim()||null,next_action:$("officeHearingNext").value.trim()||null};
+ const {error}=await sb.from("lawyer_hearings").insert(row);if(error){officeNotice("تعذر حفظ الجلسة: "+error.message,"error");return;}e.target.reset();officeNotice("تم حفظ بيانات الجلسة.");await renderLawyerHearings();
+}
+async function renderLawyerHearings(){
+ const el=$("officeHearingsList");if(!el)return;
+ const {data,error}=await sb.from("lawyer_hearings").select("id,case_id,hearing_date,hearing_time,court_room,summary,next_action,lawyer_cases(case_number,court_name)").eq("lawyer_id",currentUser.id).order("hearing_date",{ascending:false});
+ if(error){el.innerHTML='<div class="notice error">تعذر تحميل الجلسات: '+esc(error.message)+'</div>';return;}
+ el.innerHTML=data?.length?data.map(h=>'<div class="list-item"><strong>'+esc(h.lawyer_cases?.case_number||"قضية")+'</strong><div>'+esc(h.hearing_date)+' '+esc(h.hearing_time||"")+' • '+esc(h.lawyer_cases?.court_name||"")+'</div><p>'+esc(h.summary||"لا توجد ملاحظات")+'</p><div class="muted small">الإجراء القادم: '+esc(h.next_action||"غير محدد")+'</div><button class="btn danger" onclick="deleteLawyerHearing(\''+h.id+'\')">حذف الجلسة</button></div>').join(""):'<div class="empty">لا توجد جلسات مسجلة.</div>';
+}
+async function deleteLawyerHearing(id){if(!confirm("حذف سجل الجلسة؟"))return;const {error}=await sb.from("lawyer_hearings").delete().eq("id",id).eq("lawyer_id",currentUser.id);if(error){officeNotice(error.message,"error");return;}await renderLawyerHearings();}
+async function showLawyerTasks(){
+ if(!currentUser)return;let cases=[];try{cases=await officeCaseOptions();}catch(e){showGlobal(e.message,"error");return;}
+ const opts='<option value="">مهمة عامة غير مرتبطة بقضية</option>'+cases.map(c=>'<option value="'+c.id+'">'+esc(c.case_number)+'</option>').join("");
+ $("workspaceTool").innerHTML=`<div class="card"><div class="section-head"><h3>المهام والمواعيد</h3><button class="btn light" onclick="showLawyerTasks()">تحديث</button></div><form onsubmit="saveLawyerTask(event)"><div class="form-grid"><div class="field"><label>عنوان المهمة</label><input id="officeTaskTitle" required maxlength="180"></div><div class="field"><label>موعد الإنجاز</label><input id="officeTaskDate" type="date"></div><div class="field"><label>القضية المرتبطة</label><select id="officeTaskCase">${opts}</select></div><div class="field full"><label>التفاصيل</label><textarea id="officeTaskDetails" maxlength="3000"></textarea></div></div><button class="btn" style="margin-top:12px">إضافة المهمة</button></form><div id="officeNotice"></div><div class="section-head"><h3>قائمة المهام</h3></div><div id="officeTasksList" class="list">جارٍ التحميل...</div></div>`;
+ await renderLawyerTasks();
+}
+async function saveLawyerTask(e){
+ e.preventDefault();const row={lawyer_id:currentUser.id,title:$("officeTaskTitle").value.trim(),due_date:$("officeTaskDate").value||null,case_id:$("officeTaskCase").value||null,details:$("officeTaskDetails").value.trim()||null};
+ const {error}=await sb.from("lawyer_tasks").insert(row);if(error){officeNotice("تعذر حفظ المهمة: "+error.message,"error");return;}e.target.reset();officeNotice("تمت إضافة المهمة.");await renderLawyerTasks();
+}
+async function renderLawyerTasks(){
+ const el=$("officeTasksList");if(!el)return;
+ const {data,error}=await sb.from("lawyer_tasks").select("*").eq("lawyer_id",currentUser.id).order("completed",{ascending:true}).order("due_date",{ascending:true});
+ if(error){el.innerHTML='<div class="notice error">تعذر تحميل المهام: '+esc(error.message)+'</div>';return;}
+ el.innerHTML=data?.length?data.map(t=>'<div class="list-item"><div class="row between"><strong>'+esc(t.title)+'</strong><span class="badge">'+(t.completed?"منجزة":"مفتوحة")+'</span></div><div class="muted small">موعد الإنجاز: '+esc(t.due_date||"غير محدد")+'</div><p>'+esc(t.details||"")+'</p><div class="row"><button class="btn light" onclick="toggleLawyerTask(\''+t.id+'\','+(!t.completed)+')">'+(t.completed?"إعادة فتح":"تحديد كمنجزة")+'</button><button class="btn danger" onclick="deleteLawyerTask(\''+t.id+'\')">حذف</button></div></div>').join(""):'<div class="empty">لا توجد مهام مسجلة.</div>';
+}
+async function toggleLawyerTask(id,completed){const {error}=await sb.from("lawyer_tasks").update({completed}).eq("id",id).eq("lawyer_id",currentUser.id);if(error){officeNotice(error.message,"error");return;}await renderLawyerTasks();}
+async function deleteLawyerTask(id){if(!confirm("حذف المهمة؟"))return;const {error}=await sb.from("lawyer_tasks").delete().eq("id",id).eq("lawyer_id",currentUser.id);if(error){officeNotice(error.message,"error");return;}await renderLawyerTasks();}
+
 function loadExternalScript(src){return new Promise((resolve,reject)=>{const old=document.querySelector('script[data-lib="'+src+'"]');if(old){if(old.dataset.loaded==="yes")return resolve();old.addEventListener("load",resolve,{once:true});old.addEventListener("error",reject,{once:true});return;}const script=document.createElement("script");script.src=src;script.dataset.lib=src;script.onload=()=>{script.dataset.loaded="yes";resolve();};script.onerror=()=>reject(new Error("تعذر تحميل مكتبة معالجة المستندات؛ تحقق من الاتصال."));document.head.appendChild(script);});}
 async function convertDocumentToWord(){
  const file=$("documentConvertFile").files[0]||$("cameraImageFile").files[0],status=$("conversionStatus"),out=$("conversionText");if(!file){status.className="notice warn";status.textContent="اختر ملف PDF أو صورة أولاً.";return;}
