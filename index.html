@@ -1336,9 +1336,18 @@ function renderAdminUsers(){
   const stopped=x.status==="suspended"||["suspended","blocked","disabled","inactive"].includes(String(x.account_status||"").toLowerCase());
   const activated=!!x.activated_at&&!stopped;
   const approved=x.status==="approved";
-  return '<tr><td><input type="checkbox" class="admin-user-check" value="'+x.id+'"></td><td>'+esc(x.full_name)+'</td><td>'+esc(x.email)+'</td><td>'+esc(accountTypeText(x.account_type))+'</td><td>'+adminStateBadge(stopped,"موقوف","غير موقوف")+'</td><td>'+adminStateBadge(activated,"مفعّل","غير مفعّل")+'</td><td>'+adminStateBadge(approved,"معتمد","غير معتمد")+'</td><td><button class="btn light" data-id="'+x.id+'" data-status="approved" onclick="changeUserStatus(this.dataset.id,this.dataset.status)">اعتماد</button> <button class="btn" data-id="'+x.id+'" onclick="activateAccount(this.dataset.id)">تفعيل</button> <button class="btn danger" data-id="'+x.id+'" onclick="deleteAccount(this.dataset.id)">حذف</button></td></tr>';
+  return '<tr><td><input type="checkbox" class="admin-user-check" value="'+x.id+'"></td><td>'+esc(x.full_name)+'</td><td>'+esc(x.email)+'</td><td>'+esc(accountTypeText(x.account_type))+'</td><td>'+adminStateBadge(stopped,"موقوف","غير موقوف")+'</td><td>'+adminStateBadge(activated,"مفعّل","غير مفعّل")+'</td><td>'+adminStateBadge(approved,"معتمد","غير معتمد")+'</td><td>'+(stopped?'<button class="btn light" data-id="'+x.id+'" onclick="suspendUserAccount(this.dataset.id,false)">رفع الإيقاف</button>':'<button class="btn danger" data-id="'+x.id+'" onclick="suspendUserAccount(this.dataset.id,true)">وقف الحساب</button>')+' <button class="btn light" data-id="'+x.id+'" data-status="approved" onclick="changeUserStatus(this.dataset.id,this.dataset.status)">اعتماد</button> <button class="btn" data-id="'+x.id+'" onclick="activateAccount(this.dataset.id)">تفعيل</button> <button class="btn danger" data-id="'+x.id+'" onclick="deleteAccount(this.dataset.id)">حذف</button></td></tr>';
  }).join("");
  $("usersTable").innerHTML=rows.length?'<table><thead><tr><th><input type="checkbox" onchange="document.querySelectorAll(\'.admin-user-check\').forEach(x=>x.checked=this.checked)"></th><th>الاسم</th><th>البريد</th><th>النوع</th><th>الحساب موقوف</th><th>الحساب مفعّل</th><th>الحساب معتمد</th><th>الإجراء</th></tr></thead><tbody>'+body+'</tbody></table>':'<div class="empty">لا توجد حسابات مطابقة.</div>';
+}
+async function suspendUserAccount(id, suspend){
+ if(!isAdmin)return;
+ const question=suspend?"هل تريد إيقاف هذا الحساب ومنع صاحبه من استخدام خدمات المنصة؟":"هل تريد رفع الإيقاف؟ سيعود الحساب إلى حالة قيد المراجعة، ويمكنك اعتماده مجدداً عند الحاجة.";
+ if(!confirm(question))return;
+ const {error}=await sb.rpc("admin_set_profile_status",{target_user_id:id,new_status:suspend?"suspended":"pending"});
+ if(error){showGlobal("تعذر "+(suspend?"إيقاف":"رفع إيقاف")+" الحساب: "+error.message,"error");return;}
+ await loadAdminData();
+ showGlobal(suspend?"تم إيقاف الحساب بنجاح.":"تم رفع الإيقاف وإعادة الحساب إلى قيد المراجعة.","success");
 }
 async function activateAccount(id){
  if(!isAdmin)return;
