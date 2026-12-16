@@ -381,7 +381,7 @@
 
 <section class="panel" id="panel-workspace">
   <div class="section-head"><h2>مساحتي</h2><span id="accountStatus" class="badge pending">قيد المراجعة</span></div>
-  <div id="workspaceStatus" class="notice warn">تظهر الأدوات المهنية بعد اعتماد الحساب من الإدارة.</div>
+  <div id="workspaceStatus" class="notice warn">تظهر الأدوات المهنية بعد اعتماد الحساب من الإدارة.</div><div id="welcomeActivation" class="notice hidden"></div><div id="professionalAccessPanel" class="card hidden" style="margin:12px 0"></div><div id="agentAccessPanel" class="card hidden" style="margin:12px 0"></div>
   <div id="lawyerTools" class="hidden">
     <div id="lawyerSubscriptionPanel" class="card" style="margin-bottom:14px"></div>
     <div id="lawyerToolGrid" class="grid">
@@ -1225,14 +1225,25 @@ async function loadMyMessages(){
   el.innerHTML=data?.length?data.map(m=>'<article class="list-item"><div class="row between"><h4>'+esc(m.subject)+'</h4><span class="badge '+(m.status==="closed"?"approved":"pending")+'">'+(m.status==="closed"?"تم الرد":"قيد المتابعة")+'</span></div><div class="feed-post">'+esc(m.message)+'</div>'+(m.admin_reply?'<div class="notice success"><strong>رد الإدارة:</strong><div class="feed-post">'+esc(m.admin_reply)+'</div></div>':'<div class="notice">لم يصل رد الإدارة بعد. سيظهر هنا عند الرد.</div>')+'<div class="muted small">'+new Date(m.created_at).toLocaleString("ar")+"</div></article>").join(""):'<div class="empty">لم ترسل أي رسائل إلى الإدارة بعد.</div>';
 }
 function prepareWorkspace(){
-  const s=profile?.status||profile?.account_status||"pending";
-  $("accountStatus").textContent=statusText(s);$("accountStatus").className="badge "+statusClass(s);
-  const approved=s==="approved";
-  $("workspaceStatus").textContent=approved?"تم اعتماد حسابك. الأدوات المتاحة تظهر أدناه.":"حسابك غير معتمد بعد. يمكنك متابعة طلب الاعتماد، وستُتاح الأدوات المهنية بعد موافقة الإدارة.";
-  $("lawyerTools").classList.toggle("hidden",!approved||profile?.account_type!=="lawyer");
-  $("agentTools").classList.toggle("hidden",!approved||profile?.account_type!=="agent");
-  $("applicationArea").classList.toggle("hidden",!currentUser||profile?.account_type==="client"||approved);
-  if(currentUser&&profile?.account_type==="lawyer"&&approved)renderServiceSubscriptionPanel();
+ const s=profile?.status||profile?.account_status||"pending";
+ $("accountStatus").textContent=statusText(s);$("accountStatus").className="badge "+statusClass(s);
+ const approved=s==="approved",now=Date.now(),activated=!!profile?.activated_at;
+ const trialEnd=profile?.trial_ends_at?new Date(profile.trial_ends_at).getTime():0;
+ const paidEnd=profile?.subscription_until?new Date(profile.subscription_until).getTime():0;
+ const entitled=activated&&(trialEnd>now||paidEnd>now);
+ const professional=["lawyer","judge"].includes(profile?.account_type);
+ $("welcomeActivation").classList.toggle("hidden",!approved||activated);
+ $("welcomeActivation").innerHTML=approved&&!activated?"مرحباً بك في منصة مستشارك. تم اعتماد حسابك، والخدمات متوقفة حتى تفعيلها من الإدارة. يرجى التواصل على واتساب أو برسالة نصية إلى <b>+967775530799</b> وإرسال عنوان بريدك الإلكتروني لتفعيل الصفحة.":"";
+ $("workspaceStatus").textContent=!approved?"حسابك قيد مراجعة الإدارة.":!activated?"تم اعتماد الحساب وبانتظار تفعيل الخدمات من الإدارة.":!entitled?"انتهت الفترة التجريبية أو الاشتراك؛ أوقفت الخدمات تلقائياً. يمكنك طلب التجديد.":"الخدمات المهنية مفعلة.";
+ $("professionalAccessPanel").classList.toggle("hidden",!approved||!professional||!activated);
+ $("agentAccessPanel").classList.toggle("hidden",!approved||profile?.account_type!=="agent"||!activated);
+ $("lawyerTools").classList.toggle("hidden",!approved||!entitled||!professional);
+ $("lawyerToolGrid").classList.toggle("hidden",!entitled);
+ $("agentTools").classList.toggle("hidden",!approved||!entitled||profile?.account_type!=="agent");
+ $("agentPropertyFormArea").classList.toggle("hidden",!entitled);
+ $("applicationArea").classList.toggle("hidden",!currentUser||!["lawyer","agent"].includes(profile?.account_type)||approved);
+ if(approved&&professional&&activated)renderServiceSubscriptionPanel();
+ if(approved&&profile?.account_type==="agent"&&activated)renderAgentSubscriptionPanel();
 }
 async function submitApplication(e){
   e.preventDefault();if(!currentUser){openAuth("login");return;}
