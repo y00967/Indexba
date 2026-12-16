@@ -1,0 +1,28 @@
+{
+  "packageId": "com.mstchrk.app",
+  "host": "indexba.vercel.app",
+  "name": "مستشارك",
+  "launcherName": "مستشارك",
+  "display": "standalone",
+  "themeColor": "#142b45",
+  "navigationColor": "#142b45",
+  "backgroundColor": "#142b45",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://indexba.vercel.app/icon.svg",
+  "maskableIconUrl": "https://indexba.vercel.app/icon.svg",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "mstchrk"
+  },
+  "appVersionCode": 1,
+  "appVersion": "1.0.0",
+  "webManifestUrl": "https://indexba.vercel.app/manifest.json",
+  "fallbackType": "customtabs",
+  "enableSiteSettingsShortcut": true,
+  "minSdkVersion": 24,
+  "orientation": "any",
+  "shortcuts": [],
+  "additionalTrustedOrigins": []
+}
