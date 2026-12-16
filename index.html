@@ -593,10 +593,14 @@ function renderPublicationForm(){
   $("librarySubmitPrompt")?.classList.toggle("hidden",!!currentUser);
   if(currentUser&&$("publicationAuthor")&&!$("publicationAuthor").value)$("publicationAuthor").value=profile?.full_name||"";
 }
-function startVoiceInput(targetId){
+async function startVoiceInput(targetId){
   if(activeVoiceRecognition){activeVoiceRecognition.stop();activeVoiceRecognition=null;showGlobal("تم إيقاف الإملاء الصوتي.","success");return;}
   const target=$(targetId),Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!target)return;
+  if(["docEditor","legalMemoEditor","memoBody"].includes(targetId)&&profile?.account_type==="lawyer"){
+    if(!currentUser||profile?.status!=="approved"){showGlobal("الإملاء الصوتي للمحامي ضمن اشتراك مكتب المحامي بعد اعتماد الحساب.","warn");return;}
+    if(!await requireLawyerOfficeAccess())return;
+  }
   if(!Speech){showGlobal("الإملاء الصوتي غير مدعوم في هذا المتصفح. جرّب Chrome أو استخدم لوحة المفاتيح الصوتية في هاتفك.","warn");return;}
   const recognition=new Speech();activeVoiceRecognition=recognition;recognition.lang="ar-SA";recognition.continuous=true;recognition.interimResults=true;
   const editable=target.isContentEditable,original=editable?target.innerText:(target.value||"");let finalText="";
@@ -1514,7 +1518,7 @@ async function renderCaseDocuments(caseId){
  const el=$("caseDocumentsList");if(!el)return;
  const {data,error}=await sb.from("lawyer_case_documents").select("id,file_name,storage_path,mime_type,file_size,created_at").eq("case_id",caseId).eq("lawyer_id",currentUser.id).order("created_at",{ascending:false});
  if(error){el.innerHTML='<div class="notice error">تعذر تحميل الأرشيف: '+esc(error.message)+'</div>';return;}
- el.innerHTML=data?.length?data.map(d=>'<div class="list-item"><strong>'+esc(d.file_name)+'</strong><div class="muted small">'+(d.file_size/1048576).toFixed(2)+' ميجابايت • '+new Date(d.created_at).toLocaleString("ar")+'</div><div class="row"><button class="btn light" onclick="openCaseDocument(\\''+d.id+'\\')">فتح / تنزيل</button><button class="btn danger" onclick="deleteCaseDocument(\\''+d.id+'\\',\\''+caseId+'\\')">حذف</button></div></div>').join(""):'<div class="empty">لا توجد مستندات محفوظة لهذه القضية.</div>';
+ el.innerHTML=data?.length?data.map(d=>'<div class="list-item"><strong>'+esc(d.file_name)+'</strong><div class="muted small">'+(d.file_size/1048576).toFixed(2)+' ميجابايت • '+new Date(d.created_at).toLocaleString("ar")+'</div><div class="row"><button class="btn light" onclick="openCaseDocument(&quot;'+d.id+'&quot;)">فتح / تنزيل</button><button class="btn danger" onclick="deleteCaseDocument(&quot;'+d.id+'&quot;,&quot;'+caseId+'&quot;)">حذف</button></div></div>').join(""):'<div class="empty">لا توجد مستندات محفوظة لهذه القضية.</div>';
  window.currentCaseDocuments=data||[];
 }
 async function openCaseDocument(id){
@@ -1576,6 +1580,7 @@ async function renderServiceSubscriptionPanel(){
   else formHtml='<div class="notice">ستظهر إمكانية إرسال طلب الاشتراك بعد تحديد السعر وتعليمات الدفع من الإدارة.</div>';
   el.innerHTML='<div class="section-head"><h3>اشتراك مكتب المحامي الإلكتروني</h3><span class="badge">'+(state.allowed?(state.mode==="trial"?"تجريبي":"مدفوع"):"يتطلب اشتراكاً")+'</span></div>'+statusHtml+
    '<p><strong>قيمة الاشتراك:</strong> '+esc(priceHtml)+' • <strong>المدة:</strong> '+esc(state.catalog?.duration_days||30)+' يوماً</p>'+
+   '<p class="muted">تشمل الخدمة الإملاء والطباعة بالصوت داخل محرر المستندات والمذكرات والمفكرة القانونية، خلال التجربة أو الاشتراك الفعّال.</p>'+
    '<p class="muted"><strong>تعليمات الدفع:</strong> '+esc(instruction)+'</p>'+formHtml+
    (requests.length?'<div class="section-head"><h4>طلباتك السابقة</h4></div>'+requests.map(x=>'<div class="list-item"><strong>'+({pending:"قيد المراجعة",approved:"مقبول",rejected:"مرفوض"}[x.status]||x.status)+'</strong><div class="muted small">'+serviceDate(x.created_at)+'</div>'+(x.admin_note?'<p>'+esc(x.admin_note)+'</p>':"")+'</div>').join(""):"");
  }catch(e){el.innerHTML='<div class="notice error">تعذر تحميل الاشتراك: '+esc(e.message)+'</div>';}
