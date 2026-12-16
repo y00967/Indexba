@@ -122,7 +122,7 @@
     </div></details>
   </div>
 </header>
-<div id="notificationPanel" class="notification-panel hidden" aria-live="polite"><div class="row between"><strong>التنبيهات والطلبات</strong><button class="btn light" type="button" onclick="refreshNotifications()">تحديث</button></div><div id="notificationList" class="list"><div class="empty">لا توجد تنبيهات جديدة.</div></div></div>
+<div id="notificationPanel" class="notification-panel hidden" aria-live="polite"><div class="row between"><strong>التنبيهات والطلبات</strong><button class="btn light" type="button" onclick="refreshNotifications()">تحديث</button></div><div style="margin:8px 0"><button class="btn light" type="button" onclick="enableBrowserNotifications()">تفعيل إشعارات المتصفح</button><span class="muted small">تظهر أثناء فتح الموقع أو عمله في الخلفية.</span></div><div id="notificationList" class="list"><div class="empty">لا توجد تنبيهات جديدة.</div></div></div>
 
 <main class="container">
 <section class="hero">
@@ -1698,8 +1698,32 @@ async function openNotification(target,id){
  }else go(target);
  if(item?.targetId){setTimeout(()=>{const prefix=target==="feed"?"post-":target==="properties"?"property-":"";document.getElementById(prefix+item.targetId)?.scrollIntoView({behavior:"smooth",block:"center"});},250);}
 }
-let notificationTimer=null;
-function startNotificationChecks(){if(notificationTimer)clearInterval(notificationTimer);if(!currentUser){$("notificationBell")?.classList.add("hidden");return;}refreshNotifications();notificationTimer=setInterval(refreshNotifications,45000);}
+let notificationTimer=null,notificationRealtimeChannel=null;
+async function enableBrowserNotifications(){
+ if(!("Notification" in window)){showGlobal("هذا المتصفح لا يدعم إشعارات النظام.","warn");return;}
+ if(!window.isSecureContext){showGlobal("يلزم فتح الموقع عبر HTTPS لتفعيل إشعارات المتصفح.","warn");return;}
+ try{
+  const permission=await Notification.requestPermission();
+  if(permission==="granted"){showGlobal("تم تفعيل إشعارات المتصفح. ستظهر التنبيهات الجديدة عندما يكون الموقع مفتوحاً أو يعمل في الخلفية.","success");}
+  else showGlobal("لم يتم السماح بإشعارات المتصفح. يمكنك تغيير الإذن من إعدادات المتصفح.","warn");
+ }catch(err){showGlobal("تعذر تفعيل الإشعارات: "+(err.message||err),"error");}
+}
+function startNotificationChecks(){
+ if(notificationTimer)clearInterval(notificationTimer);
+ if(notificationRealtimeChannel&&sb){sb.removeChannel(notificationRealtimeChannel);notificationRealtimeChannel=null;}
+ if(!currentUser){$("notificationBell")?.classList.add("hidden");return;}
+ refreshNotifications();
+ notificationTimer=setInterval(refreshNotifications,45000);
+ notificationRealtimeChannel=sb.channel("user-notifications-"+currentUser.id)
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"recipient_id=eq."+currentUser.id},payload=>{
+   const n=payload.new||{};
+   refreshNotifications();
+   if("Notification" in window&&Notification.permission==="granted"){
+    const notice=new Notification(n.title||"تنبيه جديد من مستشارك",{body:n.body||"لديك تحديث جديد في حسابك.",icon:"/favicon.ico",tag:n.id});
+    notice.onclick=()=>{window.focus();$("notificationPanel")?.classList.remove("hidden");refreshNotifications();notice.close();};
+   }
+  }).subscribe();
+}
 window.addEventListener("focus",()=>{if(currentUser)refreshNotifications();});
 initSupabase();
 if(ready())loadHomePublic();
