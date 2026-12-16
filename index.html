@@ -331,7 +331,7 @@
 </section>
 <section class="panel" id="panel-profile"><div class="section-head"><h2>الصفحة الشخصية</h2><button class="btn light" onclick="go('feed')">العودة للمنشورات</button></div><div id="profilePageContent"><div class="empty">اختر حساباً لعرض صفحته الشخصية.</div></div></section>
 <section class="panel" id="panel-announcements">
-  <div class="section-head"><h2>الإعلانات والتعميمات</h2><button class="btn light" onclick="loadAnnouncements()">تحديث</button></div>
+  <div class="section-head"><h2>الإعلانات والتعميمات</h2><button class="btn light" onclick="loadAnnouncements()">تحديث</button></div><div id="adminAnnouncementShortcut" class="card hidden" style="margin-bottom:12px"><strong>نافذة الإدارة للإعلانات والتعميمات</strong><p class="muted small">النشر والتعديل متاحان للإدارة فقط.</p><button class="btn light" onclick="openAnnouncementAdmin()">فتح نافذة النشر</button></div>
   <div id="announcementsList" class="list"><div class="empty">اضغط تحديث لعرض الإعلانات.</div></div>
 </section>
 
@@ -1180,7 +1180,14 @@ async function reviewPublication(id,status){
   if(error){showGlobal("تعذر تحديث حالة المادة: "+error.message,"error");return;}
   await loadPendingPublications();await loadPublicLibrary();showGlobal(status==="published"?"تم اعتماد المادة ونشرها.":"تم رفض المادة.","success");
 }
+function openAnnouncementAdmin(){
+ if(!isAdmin)return;
+ go("admin");
+ const btn=Array.from(document.querySelectorAll("#panel-admin .tabs .tab")).find(x=>x.textContent.includes("نشر المحتوى"));
+ if(btn)adminTab("content",btn);
+}
 async function loadAnnouncements(){
+  $("adminAnnouncementShortcut")?.classList.toggle("hidden",!isAdmin);
   const el=$("announcementsList");
   if(!ready()){el.innerHTML='<div class="empty">تعذر الاتصال بالخدمة حالياً.</div>';return;}
   el.innerHTML='<div class="empty">جارٍ تحميل الإعلانات...</div>';
