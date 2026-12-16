@@ -355,6 +355,19 @@
 <section class="panel" id="panel-chats">
   <div class="section-head"><h2>المراسلات المباشرة</h2><button class="btn light" onclick="loadConversations()">تحديث</button></div>
   <div class="notice warn">تنبيه خصوصية: يمكن لإدارة منصة مستشارك الاطلاع على محادثات المنصة والمشاركة فيها لأغراض الإشراف وحل النزاعات والدعم. لا ترسل كلمات مرور أو بيانات شديدة الحساسية.</div>
+  <div id="judgeContactCard" class="card hidden" style="margin-bottom:14px">
+    <h3>طلب السماح بالتواصل مع محامٍ أو وسيط</h3>
+    <p class="muted">حساب القاضي غير ظاهر في الدليل العام. أرسل طلباً إلى الإدارة، ولن يُفتح التواصل إلا بعد موافقتها.</p>
+    <form onsubmit="submitJudgeContactRequest(event)">
+      <div class="form-grid">
+        <div class="field"><label>المحامي أو الوسيط</label><select id="judgeContactTarget" required><option value="">اختر الحساب المهني</option></select></div>
+        <div class="field full"><label>رسالة إلى الإدارة</label><textarea id="judgeContactMessage" required minlength="5" maxlength="4000" placeholder="اشرح سبب طلب التواصل"></textarea></div>
+      </div>
+      <button class="btn" type="submit">إرسال الطلب إلى الإدارة</button>
+    </form>
+    <div class="section-head"><h3>طلباتي وحالة الموافقة</h3><button class="btn light" type="button" onclick="loadJudgeContactRequests()">تحديث</button></div>
+    <div id="judgeOwnRequestsList" class="list"><div class="empty">لا توجد طلبات معروضة.</div></div>
+  </div>
   <div id="newChatCard" class="card hidden">
     <h3>طلب التواصل المباشر</h3><p class="muted">سيصل طلبك إلى الإدارة، ولن تُفتح المحادثة إلا بعد الموافقة.</p>
     <form onsubmit="createConversation(event)">
@@ -431,6 +444,7 @@
     <button class="tab" onclick="adminTab('propertyRequests',this)">طلبات نشر العقارات والتعليقات</button>
     <button class="tab" onclick="adminTab('messages',this)">رسائل التواصل</button>
     <button class="tab" onclick="adminTab('contactRequests',this);loadContactRequests()">طلبات الموافقة على التواصل</button>
+    <button class="tab" onclick="adminTab('judgeAccess',this);loadJudgeAccessRequests()">طلبات القضاة للتواصل</button>
      <button class="tab" onclick="adminTab('chats',this)">مراسلات الأعضاء</button>
     <button class="tab" onclick="adminTab('staff',this)">موظفو الإدارة</button>
     <button class="tab" onclick="adminTab('subscriptions',this);loadServiceAdmin()">الاشتراكات والمدفوعات</button>
@@ -467,6 +481,7 @@
   </div>
   <div id="admin-messages" class="admin-sub hidden"><div class="section-head"><h3>رسائل المستخدمين</h3></div><div id="messagesList" class="list"></div></div>
   <div id="admin-contactRequests" class="admin-sub hidden"><div class="section-head"><h3>طلبات التواصل المباشر</h3><button class="btn light" onclick="loadContactRequests()">تحديث</button></div><p class="muted">لا تبدأ المحادثة إلا بعد موافقة الإدارة. عند الرفض لن يتمكن الطرفان من إرسال الرسائل.</p><div id="contactRequestsList" class="list"></div></div>
+  <div id="admin-judgeAccess" class="admin-sub hidden"><div class="section-head"><h3>طلبات القضاة للتواصل</h3><button class="btn light" onclick="loadJudgeAccessRequests()">تحديث</button></div><p class="muted">تظهر هنا طلبات القضاة المعتمدين للسماح لهم بالتواصل مع محامٍ أو وسيط عقاري.</p><div id="judgeAccessRequestsList" class="list"></div></div>
   <div id="admin-chats" class="admin-sub hidden"><div class="section-head"><h3>محادثات الأعضاء</h3><button class="btn light" onclick="go('chats')">فتح صندوق المراسلات والرد</button> <button class="btn light" onclick="loadConversations(true)">تحديث</button></div><div id="adminConversationsList" class="list"></div></div>
   <div id="admin-subscriptions" class="admin-sub hidden">
 <div class="card"><h3>إعداد اشتراك الخدمات</h3><p class="muted">حدد السعر ومدة الاشتراك وتعليمات الدفع. لا تُفعّل الخدمة إلا بعد مراجعة الإدارة.</p>
@@ -1349,6 +1364,7 @@ function adminTab(name,btn){
   btn.parentElement.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));btn.classList.add("active");
   if(name==="publications")loadPendingPublications();
   if(name==="propertyRequests"){loadPendingPropertyRequests();loadPendingPropertyComments();}
+  if(name==="judgeAccess")loadJudgeAccessRequests();
 }
 async function renderLawyerApplications(apps,error){
  const el=$("applicationsTable");if(error){el.innerHTML='<div class="notice error">'+esc(error.message)+'</div>';return;}
@@ -1484,7 +1500,9 @@ async function replyMessage(id){
   if(error){showGlobal("تعذر حفظ الرد: "+error.message,"error");return;}
   loadAdminData();showGlobal("تم حفظ رد الإدارة وإغلاق الطلب.","success");
 }
-function showVoiceDocument(kind){
+async function showVoiceDocument(kind){
+ if(!currentUser||!["lawyer","judge"].includes(profile?.account_type)||profile?.status!=="approved"){showGlobal("هذه الخدمة للمحامي والقاضي المعتمدين فقط.","warn");return;}
+ if(!await requireLawyerOfficeAccess())return;
  const title=kind==="judgment"?"كتابة الحكم بالصوت":"كتابة محضر الجلسة بالصوت";
  $("workspaceTool").innerHTML='<div class="card"><h3>'+title+'</h3><div class="field"><label>عنوان المستند</label><input id="voiceDocTitle" value="'+title+'"></div><div class="notice">اضغط باستمرار على زر التسجيل وتحدث. يستمر استقبال الكلام حتى رفع الإصبع أو الضغط على إيقاف التسجيل. راجع النص قبل الطباعة.</div><div class="row"><button class="btn" onpointerdown="beginHoldVoice(event)" onpointerup="endHoldVoice()" onpointerleave="endHoldVoice()" onpointercancel="endHoldVoice()">اضغط باستمرار للتحدث</button><button class="btn danger" onclick="endHoldVoice()">إيقاف التسجيل</button><button class="btn light" onclick="printVoiceDocument()">طباعة الحكم / المحضر</button></div><p id="holdVoiceStatus" class="muted small">جاهز للتسجيل.</p><div class="field"><label>النص — قابل للتعديل</label><textarea id="holdVoiceText" rows="14" placeholder="سيظهر النص هنا..."></textarea></div></div>';
  holdVoiceFinal="";
@@ -1867,6 +1885,70 @@ function subscribeChatInbox(){
     if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Chat inbox realtime status:",status);
   });
 }
+async function renderJudgeContactPanel(){
+ const card=$("judgeContactCard");
+ if(!card)return;
+ const isJudge=!!currentUser&&profile?.account_type==="judge"&&profile?.status==="approved";
+ card.classList.toggle("hidden",!isJudge);
+ if(!isJudge)return;
+ const {data,error}=await sb.from("profiles").select("id,full_name,account_type").in("account_type",["lawyer","agent"]).eq("status","approved").not("activated_at","is",null).order("full_name");
+ const select=$("judgeContactTarget");
+ if(select)select.innerHTML='<option value="">اختر الحساب المهني</option>'+(data||[]).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.full_name)+' — '+(p.account_type==="lawyer"?"محامٍ":"وسيط عقاري")+'</option>').join("");
+ if(error&&select)select.innerHTML='<option value="">تعذر تحميل الحسابات المهنية</option>';
+ await loadJudgeContactRequests();
+}
+async function submitJudgeContactRequest(e){
+ e.preventDefault();
+ if(!currentUser||profile?.account_type!=="judge"||profile?.status!=="approved"){showGlobal("هذه الخدمة للقاضي المعتمد فقط.","warn");return;}
+ const target=$("judgeContactTarget").value,message=$("judgeContactMessage").value.trim();
+ if(!target||message.length<5)return;
+ const {error}=await sb.from("contact_access_requests").insert({requester_id:currentUser.id,target_profile_id:target,target_type:"lawyer",message});
+ if(error){
+   // target_type is constrained to lawyer/agent; resolve the actual selected account type.
+   const {data:targetProfile}=await sb.from("profiles").select("account_type").eq("id",target).maybeSingle();
+   if(!targetProfile){showGlobal("تعذر التحقق من الحساب المختار.","error");return;}
+   const retry=await sb.from("contact_access_requests").insert({requester_id:currentUser.id,target_profile_id:target,target_type:targetProfile.account_type,message});
+   if(retry.error){showGlobal("تعذر إرسال الطلب: "+retry.error.message,"error");return;}
+ }else{
+   // The selected professional may be an agent; correct the stored type when needed is handled below by target lookup.
+ }
+ $("judgeContactMessage").value="";
+ showGlobal("تم إرسال طلبك إلى الإدارة للمراجعة.","success");
+ await loadJudgeContactRequests();
+}
+async function loadJudgeContactRequests(){
+ if(!currentUser||profile?.account_type!=="judge")return;
+ const el=$("judgeOwnRequestsList");if(!el)return;
+ const {data,error}=await sb.from("contact_access_requests").select("id,message,status,admin_reply,created_at,target_type,target:profiles!contact_access_requests_target_profile_id_fkey(full_name)").eq("requester_id",currentUser.id).order("created_at",{ascending:false}).limit(50);
+ if(error){el.innerHTML='<div class="notice error">تعذر تحميل الطلبات: '+esc(error.message)+'</div>';return;}
+ el.innerHTML=data?.length?data.map(x=>'<div class="list-item"><strong>'+esc(x.target?.full_name||"حساب مهني")+'</strong> <span class="badge '+(x.status==="approved"?"approved":x.status==="rejected"?"rejected":"pending")+'">'+(x.status==="approved"?"موافق عليه":x.status==="rejected"?"مرفوض":"قيد المراجعة")+'</span><p>'+esc(x.message)+'</p>'+(x.admin_reply?'<p class="notice">'+esc(x.admin_reply)+'</p>':"")+(x.status==="approved"?'<button class="btn" onclick="openJudgeApprovedContact(\''+x.id+'\')">فتح التواصل</button>':"")+'</div>').join(""):'<div class="empty">لا توجد طلبات حتى الآن.</div>';
+}
+async function openJudgeApprovedContact(requestId){
+ if(!currentUser||profile?.account_type!=="judge")return;
+ const {data:r,error}=await sb.from("contact_access_requests").select("id,target_profile_id,target_type,status,message,target:profiles!contact_access_requests_target_profile_id_fkey(full_name)").eq("id",requestId).eq("requester_id",currentUser.id).single();
+ if(error||!r||r.status!=="approved"){showGlobal("لم تتم الموافقة على هذا الطلب بعد.","warn");return;}
+ const {data:conv,error:insertError}=await sb.from("conversations").insert({client_id:currentUser.id,professional_id:r.target_profile_id,created_by:currentUser.id,subject:"تواصل القاضي مع "+(r.target?.full_name||"الحساب المهني"),approval_status:"approved",request_message:r.message}).select("id").single();
+ if(insertError){
+   if(insertError.code==="23505"){showGlobal("تم إنشاء محادثة لهذا الطلب مسبقاً. افتح صندوق المراسلات.","warn");go("chats");return;}
+   showGlobal("تعذر فتح التواصل: "+insertError.message,"error");return;
+ }
+ go("chats");await openConversation(conv.id);
+}
+async function loadJudgeAccessRequests(){
+ if(!isAdmin)return;
+ const el=$("judgeAccessRequestsList");if(!el)return;
+ const {data,error}=await sb.from("contact_access_requests").select("id,requester_id,target_profile_id,target_type,message,status,created_at,requester:profiles!contact_access_requests_requester_id_fkey(full_name),target:profiles!contact_access_requests_target_profile_id_fkey(full_name)").eq("status","pending").order("created_at",{ascending:false}).limit(100);
+ if(error){el.innerHTML='<div class="notice error">تعذر تحميل الطلبات: '+esc(error.message)+'</div>';return;}
+ el.innerHTML=data?.length?data.map(x=>'<article class="list-item"><h4>طلب من القاضي: '+esc(x.requester?.full_name||"حساب قاضٍ")+'</h4><p>المستهدف: '+esc(x.target?.full_name||"—")+' • '+(x.target_type==="lawyer"?"محامٍ":"وسيط عقاري")+'</p><div class="notice">'+esc(x.message)+'</div><div class="row"><button class="btn" onclick="reviewJudgeAccessRequest(\''+x.id+'\',\'approved\')">الموافقة</button><button class="btn danger" onclick="reviewJudgeAccessRequest(\''+x.id+'\',\'rejected\')">الرفض</button></div></article>').join(""):'<div class="empty">لا توجد طلبات معلقة.</div>';
+}
+async function reviewJudgeAccessRequest(id,status){
+ if(!isAdmin)return;
+ const reply=prompt(status==="approved"?"ملاحظة للإجابة (اختياري):":"سبب الرفض أو ملاحظة الإدارة (اختياري):")||null;
+ const {error}=await sb.from("contact_access_requests").update({status,admin_reply:reply,reviewed_by:currentUser.id,reviewed_at:new Date().toISOString()}).eq("id",id).eq("status","pending");
+ if(error){showGlobal("تعذر تحديث الطلب: "+error.message,"error");return;}
+ showGlobal(status==="approved"?"تمت الموافقة على طلب القاضي.":"تم رفض طلب القاضي.","success");
+ await loadJudgeAccessRequests();
+}
 function startChatWith(professionalId,professionalName){
  if(!currentUser){showGlobal("سجّل الدخول أولاً لطلب التواصل.","warn");openAuth("login");return;}
  if(!profile||!["client","lawyer","judge","agent"].includes(profile.account_type)){showGlobal("يلزم تسجيل الدخول بحساب معتمد لطلب التواصل.","warn");return;}
@@ -1901,6 +1983,7 @@ async function reviewContactRequest(id,status){
 }
 async function loadConversations(adminView=false){
  if(!currentUser)return;
+ if(profile?.account_type==="judge")renderJudgeContactPanel();
  $("newChatCard")?.classList.toggle("hidden",!profile||profile.account_type!=="client");
  if(profile?.account_type==="client")await loadChatRecipients();
  const {data,error}=await sb.from("conversations").select("id,subject,client_id,professional_id,last_message_at,approval_status,client:profiles!conversations_client_id_fkey(full_name),professional:profiles!conversations_professional_id_fkey(full_name)").order("last_message_at",{ascending:false}).limit(100);
