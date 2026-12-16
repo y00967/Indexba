@@ -607,10 +607,6 @@ function go(name){
     showGlobal("حسابك غير مفعّل حالياً. لن تتمكن من استخدام أي خدمة حتى تقوم الإدارة بتفعيله من لوحة التحكم.","warn");
     return;
   }
-  const role=profile?.account_type,trialEnd=profile?.trial_ends_at?new Date(profile.trial_ends_at).getTime():0,paidEnd=profile?.subscription_until?new Date(profile.subscription_until).getTime():0;
-  if(currentUser&&!isAdmin&&!isStaff&&["lawyer","judge","agent"].includes(role)&&profile?.activated_at&&trialEnd<=Date.now()&&paidEnd<=Date.now()&&["legalTools","chats"].includes(name)){
-    showGlobal("انتهت الفترة التجريبية أو الاشتراك. افتح مساحتي لتجديد الخدمة.","warn");go("workspace");return;
-  }
   document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
   document.querySelectorAll("#mainTabs .tab").forEach(t=>t.classList.toggle("active",t.dataset.panel===name));
   $("panel-"+name)?.classList.add("active");
@@ -674,7 +670,7 @@ async function submitAuth(e){
     if(authMode==="login"){
       const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;
       currentUser=data.user;await loadProfile();closeModal();
-      if(isAdmin||isStaff||(profile?.status==="approved"&&!!profile?.activated_at))notify("تم تسجيل الدخول.","success");
+      if(isAdmin||isStaff||(profile?.status==="approved"&&!!profile?.activated_at&&profile?.service_access_enabled!==false))notify("تم تسجيل الدخول. خدمات الحساب متاحة ما دام مفعّلاً.","success");
       else showGlobal(profile?.status==="rejected"?"تم رفض طلب الحساب. تواصل مع الإدارة.":profile?.status==="suspended"?"تم إيقاف الحساب من الإدارة. تواصل مع الإدارة.":profile?.status==="approved"?"تم تسجيل الدخول، لكن الحساب غير مفعّل. لن تتاح الخدمات حتى تفعيله من الإدارة.":"تم تسجيل الدخول، والحساب بانتظار مراجعة الإدارة واعتماده ثم تفعيله.","warn");
     }else{
       const name=$("fullName").value.trim(),phone=$("phone").value.trim(),type=$("accountType").value;
@@ -1269,14 +1265,12 @@ async function loadMyMessages(){
 function prepareWorkspace(){
  const s=profile?.status||profile?.account_status||"pending";
  $("accountStatus").textContent=statusText(s);$("accountStatus").className="badge "+statusClass(s);
- const approved=s==="approved",now=Date.now(),activated=!!profile?.activated_at;
- const trialEnd=profile?.trial_ends_at?new Date(profile.trial_ends_at).getTime():0;
- const paidEnd=profile?.subscription_until?new Date(profile.subscription_until).getTime():0;
- const entitled=activated&&(profile?.account_type==="client"||trialEnd>now||paidEnd>now);
+ const approved=s==="approved",activated=!!profile?.activated_at;
+ const entitled=approved&&activated&&profile?.service_access_enabled!==false;
  const professional=["lawyer","judge"].includes(profile?.account_type);
  $("welcomeActivation").classList.toggle("hidden",!approved||activated);
  $("welcomeActivation").innerHTML=approved&&!activated?"مرحباً بك في منصة مستشارك. تم اعتماد حسابك، والخدمات متوقفة حتى تفعيلها من الإدارة. يرجى التواصل على واتساب أو برسالة نصية إلى <b>+967775530799</b> وإرسال عنوان بريدك الإلكتروني لتفعيل الصفحة.":"";
- $("workspaceStatus").textContent=!approved?"حسابك قيد مراجعة الإدارة.":!activated?"تم اعتماد الحساب وبانتظار تفعيل الخدمات من الإدارة.":!entitled?"انتهت الفترة التجريبية أو الاشتراك؛ أوقفت الخدمات تلقائياً. يمكنك طلب التجديد.":"الخدمات المهنية مفعلة.";
+ $("workspaceStatus").textContent=!approved?"حسابك قيد مراجعة الإدارة.":!activated?"تم اعتماد الحساب وبانتظار تفعيل الخدمات من الإدارة.":!entitled?"الخدمات موقوفة من الإدارة. يرجى التواصل معها.":"الخدمات مفعلة دون مدة انتهاء، وتظل متاحة حتى توقفها الإدارة.";
  $("professionalAccessPanel").classList.toggle("hidden",!approved||!professional||!activated);
  $("agentAccessPanel").classList.toggle("hidden",!approved||profile?.account_type!=="agent"||!activated);
  $("lawyerTools").classList.toggle("hidden",!approved||!entitled||!professional);
@@ -1374,7 +1368,7 @@ async function activateAccount(id){
  if(!user){showGlobal("لم يتم العثور على الحساب. حدّث قائمة الحسابات وحاول مجدداً.","error");return;}
  if(user.activated_at){showGlobal("هذا الحساب مفعّل بالفعل.","info");return;}
  if(user.status!=="approved"){
-  if(!confirm("هذا الحساب غير معتمد. هل تريد اعتماد الحساب ثم تفعيله وبدء الفترة التجريبية الآن؟"))return;
+  if(!confirm("هذا الحساب غير معتمد. هل تريد اعتماده وتفعيل خدماته دون مدة انتهاء حتى توقفه الإدارة؟"))return;
   const approval=await sb.rpc("admin_set_profile_status",{target_user_id:id,new_status:"approved"});
   if(approval.error){showGlobal("تعذر اعتماد الحساب قبل التفعيل: "+approval.error.message,"error");return;}
  }
@@ -1385,7 +1379,7 @@ async function activateAccount(id){
   return;
  }
  await loadAdminData();
- showGlobal("تم تفعيل الحساب بنجاح وبدء الفترة التجريبية وفق نوع الحساب.","success");
+ showGlobal("تم تفعيل الحساب بنجاح. ستظل خدماته متاحة حتى توقف الإدارة الحساب.","success");
 }
 async function deleteAccount(id){
  if(!isAdmin||!confirm("هل تريد حذف الحساب نهائياً؟ لا يمكن التراجع عن ذلك."))return;
@@ -1720,57 +1714,27 @@ function serviceCurrency(code){return code==="YER"?"ريال يمني":code;}
 function serviceDate(value){return value?new Date(value).toLocaleString("ar",{dateStyle:"medium"}):"—";}
 async function getLawyerOfficeAccess(){
  if(!currentUser)return {allowed:false};
- const results=await Promise.all([
-  sb.from("service_access").select("trial_started_at,paid_until").eq("user_id",currentUser.id).eq("service_key",profile?.account_type==="agent"?"real_estate_services":"lawyer_office").maybeSingle(),
-  sb.from("service_catalog").select("title,price_amount,currency,duration_days,payment_instructions,is_active").eq("service_key",profile?.account_type==="agent"?"real_estate_services":"lawyer_office").maybeSingle()
- ]);
- if(results[0].error||results[1].error)throw new Error((results[0].error||results[1].error).message);
- const a=results[0].data,c=results[1].data;
- if(!a||!c||!c.is_active)return {allowed:false,access:a,catalog:c};
- const trialDays=profile?.account_type==="agent"?90:60;
- const now=Date.now(),trialEnd=new Date(a.trial_started_at).getTime()+trialDays*86400000,paidEnd=a.paid_until?new Date(a.paid_until).getTime():0;
- if(now<trialEnd)return {allowed:true,mode:"trial",until:trialEnd,access:a,catalog:c};
- if(paidEnd>now)return {allowed:true,mode:"paid",until:paidEnd,access:a,catalog:c};
- return {allowed:false,mode:"expired",access:a,catalog:c};
+ const active=profile?.status==="approved"&&!!profile?.activated_at&&profile?.service_access_enabled!==false;
+ const serviceKey=profile?.account_type==="agent"?"real_estate_services":"lawyer_office";
+ const {data:catalog,error}=await sb.from("service_catalog").select("title,price_amount,currency,duration_days,payment_instructions,is_active").eq("service_key",serviceKey).maybeSingle();
+ if(error)throw error;
+ return {allowed:active,mode:active?"permanent":"disabled",until:null,access:null,catalog};
 }
 async function renderServiceSubscriptionPanel(){
- const el=profile?.account_type==="agent"?$("agentAccessPanel"):($("professionalAccessPanel")||$("lawyerSubscriptionPanel"));if(!el||!currentUser)return;
- el.innerHTML='<div class="muted">جارٍ تحميل حالة الاشتراك...</div>';
- try{
-  const state=await getLawyerOfficeAccess();
-  const serviceKey=profile?.account_type==="agent"?"real_estate_services":"lawyer_office";
-  const q=await sb.from("subscription_requests").select("id,status,created_at,admin_note").eq("user_id",currentUser.id).eq("service_key",serviceKey).order("created_at",{ascending:false}).limit(5);
-  if(q.error)throw q.error;
-  const requests=q.data||[],pending=requests.some(x=>x.status==="pending");
-  let statusHtml="";
-  if(state.allowed&&state.mode==="trial"){
-   const days=Math.max(1,Math.ceil((state.until-Date.now())/86400000));
-   statusHtml='<div class="notice success">فترتك التجريبية المجانية فعّالة. المتبقي: <strong>'+days+' يوماً</strong>، وتنتهي في '+serviceDate(new Date(state.until).toISOString())+'.</div>';
-  }else if(state.allowed){
-   statusHtml='<div class="notice success">اشتراكك مدفوع وفعّال حتى '+serviceDate(new Date(state.until).toISOString())+'.</div>';
-  }else{
-   statusHtml='<div class="notice warn">انتهت الفترة التجريبية أو لم تعد الخدمة مفعّلة. يلزم تفعيل اشتراك مدفوع لمواصلة استخدام أدوات مكتب المحامي.</div>';
-  }
-  const price=state.catalog?.price_amount;
-  const priceHtml=price?Number(price).toLocaleString("ar")+" "+serviceCurrency(state.catalog.currency):"لم تحدد الإدارة سعر الاشتراك بعد.";
-  const instruction=state.catalog?.payment_instructions||"لم تُضف تعليمات الدفع بعد.";
-  let formHtml="";
-  if(pending)formHtml='<div class="notice warn">لديك طلب اشتراك قيد مراجعة الإدارة. سيتم تفعيل الخدمة بعد التحقق من الدفع.</div>';
-  else if(price)formHtml='<form onsubmit="submitServiceSubscription(event)"><div class="form-grid"><div class="field"><label>طريقة الدفع</label><input id="subscriptionPaymentMethod" required maxlength="100" placeholder="مثلاً: تحويل أو إيداع"></div><div class="field"><label>رقم الحوالة أو مرجع العملية</label><input id="subscriptionPaymentReference" required maxlength="160"></div><div class="field full"><label>ملاحظات إضافية (اختياري)</label><textarea id="subscriptionPaymentNotes" maxlength="1000"></textarea></div></div><button class="btn" style="margin-top:10px">إرسال طلب تفعيل الاشتراك</button></form>';
-  else formHtml='<div class="notice">ستظهر إمكانية إرسال طلب الاشتراك بعد تحديد السعر وتعليمات الدفع من الإدارة.</div>';
-  el.innerHTML='<div class="section-head"><h3>اشتراك الخدمات المهنية</h3><span class="badge">'+(state.allowed?(state.mode==="trial"?"تجريبي":"مدفوع"):"يتطلب اشتراكاً")+'</span></div>'+statusHtml+
-   '<p><strong>قيمة الاشتراك:</strong> '+esc(priceHtml)+' • <strong>المدة:</strong> '+esc(state.catalog?.duration_days||30)+' يوماً</p>'+
-   '<p class="muted">تشمل الخدمة الإملاء والطباعة بالصوت داخل محرر المستندات والمذكرات والمفكرة القانونية، خلال التجربة أو الاشتراك الفعّال.</p>'+
-   '<p class="muted"><strong>تعليمات الدفع:</strong> '+esc(instruction)+'</p>'+formHtml+
-   (requests.length?'<div class="section-head"><h4>طلباتك السابقة</h4></div>'+requests.map(x=>'<div class="list-item"><strong>'+({pending:"قيد المراجعة",approved:"مقبول",rejected:"مرفوض"}[x.status]||x.status)+'</strong><div class="muted small">'+serviceDate(x.created_at)+'</div>'+(x.admin_note?'<p>'+esc(x.admin_note)+'</p>':"")+'</div>').join(""):"");
- }catch(e){el.innerHTML='<div class="notice error">تعذر تحميل الاشتراك: '+esc(e.message)+'</div>';}
+ const el=profile?.account_type==="agent"?$("agentAccessPanel"):($("professionalAccessPanel")||$("lawyerSubscriptionPanel"));
+ if(!el||!currentUser)return;
+ const state=await getLawyerOfficeAccess();
+ el.innerHTML='<div class="section-head"><h3>حالة الخدمات المهنية</h3><span class="badge '+(state.allowed?'approved':'pending')+'">'+(state.allowed?'مفعّلة':'موقوفة')+'</span></div>'+
+  (state.allowed
+   ?'<div class="notice success">الخدمات مفعّلة دون مدة انتهاء. يمكنك الاستفادة منها ما دام حسابك معتمداً ومفعّلاً، حتى توقف الإدارة الحساب أو الخدمة.</div>'
+   :'<div class="notice warn">الخدمات غير متاحة حالياً. يلزم اعتماد الحساب وتفعيله، أو مراجعة الإدارة إذا كان الحساب موقوفاً.</div>');
 }
 async function requireLawyerOfficeAccess(){
  try{
   const state=await getLawyerOfficeAccess();
   if(state.allowed)return true;
   await renderServiceSubscriptionPanel();go("workspace");
-  showGlobal("انتهت الفترة التجريبية أو الاشتراك. افتح قسم الاشتراك في مساحتي لإرسال طلب التجديد بعد الدفع.","warn");
+  showGlobal("الخدمة غير متاحة حالياً. تحقق من اعتماد الحساب وتفعيله أو تواصل مع الإدارة.","warn");
   return false;
  }catch(e){showGlobal("تعذر التحقق من الاشتراك: "+e.message,"error");return false;}
 }
