@@ -1680,14 +1680,16 @@ async function loadServiceAdmin(){
  if(!isAdmin)return;
  const results=await Promise.all([
   sb.from("service_catalog").select("*").eq("service_key","lawyer_office").maybeSingle(),
-  sb.from("subscription_requests").select("*").eq("service_key","lawyer_office").order("created_at",{ascending:false}).limit(100)
+  sb.from("service_catalog").select("*").eq("service_key","real_estate_services").maybeSingle(),
+  sb.from("subscription_requests").select("*").in("service_key",["lawyer_office","real_estate_services"]).order("created_at",{ascending:false}).limit(200)
  ]);
- const c=results[0].data,r=results[1].data;
- if(results[0].error||results[1].error){$("subscriptionRequestsList").innerHTML='<div class="notice error">'+esc((results[0].error||results[1].error).message)+'</div>';return;}
+ const c=results[0].data,agentCatalog=results[1].data,r=results[2].data;
+ if(results.some(x=>x.error)){$("subscriptionRequestsList").innerHTML='<div class="notice error">'+esc(results.find(x=>x.error).error.message)+'</div>';return;}
  if(c){$("servicePrice").value=c.price_amount??"";$("serviceDuration").value=c.duration_days||30;$("servicePaymentInstructions").value=c.payment_instructions||"";$("serviceTitle").value=c.title;}
+ if(agentCatalog){$("agentServicePrice").value=agentCatalog.price_amount??"";$("agentServiceDuration").value=agentCatalog.duration_days||30;$("agentServiceInstructions").value=agentCatalog.payment_instructions||"";}
  const ids=[...new Set((r||[]).map(x=>x.user_id))];let users={};
- if(ids.length){const u=await sb.from("profiles").select("id,full_name,email").in("id",ids);(u.data||[]).forEach(x=>users[x.id]=x);}
- $("subscriptionRequestsList").innerHTML=r?.length?r.map(x=>'<div class="list-item"><div class="row between"><strong>'+esc(users[x.user_id]?.full_name||"عضو")+'</strong><span class="badge">'+({pending:"قيد المراجعة",approved:"مقبول",rejected:"مرفوض"}[x.status]||x.status)+'</span></div><div>'+esc(users[x.user_id]?.email||"")+'</div><div>المبلغ: '+Number(x.amount).toLocaleString("ar")+' '+esc(serviceCurrency(x.currency))+'</div><div>طريقة الدفع: '+esc(x.payment_method)+' • المرجع: '+esc(x.payment_reference)+'</div><div class="muted small">'+serviceDate(x.created_at)+'</div>'+(x.notes?'<p>'+esc(x.notes)+'</p>':"")+(x.admin_note?'<p>ملاحظة الإدارة: '+esc(x.admin_note)+'</p>':"")+(x.status==="pending"?'<div class="row"><button class="btn" data-id="'+x.id+'" onclick="reviewServiceSubscription(this.dataset.id,true)">تأكيد الدفع وتفعيل الخدمة</button><button class="btn danger" data-id="'+x.id+'" onclick="reviewServiceSubscription(this.dataset.id,false)">رفض الطلب</button></div>':"")+'</div>').join(""):'<div class="empty">لا توجد طلبات اشتراك.</div>';
+ if(ids.length){const u=await sb.from("profiles").select("id,full_name,email,account_type").in("id",ids);(u.data||[]).forEach(x=>users[x.id]=x);}
+ $("subscriptionRequestsList").innerHTML=r?.length?r.map(x=>'<div class="list-item"><div class="row between"><strong>'+esc(users[x.user_id]?.full_name||"عضو")+' — '+(x.service_key==="real_estate_services"?"الوساطة العقارية":"الأدوات القانونية")+'</strong><span class="badge">'+({pending:"قيد المراجعة",approved:"مقبول",rejected:"مرفوض"}[x.status]||x.status)+'</span></div><div>'+esc(users[x.user_id]?.email||"")+'</div><div>المبلغ: '+Number(x.amount).toLocaleString("ar")+' '+esc(serviceCurrency(x.currency))+'</div><div>طريقة الدفع: '+esc(x.payment_method)+' • المرجع: '+esc(x.payment_reference)+'</div><div class="muted small">'+serviceDate(x.created_at)+'</div>'+(x.notes?'<p>'+esc(x.notes)+'</p>':"")+(x.admin_note?'<p>ملاحظة الإدارة: '+esc(x.admin_note)+'</p>':"")+(x.status==="pending"?'<div class="row"><button class="btn" data-id="'+x.id+'" onclick="reviewServiceSubscription(this.dataset.id,true)">تأكيد الدفع وتفعيل الخدمة</button><button class="btn danger" data-id="'+x.id+'" onclick="reviewServiceSubscription(this.dataset.id,false)">رفض الطلب</button></div>':"")+'</div>').join(""):'<div class="empty">لا توجد طلبات اشتراك.</div>';
 }
 async function saveServiceCatalog(e){
  e.preventDefault();if(!isAdmin)return;
@@ -1695,6 +1697,14 @@ async function saveServiceCatalog(e){
  if(!(price>0)||!(duration>=1&&duration<=3650)){$("serviceAdminNotice").innerHTML='<div class="notice error">تحقق من السعر والمدة.</div>';return;}
  const q=await sb.from("service_catalog").update({price_amount:price,currency:"YER",duration_days:duration,payment_instructions:$("servicePaymentInstructions").value.trim(),updated_at:new Date().toISOString()}).eq("service_key","lawyer_office");
  $("serviceAdminNotice").innerHTML=q.error?'<div class="notice error">'+esc(q.error.message)+'</div>':'<div class="notice success">تم حفظ إعدادات الاشتراك.</div>';
+ await loadServiceAdmin();
+}
+async function saveAgentServiceCatalog(e){
+ e.preventDefault();if(!isAdmin)return;
+ const price=Number($("agentServicePrice").value),duration=Number($("agentServiceDuration").value);
+ if(!(price>0)||!(duration>=1&&duration<=3650)){$("agentServiceAdminNotice").innerHTML='<div class="notice error">تحقق من السعر والمدة.</div>';return;}
+ const q=await sb.from("service_catalog").update({price_amount:price,currency:"YER",duration_days:duration,payment_instructions:$("agentServiceInstructions").value.trim(),updated_at:new Date().toISOString()}).eq("service_key","real_estate_services");
+ $("agentServiceAdminNotice").innerHTML=q.error?'<div class="notice error">'+esc(q.error.message)+'</div>':'<div class="notice success">تم حفظ إعدادات اشتراك الوسيط.</div>';
  await loadServiceAdmin();
 }
 async function reviewServiceSubscription(id,approve){
