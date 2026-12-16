@@ -1232,7 +1232,7 @@ function prepareWorkspace(){
  const approved=s==="approved",now=Date.now(),activated=!!profile?.activated_at;
  const trialEnd=profile?.trial_ends_at?new Date(profile.trial_ends_at).getTime():0;
  const paidEnd=profile?.subscription_until?new Date(profile.subscription_until).getTime():0;
- const entitled=activated&&(trialEnd>now||paidEnd>now);
+ const entitled=activated&&(profile?.account_type==="client"||trialEnd>now||paidEnd>now);
  const professional=["lawyer","judge"].includes(profile?.account_type);
  $("welcomeActivation").classList.toggle("hidden",!approved||activated);
  $("welcomeActivation").innerHTML=approved&&!activated?"مرحباً بك في منصة مستشارك. تم اعتماد حسابك، والخدمات متوقفة حتى تفعيلها من الإدارة. يرجى التواصل على واتساب أو برسالة نصية إلى <b>+967775530799</b> وإرسال عنوان بريدك الإلكتروني لتفعيل الصفحة.":"";
@@ -1688,7 +1688,7 @@ async function requireLawyerOfficeAccess(){
   const state=await getLawyerOfficeAccess();
   if(state.allowed)return true;
   await renderServiceSubscriptionPanel();go("workspace");
-  showGlobal("انتهت الفترة التجريبية. افتح قسم الاشتراك في مساحتي لإرسال طلب التفعيل بعد الدفع.","warn");
+  showGlobal("انتهت الفترة التجريبية أو الاشتراك. افتح قسم الاشتراك في مساحتي لإرسال طلب التجديد بعد الدفع.","warn");
   return false;
  }catch(e){showGlobal("تعذر التحقق من الاشتراك: "+e.message,"error");return false;}
 }
