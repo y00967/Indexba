@@ -52,6 +52,9 @@
 @media print{body *{visibility:hidden!important}#legalPrintArea,#legalPrintArea *{visibility:visible!important}#legalPrintArea{position:absolute;inset:0;width:100%;padding:20mm;background:#fff;color:#000}.no-print{display:none!important}}
 .post-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
 .post-gallery img{width:100%;height:190px;object-fit:cover;border-radius:10px;cursor:zoom-in;border:1px solid var(--line)}
+.property-gallery{position:relative;user-select:none;-webkit-user-select:none}
+.property-gallery:after{content:"مستشارك • صورة محمية بعلامة مائية";position:absolute;right:10px;bottom:12px;padding:3px 9px;border-radius:6px;background:#142b45b8;color:#fff;font-size:11px;font-weight:700;pointer-events:none}
+.property-gallery img{user-select:none;-webkit-user-drag:none}
 .post-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
 .post-action{border:1px solid var(--line);background:#f8fafc;color:var(--navy);border-radius:9px;padding:7px 12px;font-weight:700}
 .post-action.liked{background:#fff0f1;color:#b42318;border-color:#fecdd3}
@@ -197,8 +200,16 @@
       <div id="propertyRequestNotice"></div>
     </form>
   </div>
-  <div class="section-head"><h3>العقارات المعتمدة</h3><button class="btn light" onclick="loadPropertySubmissions()">تحديث</button></div>
-  <div id="propertySubmissionsList" class="list"><div class="empty">جارٍ تحميل العقارات...</div></div>
+  <div class="card" id="agentBlockSettings" style="margin:14px 0" hidden>
+    <div class="row between"><h3>خصوصية الوسيط العقاري</h3><button class="btn light" type="button" onclick="loadAgentBlockSettings()">تحديث</button></div>
+    <p class="muted small">إخفاء المحتوى بين وسيطين يكون متبادلاً: عند حجب وسيط، لا تظهر منشوراته وعقاراته لك، ولا تظهر منشوراتك وعقاراتك له.</p>
+    <div class="row"><select id="agentBlockSelect" aria-label="اختر وسيطاً لحجبه" style="flex:1;min-width:180px"><option value="">جارٍ تحميل الوسطاء...</option></select><button class="btn danger" type="button" onclick="addAgentContentBlock()">حجب الوسيط</button></div>
+    <div id="agentBlocksList" class="list" style="margin-top:10px"></div>
+  </div>
+  <div class="section-head"><h3>عقارات للبيع</h3><button class="btn light" onclick="loadPropertySubmissions()">تحديث</button></div>
+  <div id="propertySaleList" class="list"><div class="empty">جارٍ تحميل عقارات البيع...</div></div>
+  <div class="section-head"><h3>عقارات للإيجار</h3></div>
+  <div id="propertyRentList" class="list"><div class="empty">جارٍ تحميل عقارات الإيجار...</div></div>
   <div class="section-head"><h3>العقارات السابقة</h3></div>
   <div class="grid" id="propertiesList"><div class="empty">جارٍ تحميل العقارات السابقة...</div></div>
 </section>
@@ -779,12 +790,58 @@ async function submitPropertyRequest(e){
     $("propertyRequestNotice").innerHTML='<div class="notice error">تعذر إرسال الطلب: '+esc(err.message||"خطأ غير معروف")+'</div>';
   }finally{btn.disabled=false;btn.textContent="إرسال الطلب للمراجعة";}
 }
+async function loadAgentBlockSettings(){
+  const box=$("agentBlockSettings");
+  if(!box)return;
+  const isAgent=!!currentUser&&profile?.account_type==="agent";
+  box.hidden=!isAgent;
+  if(!isAgent||!ready())return;
+  const select=$("agentBlockSelect"),list=$("agentBlocksList");
+  if(!select||!list)return;
+  const [agentsResult,blocksResult]=await Promise.all([
+    sb.from("public_profiles").select("id,full_name").eq("account_type","agent").eq("status","approved").neq("id",currentUser.id).order("full_name"),
+    sb.from("agent_content_blocks").select("first_agent_id,second_agent_id").or("first_agent_id.eq."+currentUser.id+",second_agent_id.eq."+currentUser.id)
+  ]);
+  if(agentsResult.error||blocksResult.error){
+    list.innerHTML='<div class="notice error">تعذر تحميل إعدادات الحجب: '+esc((agentsResult.error||blocksResult.error).message)+'</div>';return;
+  }
+  const agents=agentsResult.data||[],blocks=blocksResult.data||[];
+  const blockedIds=blocks.map(b=>b.first_agent_id===currentUser.id?b.second_agent_id:b.first_agent_id);
+  const names=Object.fromEntries(agents.map(a=>[a.id,a.full_name||"وسيط"]));
+  select.innerHTML='<option value="">اختر وسيطاً عقارياً...</option>'+agents.filter(a=>!blockedIds.includes(a.id)).map(a=>'<option value="'+a.id+'">'+esc(a.full_name||"وسيط")+'</option>').join("");
+  list.innerHTML=blockedIds.length?blocks.map(b=>{
+    const id=b.first_agent_id===currentUser.id?b.second_agent_id:b.first_agent_id;
+    const name=names[id]||"وسيط عقاري";
+    return '<div class="list-item row between"><span>'+esc(name)+' — حجب متبادل</span><button class="btn light" type="button" onclick="removeAgentContentBlock(\''+id+'\')">إلغاء الحجب</button></div>';
+  }).join(""):'<div class="muted small">لا يوجد وسطاء محجوبون حالياً.</div>';
+}
+async function addAgentContentBlock(){
+  if(!currentUser||profile?.account_type!=="agent"){showGlobal("هذه الميزة مخصصة لحسابات الوسطاء العقاريين المعتمدة.","warn");return;}
+  const other=$("agentBlockSelect")?.value;
+  if(!other){showGlobal("اختر وسيطاً أولاً.","warn");return;}
+  const [first,second]=[currentUser.id,other].sort();
+  const {error}=await sb.from("agent_content_blocks").insert({first_agent_id:first,second_agent_id:second,created_by:currentUser.id});
+  if(error){showGlobal("تعذر حجب الوسيط: "+error.message,"error");return;}
+  showGlobal("تم تفعيل الحجب المتبادل؛ لن يظهر محتوى كل منكما للآخر.","success");
+  await loadAgentBlockSettings();await loadPropertySubmissions();await loadArticles();
+}
+async function removeAgentContentBlock(otherId){
+  if(!currentUser)return;
+  const [first,second]=[currentUser.id,otherId].sort();
+  const {error}=await sb.from("agent_content_blocks").delete().eq("first_agent_id",first).eq("second_agent_id",second);
+  if(error){showGlobal("تعذر إلغاء الحجب: "+error.message,"error");return;}
+  showGlobal("تم إلغاء الحجب المتبادل.","success");
+  await loadAgentBlockSettings();await loadPropertySubmissions();await loadArticles();
+}
+
 async function loadPropertySubmissions(){
-  const el=$("propertySubmissionsList");if(!el||!ready())return;
-  el.innerHTML='<div class="empty">جارٍ تحميل العقارات المعتمدة...</div>';
+  const saleEl=$("propertySaleList"),rentEl=$("propertyRentList");if(!saleEl||!rentEl||!ready())return;
+  saleEl.innerHTML='<div class="empty">جارٍ تحميل عقارات البيع...</div>';
+  rentEl.innerHTML='<div class="empty">جارٍ تحميل عقارات الإيجار...</div>';
+  loadAgentBlockSettings();
   const {data,error}=await sb.from("property_submissions").select("id,user_id,title,city,property_type,transaction_type,price,description,image_paths,created_at").eq("status","published").order("created_at",{ascending:false}).limit(100);
-  if(error){el.innerHTML='<div class="notice error">تعذر تحميل طلبات العقارات الجديدة: '+esc(error.message)+'</div>';return;}
-  if(!data?.length){el.innerHTML='<div class="empty">لا توجد عقارات معتمدة حتى الآن.</div>';return;}
+  if(error){const msg='<div class="notice error">تعذر تحميل العقارات: '+esc(error.message)+'</div>';saleEl.innerHTML=msg;rentEl.innerHTML=msg;return;}
+  if(!data?.length){saleEl.innerHTML='<div class="empty">لا توجد عقارات للبيع حالياً.</div>';rentEl.innerHTML='<div class="empty">لا توجد عقارات للإيجار حالياً.</div>';return;}
   const ids=data.map(x=>x.id);
   const commentsResult=await sb.from("property_comments").select("id,property_id,user_id,comment,created_at").in("property_id",ids).eq("status","published").order("created_at",{ascending:true});
   const comments=commentsResult.data||[];
@@ -794,12 +851,13 @@ async function loadPropertySubmissions(){
   const cards=await Promise.all(data.map(async p=>{
     const paths=Array.isArray(p.image_paths)?p.image_paths:[];
     const signedImages=await Promise.all(paths.map(async path=>{const {data:img}=await sb.storage.from("property-images").createSignedUrl(path,3600);return img?.signedUrl||"";}));
-    const gallery=signedImages.some(Boolean)?'<div class="post-gallery">'+signedImages.filter(Boolean).map(url=>'<img src="'+esc(url)+'" alt="صورة العقار" loading="lazy" onclick="openImageViewer(this.src)">').join("")+'</div>':'<div class="muted small">لم ترفق صور لهذا العقار.</div>';
+    const gallery=signedImages.some(Boolean)?'<div class="post-gallery property-gallery" oncontextmenu="return false">'+signedImages.filter(Boolean).map(url=>'<img src="'+esc(url)+'" alt="صورة العقار" draggable="false" loading="lazy" oncontextmenu="return false" ondragstart="return false" onclick="openImageViewer(this.src)">').join("")+'</div>':'<div class="muted small">لم ترفق صور لهذا العقار.</div>';
     const rows=comments.filter(x=>x.property_id===p.id);
     const commentsHtml=rows.length?rows.map(x=>'<div class="comment-item"><strong>'+esc(names[x.user_id]||"عضو")+'</strong><div>'+esc(x.comment)+'</div><span class="muted small">'+new Date(x.created_at).toLocaleString("ar")+'</span></div>').join(""):'<div class="muted small">لا توجد تعليقات معتمدة بعد.</div>';
-    return '<article class="card"><span class="badge published">معتمد من الإدارة</span><h3 style="margin-top:8px">'+esc(p.title)+'</h3><p class="muted">'+esc(p.city)+' • '+esc(p.property_type)+' • '+(p.transaction_type==="rent"?"إيجار":"بيع")+'</p><p>'+esc(p.description||"")+'</p><strong>'+(p.price?Number(p.price).toLocaleString("ar")+" ر.ي":"السعر عند التواصل")+'</strong>'+gallery+'<div class="comment-list">'+commentsHtml+'</div>'+(currentUser?'<form onsubmit="submitPropertyComment(event,\''+p.id+'\')"><div class="field"><label>أضف تعليقاً على العقار أو صوره</label><textarea name="comment" maxlength="1000" required placeholder="اكتب تعليقك..."></textarea></div><button class="btn light" style="margin-top:8px">إرسال التعليق للمراجعة</button></form>':'<div class="notice">سجّل الدخول لإضافة تعليق.</div>')+'</article>';
+    return {type:p.transaction_type,html:'<article class="card"><span class="badge published">معتمد من الإدارة</span><h3 style="margin-top:8px">'+esc(p.title)+'</h3><p class="muted">'+esc(p.city)+' • '+esc(p.property_type)+' • '+(p.transaction_type==="rent"?"إيجار":"بيع")+'</p><p>'+esc(p.description||"")+'</p><strong>'+(p.price?Number(p.price).toLocaleString("ar")+" ر.ي":"السعر عند التواصل")+'</strong>'+gallery+'<div class="comment-list">'+commentsHtml+'</div>'+(currentUser?'<form onsubmit="submitPropertyComment(event,\''+p.id+'\')"><div class="field"><label>أضف تعليقاً على العقار أو صوره</label><textarea name="comment" maxlength="1000" required placeholder="اكتب تعليقك..."></textarea></div><button class="btn light" style="margin-top:8px">إرسال التعليق للمراجعة</button></form>':'<div class="notice">سجّل الدخول لإضافة تعليق.</div>')+'</article>'};
   }));
-  el.innerHTML=cards.join("");
+  saleEl.innerHTML=cards.filter(x=>x.type!=="rent").map(x=>x.html).join("")||'<div class="empty">لا توجد عقارات للبيع حالياً.</div>';
+  rentEl.innerHTML=cards.filter(x=>x.type==="rent").map(x=>x.html).join("")||'<div class="empty">لا توجد عقارات للإيجار حالياً.</div>';
 }
 async function submitPropertyComment(e,propertyId){
   e.preventDefault();if(!currentUser){openAuth("login");return;}
