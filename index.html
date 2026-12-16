@@ -511,6 +511,7 @@
    <div class="field"><label>كلمة المرور</label><input id="authPassword" type="password" required minlength="8" autocomplete="current-password"></div>
    <button class="btn" style="width:100%;margin-top:14px" id="authSubmit">دخول</button>
    <button type="button" class="btn light" style="width:100%;margin-top:8px" onclick="resetPassword()">إرسال رابط إعادة تعيين كلمة المرور</button>
+   <button type="button" class="btn light" style="width:100%;margin-top:8px" onclick="resendConfirmation()">إعادة إرسال رسالة تأكيد البريد</button>
   </form>
  </div>
 </div>
@@ -643,7 +644,7 @@ async function submitAuth(e){
     }else{
       const name=$("fullName").value.trim(),phone=$("phone").value.trim(),type=$("accountType").value;
       if(!name){throw new Error("يرجى إدخال الاسم الكامل.");}
-      const {data,error}=await sb.auth.signUp({email,password,options:{data:{full_name:name,phone:phone||null,account_type:type}}});if(error)throw error;
+      const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname,data:{full_name:name,phone:phone||null,account_type:type}}});if(error)throw error;
       if(data.user){
         currentUser=data.user;
         // ينشئ مشغّل قاعدة البيانات الملف الشخصي تلقائياً؛ لا نكتب مباشرة في profiles.
@@ -655,10 +656,16 @@ async function submitAuth(e){
   finally{$("authSubmit").disabled=false;}
 }
 async function resetPassword(){
-  if(!ready()){notify("أدخل إعدادات Supabase أولاً.","error");return;}
+  if(!ready()){notify("تعذر الاتصال بخدمة الحسابات. حاول تحديث الصفحة.","error");return;}
   const email=$("authEmail").value.trim();if(!email){notify("أدخل البريد الإلكتروني أولاً.","error");return;}
-  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
-  notify(error?error.message:"إذا كان البريد مسجلاً، فسيصل رابط إعادة تعيين كلمة المرور وفق إعدادات البريد في Supabase.",error?"error":"success");
+  try{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;notify("إذا كان البريد مسجلاً، فسيصلك رابط آمن لإعادة تعيين كلمة المرور. افحص الوارد والرسائل غير المرغوب فيها.","success");}
+  catch(err){notify(err.message||"تعذر إرسال رابط الاستعادة. تحقق من إعدادات البريد في الخدمة.","error");}
+}
+async function resendConfirmation(){
+  if(!ready()){notify("تعذر الاتصال بخدمة الحسابات. حاول تحديث الصفحة.","error");return;}
+  const email=$("authEmail").value.trim();if(!email){notify("أدخل البريد الإلكتروني الذي سجلت به أولاً.","error");return;}
+  try{const {error}=await sb.auth.resend({type:"signup",email,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;notify("إذا كان الحساب غير مؤكد، فستصلك رسالة تأكيد جديدة. افحص الوارد والرسائل غير المرغوب فيها.","success");}
+  catch(err){notify(err.message||"تعذر إعادة إرسال رسالة التأكيد.","error");}
 }
 async function logout(){if(ready())await sb.auth.signOut();currentUser=null;profile=null;isAdmin=false;isStaff=false;updateHeader();go("home");}
 function menuGo(panel){$("accountMenu")?.removeAttribute("open");if(panel==="profile"){openMyProfile();return;}if(!currentUser){openAuth("login");return;}if(panel==="staffMessages"&&!isStaff&&!isAdmin)return;go(panel);if(panel==="settings")renderSettingsAvatar();}
@@ -671,10 +678,10 @@ async function sendPhoneLinkCode(e){e.preventDefault();const phone=$("linkPhone"
 async function verifyPhoneLink(e){e.preventDefault();const phone=$("linkPhone").value.trim(),token=$("linkPhoneOtp").value.trim();const {error}=await sb.auth.verifyOtp({phone,token,type:"phone_change"});$("phoneLinkNotice").innerHTML=error?'<div class="notice error">'+esc(error.message)+'</div>':'<div class="notice success">تم توثيق رقم الهاتف وربطه بحسابك.</div>';if(!error){const {error:profileError}=await sb.from("profiles").update({phone}).eq("id",currentUser.id);if(profileError)showGlobal("تم توثيق الرقم في تسجيل الدخول، لكن تعذر تحديث عرضه في الملف الشخصي: "+profileError.message,"warn");}}
 async function resetPasswordFromSettings(e){
   e.preventDefault();
-  if(!ready())return;
+  if(!ready()){$("emailRecoveryNotice").innerHTML='<div class="notice error">تعذر الاتصال بخدمة الحسابات. حدّث الصفحة وحاول مجدداً.</div>';return;}
   const email=$("recoveryEmail").value.trim();
-  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
-  $("emailRecoveryNotice").innerHTML=error?'<div class="notice error">'+esc(error.message)+'</div>':'<div class="notice success">إذا كان البريد مسجلاً، فسيصلك رابط آمن. افتح الرابط ثم أدخل كلمة المرور الجديدة في إعدادات الحساب.</div>';
+  try{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;$("emailRecoveryNotice").innerHTML='<div class="notice success">إذا كان البريد مسجلاً، فستصلك رسالة استعادة. افتح الرابط من الجهاز نفسه، ثم أدخل كلمة المرور الجديدة في إعدادات الحساب.</div>';}
+  catch(err){$("emailRecoveryNotice").innerHTML='<div class="notice error">'+esc(err.message||"تعذر إرسال رابط الاستعادة.")+'</div>';}
 }
 async function loadProfile(){
   if(!currentUser||!ready())return;
