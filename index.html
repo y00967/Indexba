@@ -381,6 +381,7 @@
   <div class="section-head"><h2>مساحتي</h2><span id="accountStatus" class="badge pending">قيد المراجعة</span></div>
   <div id="workspaceStatus" class="notice warn">تظهر الأدوات المهنية بعد اعتماد الحساب من الإدارة.</div>
   <div id="lawyerTools" class="hidden">
+    <div id="lawyerSubscriptionPanel" class="card" style="margin-bottom:14px"></div>
     <div class="grid">
       <div class="card"><h3>⚖️ إدارة القضايا</h3><p class="muted">سجل القضايا والخصوم والمحاكم وحالة كل قضية.</p><button class="btn light" onclick="showLawyerCases()">فتح سجل القضايا</button></div>
       <div class="card"><h3>📅 دفتر الجلسات</h3><p class="muted">تسجيل الجلسات السابقة والقادمة وربطها بالقضايا.</p><button class="btn light" onclick="showLawyerHearings()">فتح دفتر الجلسات</button></div>
@@ -429,6 +430,7 @@
     <button class="tab" onclick="adminTab('contactRequests',this);loadContactRequests()">طلبات الموافقة على التواصل</button>
      <button class="tab" onclick="adminTab('chats',this)">مراسلات الأعضاء</button>
     <button class="tab" onclick="adminTab('staff',this)">موظفو الإدارة</button>
+    <button class="tab" onclick="adminTab('subscriptions',this);loadServiceAdmin()">الاشتراكات والمدفوعات</button>
   </div>
   <div id="admin-users" class="admin-sub">
     <div class="section-head"><h3>إدارة الحسابات</h3></div><div id="usersTable" class="table-wrap"></div>
@@ -463,7 +465,17 @@
   <div id="admin-messages" class="admin-sub hidden"><div class="section-head"><h3>رسائل المستخدمين</h3></div><div id="messagesList" class="list"></div></div>
   <div id="admin-contactRequests" class="admin-sub hidden"><div class="section-head"><h3>طلبات التواصل المباشر</h3><button class="btn light" onclick="loadContactRequests()">تحديث</button></div><p class="muted">لا تبدأ المحادثة إلا بعد موافقة الإدارة. عند الرفض لن يتمكن الطرفان من إرسال الرسائل.</p><div id="contactRequestsList" class="list"></div></div>
   <div id="admin-chats" class="admin-sub hidden"><div class="section-head"><h3>محادثات الأعضاء</h3><button class="btn light" onclick="go('chats')">فتح صندوق المراسلات والرد</button> <button class="btn light" onclick="loadConversations(true)">تحديث</button></div><div id="adminConversationsList" class="list"></div></div>
-  <div id="admin-staff" class="admin-sub hidden">
+  <div id="admin-subscriptions" class="admin-sub hidden">
+<div class="card"><h3>إعداد اشتراك الخدمات</h3><p class="muted">حدد السعر ومدة الاشتراك وتعليمات الدفع. لا تُفعّل الخدمة إلا بعد مراجعة الإدارة.</p>
+<form onsubmit="saveServiceCatalog(event)"><div class="form-grid">
+<div class="field"><label>الخدمة</label><input id="serviceTitle" value="مكتب المحامي الإلكتروني" readonly></div>
+<div class="field"><label>السعر (ريال يمني)</label><input id="servicePrice" type="number" min="1" step="1" required></div>
+<div class="field"><label>مدة الاشتراك بالأيام</label><input id="serviceDuration" type="number" min="1" max="3650" value="30" required></div>
+<div class="field full"><label>تعليمات الدفع</label><textarea id="servicePaymentInstructions" required maxlength="2000" placeholder="أدخل تعليمات التحويل وبيانات جهة الاستلام المعتمدة"></textarea></div>
+</div><button class="btn" style="margin-top:10px">حفظ إعدادات الاشتراك</button></form><div id="serviceAdminNotice"></div></div>
+<div class="section-head"><h3>طلبات الاشتراك</h3><button class="btn light" onclick="loadServiceAdmin()">تحديث</button></div><div id="subscriptionRequestsList" class="list">جارٍ التحميل...</div>
+</div>
+<div id="admin-staff" class="admin-sub hidden">
     <div class="card"><h3>تعيين موظف للدعم والرد على الرسائل</h3><p class="muted">اختر حساباً مسجلاً مسبقاً في المنصة. لا تنشئ هذه الوظيفة حسابات دخول، وتمنح الموظف صلاحية الرد على طلبات الدعم فقط دون صلاحيات الإدارة.</p>
       <div class="form-grid"><div class="field"><label>الحساب المراد تعيينه</label><select id="staffUserSelect"><option value="">جارٍ تحميل الحسابات...</option></select></div><div class="field" style="justify-content:end"><button class="btn" type="button" onclick="addStaffMember()">تعيين الموظف</button></div></div>
       <div id="staffAdminNotice"></div>
@@ -1189,6 +1201,7 @@ function prepareWorkspace(){
   $("lawyerTools").classList.toggle("hidden",!approved||profile?.account_type!=="lawyer");
   $("agentTools").classList.toggle("hidden",!approved||profile?.account_type!=="agent");
   $("applicationArea").classList.toggle("hidden",!currentUser||profile?.account_type==="client"||approved);
+  if(currentUser&&profile?.account_type==="lawyer"&&approved)renderServiceSubscriptionPanel();
 }
 async function submitApplication(e){
   e.preventDefault();if(!currentUser){openAuth("login");return;}
