@@ -604,7 +604,7 @@ async function startVoiceInput(targetId){
   if(activeVoiceRecognition){activeVoiceRecognition.stop();activeVoiceRecognition=null;showGlobal("تم إيقاف الإملاء الصوتي.","success");return;}
   const target=$(targetId),Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!target)return;
-  if(["docEditor","legalMemoEditor","memoBody"].includes(targetId)&&profile?.account_type==="lawyer"){
+  if(["docEditor","legalMemoEditor","memoBody"].includes(targetId)&&["lawyer","judge"].includes(profile?.account_type)){
     if(!currentUser||profile?.status!=="approved"){showGlobal("الإملاء الصوتي للمحامي ضمن اشتراك مكتب المحامي بعد اعتماد الحساب.","warn");return;}
     if(!await requireLawyerOfficeAccess())return;
   }
@@ -1456,7 +1456,7 @@ function stopLegalSpeech(){if("speechSynthesis" in window)window.speechSynthesis
 function officeNotice(msg,type="success"){const el=$("officeNotice");if(el)el.innerHTML='<div class="notice '+type+'">'+esc(msg)+'</div>';}
 async function showLawyerCases(){
  if(!await requireLawyerOfficeAccess())return;
- if(!currentUser||profile?.account_type!=="lawyer"||profile?.status!=="approved"){showGlobal("هذه الأدوات مخصصة للمحامي المعتمد بعد تسجيل الدخول.","warn");return;}
+ if(!currentUser||!["lawyer","judge"].includes(profile?.account_type)||profile?.status!=="approved"){showGlobal("هذه الأدوات مخصصة للمحامي المعتمد بعد تسجيل الدخول.","warn");return;}
  $("workspaceTool").innerHTML=`<div class="card"><div class="section-head"><h3>سجل القضايا</h3><button class="btn light" onclick="showLawyerCases()">تحديث</button></div>
  <form onsubmit="saveLawyerCase(event)"><div class="form-grid">
  <div class="field"><label>رقم القضية / رقم الملف</label><input id="officeCaseNumber" required maxlength="100"></div>
@@ -1534,7 +1534,7 @@ async function deleteLawyerTask(id){if(!confirm("حذف المهمة؟"))return;
 
 async function showCaseDocuments(caseId){
  if(!await requireLawyerOfficeAccess())return;
- if(!currentUser||profile?.account_type!=="lawyer"||profile?.status!=="approved"){showGlobal("الأرشيف مخصص للمحامي المعتمد.","warn");return;}
+ if(!currentUser||!["lawyer","judge"].includes(profile?.account_type)||profile?.status!=="approved"){showGlobal("الأرشيف مخصص للمحامي المعتمد.","warn");return;}
  const c=(window.officeCases||[]).find(x=>x.id===caseId);
  $("workspaceTool").innerHTML='<div class="card"><div class="section-head"><h3>أرشيف مستندات القضية</h3><button class="btn light" onclick="showLawyerCases()">العودة للقضايا</button></div><p class="muted">'+esc(c?c.case_number:"ملف القضية")+' — مستندات خاصة لا يطلع عليها غير صاحب الحساب.</p><form id="caseDocumentForm" onsubmit="uploadCaseDocument(event,\''+caseId+'\')"><div class="field"><label>اختر مستنداً (PDF أو صورة أو Word، حتى 20 ميجابايت)</label><input id="caseDocumentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,application/pdf,image/jpeg,image/png,image/webp,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required></div><button class="btn" type="submit">رفع المستند</button></form><div id="caseDocumentNotice"></div><div class="section-head"><h3>المستندات المحفوظة</h3></div><div id="caseDocumentsList">جارٍ التحميل...</div></div>';
  await renderCaseDocuments(caseId);
@@ -1581,23 +1581,25 @@ function serviceDate(value){return value?new Date(value).toLocaleString("ar",{da
 async function getLawyerOfficeAccess(){
  if(!currentUser)return {allowed:false};
  const results=await Promise.all([
-  sb.from("service_access").select("trial_started_at,paid_until").eq("user_id",currentUser.id).eq("service_key","lawyer_office").maybeSingle(),
-  sb.from("service_catalog").select("title,price_amount,currency,duration_days,payment_instructions,is_active").eq("service_key","lawyer_office").maybeSingle()
+  sb.from("service_access").select("trial_started_at,paid_until").eq("user_id",currentUser.id).eq("service_key",profile?.account_type==="agent"?"real_estate_services":"lawyer_office").maybeSingle(),
+  sb.from("service_catalog").select("title,price_amount,currency,duration_days,payment_instructions,is_active").eq("service_key",profile?.account_type==="agent"?"real_estate_services":"lawyer_office").maybeSingle()
  ]);
  if(results[0].error||results[1].error)throw new Error((results[0].error||results[1].error).message);
  const a=results[0].data,c=results[1].data;
  if(!a||!c||!c.is_active)return {allowed:false,access:a,catalog:c};
- const now=Date.now(),trialEnd=new Date(a.trial_started_at).getTime()+30*86400000,paidEnd=a.paid_until?new Date(a.paid_until).getTime():0;
+ const trialDays=profile?.account_type==="agent"?90:60;
+ const now=Date.now(),trialEnd=new Date(a.trial_started_at).getTime()+trialDays*86400000,paidEnd=a.paid_until?new Date(a.paid_until).getTime():0;
  if(now<trialEnd)return {allowed:true,mode:"trial",until:trialEnd,access:a,catalog:c};
  if(paidEnd>now)return {allowed:true,mode:"paid",until:paidEnd,access:a,catalog:c};
  return {allowed:false,mode:"expired",access:a,catalog:c};
 }
 async function renderServiceSubscriptionPanel(){
- const el=$("lawyerSubscriptionPanel");if(!el||!currentUser)return;
+ const el=profile?.account_type==="agent"?$("agentAccessPanel"):($("professionalAccessPanel")||$("lawyerSubscriptionPanel"));if(!el||!currentUser)return;
  el.innerHTML='<div class="muted">جارٍ تحميل حالة الاشتراك...</div>';
  try{
   const state=await getLawyerOfficeAccess();
-  const q=await sb.from("subscription_requests").select("id,status,created_at,admin_note").eq("user_id",currentUser.id).eq("service_key","lawyer_office").order("created_at",{ascending:false}).limit(5);
+  const serviceKey=profile?.account_type==="agent"?"real_estate_services":"lawyer_office";
+  const q=await sb.from("subscription_requests").select("id,status,created_at,admin_note").eq("user_id",currentUser.id).eq("service_key",serviceKey).order("created_at",{ascending:false}).limit(5);
   if(q.error)throw q.error;
   const requests=q.data||[],pending=requests.some(x=>x.status==="pending");
   let statusHtml="";
@@ -1616,7 +1618,7 @@ async function renderServiceSubscriptionPanel(){
   if(pending)formHtml='<div class="notice warn">لديك طلب اشتراك قيد مراجعة الإدارة. سيتم تفعيل الخدمة بعد التحقق من الدفع.</div>';
   else if(price)formHtml='<form onsubmit="submitServiceSubscription(event)"><div class="form-grid"><div class="field"><label>طريقة الدفع</label><input id="subscriptionPaymentMethod" required maxlength="100" placeholder="مثلاً: تحويل أو إيداع"></div><div class="field"><label>رقم الحوالة أو مرجع العملية</label><input id="subscriptionPaymentReference" required maxlength="160"></div><div class="field full"><label>ملاحظات إضافية (اختياري)</label><textarea id="subscriptionPaymentNotes" maxlength="1000"></textarea></div></div><button class="btn" style="margin-top:10px">إرسال طلب تفعيل الاشتراك</button></form>';
   else formHtml='<div class="notice">ستظهر إمكانية إرسال طلب الاشتراك بعد تحديد السعر وتعليمات الدفع من الإدارة.</div>';
-  el.innerHTML='<div class="section-head"><h3>اشتراك مكتب المحامي الإلكتروني</h3><span class="badge">'+(state.allowed?(state.mode==="trial"?"تجريبي":"مدفوع"):"يتطلب اشتراكاً")+'</span></div>'+statusHtml+
+  el.innerHTML='<div class="section-head"><h3>اشتراك الخدمات المهنية</h3><span class="badge">'+(state.allowed?(state.mode==="trial"?"تجريبي":"مدفوع"):"يتطلب اشتراكاً")+'</span></div>'+statusHtml+
    '<p><strong>قيمة الاشتراك:</strong> '+esc(priceHtml)+' • <strong>المدة:</strong> '+esc(state.catalog?.duration_days||30)+' يوماً</p>'+
    '<p class="muted">تشمل الخدمة الإملاء والطباعة بالصوت داخل محرر المستندات والمذكرات والمفكرة القانونية، خلال التجربة أو الاشتراك الفعّال.</p>'+
    '<p class="muted"><strong>تعليمات الدفع:</strong> '+esc(instruction)+'</p>'+formHtml+
@@ -1635,10 +1637,10 @@ async function requireLawyerOfficeAccess(){
 async function submitServiceSubscription(e){
  e.preventDefault();if(!currentUser)return;
  try{
-  const q=await sb.from("service_catalog").select("price_amount,currency,is_active").eq("service_key","lawyer_office").maybeSingle();
+  const q=await sb.from("service_catalog").select("price_amount,currency,is_active").eq("service_key",profile?.account_type==="agent"?"real_estate_services":"lawyer_office").maybeSingle();
   if(q.error)throw q.error;
   const c=q.data;if(!c?.is_active||!c.price_amount)throw new Error("لم تحدد الإدارة سعر الاشتراك بعد.");
-  const row={user_id:currentUser.id,service_key:"lawyer_office",amount:c.price_amount,currency:c.currency,payment_method:$("subscriptionPaymentMethod").value.trim(),payment_reference:$("subscriptionPaymentReference").value.trim(),notes:$("subscriptionPaymentNotes").value.trim()||null};
+  const row={user_id:currentUser.id,service_key:profile?.account_type==="agent"?"real_estate_services":"lawyer_office",amount:c.price_amount,currency:c.currency,payment_method:$("subscriptionPaymentMethod").value.trim(),payment_reference:$("subscriptionPaymentReference").value.trim(),notes:$("subscriptionPaymentNotes").value.trim()||null};
   const out=await sb.from("subscription_requests").insert(row);if(out.error)throw out.error;
   showGlobal("تم إرسال طلب الاشتراك. ستُفعّل الخدمة بعد مراجعة الإدارة والتحقق من الدفع.","success");await renderServiceSubscriptionPanel();
  }catch(err){showGlobal("تعذر إرسال طلب الاشتراك: "+err.message,"error");}
