@@ -1290,9 +1290,39 @@ async function loadAdminData(){
   ]);
   const users=u.data||[],apps=a.data||[],msgs=m.data||[];
   $("adminStats").innerHTML=[["الحسابات",users.length],["طلبات المحامين",apps.length],["رسائل التواصل",msgs.length],["العقارات",p.data?.length||0]].map(x=>`<div class="card stat"><span class="muted small">${x[0]}</span><strong>${x[1]}</strong></div>`).join("");
-  $("usersTable").innerHTML=u.error?`<div class="notice error">${esc(u.error.message)}</div>`:users.length?`<table><thead><tr><th>الاسم</th><th>البريد</th><th>النوع</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${users.map(x=>`<tr><td>${esc(x.full_name)}</td><td>${esc(x.email)}</td><td>${esc(x.account_type)}</td><td><span class="badge ${statusClass(x.status)}">${statusText(x.status)}</span></td><td><button class="btn light" onclick="changeUserStatus('${x.id}','approved')">اعتماد</button> <button class="btn danger" onclick="changeUserStatus('${x.id}','suspended')">إيقاف</button></td></tr>`).join("")}</tbody></table>`:'<div class="empty">لا توجد حسابات.</div>';
+  adminUsersCache=users;renderAdminUsers()
   await renderLawyerApplications(apps,a.error);
   $("messagesList").innerHTML=m.error?`<div class="notice error">${esc(m.error.message)}</div>`:msgs.length?msgs.map(x=>`<div class="list-item"><h4>${esc(x.subject)}</h4><p>${esc(x.message)}</p><div class="muted small">الحالة: ${esc(x.status)} • ${new Date(x.created_at).toLocaleString("ar")}</div><button class="btn light" onclick="replyMessage('${x.id}')">تحديث الحالة / الرد</button></div>`).join(""):'<div class="empty">لا توجد رسائل.</div>';
+}
+function renderAdminUsers(){
+ const q=($("adminUserSearch")?.value||"").trim().toLowerCase();
+ const rows=adminUsersCache.filter(x=>[x.full_name,x.email,x.account_type,x.status].join(" ").toLowerCase().includes(q));
+ const body=rows.map(x=>'<tr><td><input type="checkbox" class="admin-user-check" value="'+x.id+'"></td><td>'+esc(x.full_name)+'</td><td>'+esc(x.email)+'</td><td>'+esc(accountTypeText(x.account_type))+'</td><td>'+statusText(x.status)+'</td><td><button class="btn light" data-id="'+x.id+'" data-status="approved" onclick="changeUserStatus(this.dataset.id,this.dataset.status)">اعتماد</button> <button class="btn" data-id="'+x.id+'" onclick="activateAccount(this.dataset.id)">تفعيل</button> <button class="btn danger" data-id="'+x.id+'" onclick="deleteAccount(this.dataset.id)">حذف</button></td></tr>').join("");
+ $("usersTable").innerHTML=rows.length?'<table><thead><tr><th><input type="checkbox" onchange="document.querySelectorAll(\'.admin-user-check\').forEach(x=>x.checked=this.checked)"></th><th>الاسم</th><th>البريد</th><th>النوع</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+body+'</tbody></table>':'<div class="empty">لا توجد حسابات مطابقة.</div>';
+}
+async function activateAccount(id){
+ if(!isAdmin)return;
+ const {error}=await sb.rpc("admin_activate_account",{target_user_id:id});
+ if(error){showGlobal("تعذر تفعيل الحساب: "+error.message,"error");return;}
+ await loadAdminData();showGlobal("تم تفعيل الحساب وبدء الفترة التجريبية المحددة لنوعه.","success");
+}
+async function deleteAccount(id){
+ if(!isAdmin||!confirm("هل تريد حذف الحساب نهائياً؟ لا يمكن التراجع عن ذلك."))return;
+ const {error}=await sb.rpc("admin_delete_account",{target_user_id:id});
+ if(error){showGlobal("تعذر حذف الحساب: "+error.message,"error");return;}
+ await loadAdminData();showGlobal("تم حذف الحساب.","success");
+}
+async function bulkAdmin(action){
+ if(!isAdmin)return;
+ const ids=Array.from(document.querySelectorAll(".admin-user-check:checked")).map(x=>x.value);
+ if(!ids.length){showGlobal("حدد حساباً واحداً على الأقل.","warn");return;}
+ if(action==="delete"&&!confirm("حذف الحسابات المحددة نهائياً؟"))return;
+ for(const id of ids){
+  if(action==="approve"){const r=await sb.rpc("admin_set_profile_status",{target_user_id:id,new_status:"approved"});if(r.error)showGlobal(r.error.message,"error");}
+  else if(action==="activate"){const r=await sb.rpc("admin_activate_account",{target_user_id:id});if(r.error)showGlobal(r.error.message,"error");}
+  else if(action==="delete"){const r=await sb.rpc("admin_delete_account",{target_user_id:id});if(r.error)showGlobal(r.error.message,"error");}
+ }
+ await loadAdminData();showGlobal("اكتملت معالجة الحسابات المحددة.","success");
 }
 function adminTab(name,btn){
   document.querySelectorAll(".admin-sub").forEach(x=>x.classList.add("hidden"));
