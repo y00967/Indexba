@@ -1418,7 +1418,7 @@ async function renderLawyerCases(){
  const {data,error}=await sb.from("lawyer_cases").select("*").eq("lawyer_id",currentUser.id).order("created_at",{ascending:false});
  if(error){el.innerHTML='<div class="notice error">تعذر تحميل القضايا: '+esc(error.message)+'</div>';return;}
  window.officeCases=data||[];
- el.innerHTML=window.officeCases.length?window.officeCases.map(c=>'<div class="list-item"><div class="row between"><strong>'+esc(c.case_number)+'</strong><span class="badge">'+esc(({active:"قيد النظر",paused:"متوقفة",completed:"منتهية",archived:"مؤرشفة"})[c.status]||c.status)+'</span></div><div>'+esc(c.court_name)+' • '+esc(c.case_type||"")+'</div><div class="muted small">الموكل: '+esc(c.client_name||"غير محدد")+' | الخصم: '+esc(c.opposing_party||"غير محدد")+'</div><p>'+esc(c.notes||"")+'</p><div class="row"><button class="btn light" onclick="prepareOfficeHearing(\''+c.id+'\')">إضافة جلسة</button><button class="btn light" onclick="prepareOfficeTask(\''+c.id+'\')">إضافة مهمة</button><button class="btn danger" onclick="deleteLawyerCase(\''+c.id+'\')">حذف</button></div></div>').join(""):'<div class="empty">لم تسجل قضايا بعد.</div>';
+ el.innerHTML=window.officeCases.length?window.officeCases.map(c=>'<div class="list-item"><div class="row between"><strong>'+esc(c.case_number)+'</strong><span class="badge">'+esc(({active:"قيد النظر",paused:"متوقفة",completed:"منتهية",archived:"مؤرشفة"})[c.status]||c.status)+'</span></div><div>'+esc(c.court_name)+' • '+esc(c.case_type||"")+'</div><div class="muted small">الموكل: '+esc(c.client_name||"غير محدد")+' | الخصم: '+esc(c.opposing_party||"غير محدد")+'</div><p>'+esc(c.notes||"")+'</p><div class="row"><button class="btn light" onclick="prepareOfficeHearing(\''+c.id+'\')">إضافة جلسة</button><button class="btn light" onclick="prepareOfficeTask(\''+c.id+'\')">إضافة مهمة</button><button class="btn light" onclick="showCaseDocuments('\\'+c.id+'\\')">أرشيف المستندات</button><button class="btn danger" onclick="deleteLawyerCase(\''+c.id+'\')">حذف</button></div></div>').join(""):'<div class="empty">لم تسجل قضايا بعد.</div>';
 }
 async function saveLawyerCase(e){
  e.preventDefault();if(!currentUser)return;
@@ -1472,6 +1472,49 @@ async function renderLawyerTasks(){
 }
 async function toggleLawyerTask(id,completed){const {error}=await sb.from("lawyer_tasks").update({completed}).eq("id",id).eq("lawyer_id",currentUser.id);if(error){officeNotice(error.message,"error");return;}await renderLawyerTasks();}
 async function deleteLawyerTask(id){if(!confirm("حذف المهمة؟"))return;const {error}=await sb.from("lawyer_tasks").delete().eq("id",id).eq("lawyer_id",currentUser.id);if(error){officeNotice(error.message,"error");return;}await renderLawyerTasks();}
+
+
+async function showCaseDocuments(caseId){
+ if(!currentUser||profile?.account_type!=="lawyer"||profile?.status!=="approved"){showGlobal("الأرشيف مخصص للمحامي المعتمد.","warn");return;}
+ const c=(window.officeCases||[]).find(x=>x.id===caseId);
+ $("workspaceTool").innerHTML='<div class="card"><div class="section-head"><h3>أرشيف مستندات القضية</h3><button class="btn light" onclick="showLawyerCases()">العودة للقضايا</button></div><p class="muted">'+esc(c?c.case_number:"ملف القضية")+' — مستندات خاصة لا يطلع عليها غير صاحب الحساب.</p><form id="caseDocumentForm" onsubmit="uploadCaseDocument(event,\''+caseId+'\')"><div class="field"><label>اختر مستنداً (PDF أو صورة أو Word، حتى 20 ميجابايت)</label><input id="caseDocumentFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,application/pdf,image/jpeg,image/png,image/webp,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required></div><button class="btn" type="submit">رفع المستند</button></form><div id="caseDocumentNotice"></div><div class="section-head"><h3>المستندات المحفوظة</h3></div><div id="caseDocumentsList">جارٍ التحميل...</div></div>';
+ await renderCaseDocuments(caseId);
+}
+async function uploadCaseDocument(e,caseId){
+ e.preventDefault();const f=$("caseDocumentFile")?.files?.[0];if(!f||!currentUser)return;
+ const allowed=["application/pdf","image/jpeg","image/png","image/webp","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+ if(!allowed.includes(f.type)||f.size>20971520){$("caseDocumentNotice").innerHTML='<div class="notice error">نوع الملف غير مدعوم أو حجمه يتجاوز 20 ميجابايت.</div>';return;}
+ const clean=f.name.replace(/[^\p{L}\p{N}._-]+/gu,"_").slice(-120);
+ const path=currentUser.id+"/"+caseId+"/"+Date.now()+"-"+clean;
+ const bucket=sb.storage.from("lawyer-case-files");
+ const up=await bucket.upload(path,f,{upsert:false,contentType:f.type});
+ if(up.error){$("caseDocumentNotice").innerHTML='<div class="notice error">تعذر رفع المستند: '+esc(up.error.message)+'</div>';return;}
+ const {error}=await sb.from("lawyer_case_documents").insert({lawyer_id:currentUser.id,case_id:caseId,file_name:f.name,storage_path:path,mime_type:f.type||null,file_size:f.size});
+ if(error){await bucket.remove([path]);$("caseDocumentNotice").innerHTML='<div class="notice error">تعذر حفظ بيانات المستند: '+esc(error.message)+'</div>';return;}
+ $("caseDocumentNotice").innerHTML='<div class="notice success">تم رفع المستند وحفظه في أرشيف القضية.</div>';$("caseDocumentForm").reset();await renderCaseDocuments(caseId);
+}
+async function renderCaseDocuments(caseId){
+ const el=$("caseDocumentsList");if(!el)return;
+ const {data,error}=await sb.from("lawyer_case_documents").select("id,file_name,storage_path,mime_type,file_size,created_at").eq("case_id",caseId).eq("lawyer_id",currentUser.id).order("created_at",{ascending:false});
+ if(error){el.innerHTML='<div class="notice error">تعذر تحميل الأرشيف: '+esc(error.message)+'</div>';return;}
+ el.innerHTML=data?.length?data.map(d=>'<div class="list-item"><strong>'+esc(d.file_name)+'</strong><div class="muted small">'+(d.file_size/1048576).toFixed(2)+' ميجابايت • '+new Date(d.created_at).toLocaleString("ar")+'</div><div class="row"><button class="btn light" onclick="openCaseDocument(\\''+d.id+'\\')">فتح / تنزيل</button><button class="btn danger" onclick="deleteCaseDocument(\\''+d.id+'\\',\\''+caseId+'\\')">حذف</button></div></div>').join(""):'<div class="empty">لا توجد مستندات محفوظة لهذه القضية.</div>';
+ window.currentCaseDocuments=data||[];
+}
+async function openCaseDocument(id){
+ const d=(window.currentCaseDocuments||[]).find(x=>x.id===id);if(!d)return;
+ const {data,error}=await sb.storage.from("lawyer-case-files").createSignedUrl(d.storage_path,300);
+ if(error){showGlobal("تعذر فتح المستند: "+error.message,"error");return;}
+ window.open(data.signedUrl,"_blank","noopener");
+}
+async function deleteCaseDocument(id,caseId){
+ if(!confirm("هل تريد حذف هذا المستند نهائياً؟"))return;
+ const d=(window.currentCaseDocuments||[]).find(x=>x.id===id);if(!d)return;
+ const removed=await sb.storage.from("lawyer-case-files").remove([d.storage_path]);
+ if(removed.error){showGlobal("تعذر حذف الملف: "+removed.error.message,"error");return;}
+ const {error}=await sb.from("lawyer_case_documents").delete().eq("id",id).eq("lawyer_id",currentUser.id);
+ if(error){showGlobal("حُذف الملف لكن تعذر حذف سجلّه: "+error.message,"error");return;}
+ await renderCaseDocuments(caseId);
+}
 
 function loadExternalScript(src){return new Promise((resolve,reject)=>{const old=document.querySelector('script[data-lib="'+src+'"]');if(old){if(old.dataset.loaded==="yes")return resolve();old.addEventListener("load",resolve,{once:true});old.addEventListener("error",reject,{once:true});return;}const script=document.createElement("script");script.src=src;script.dataset.lib=src;script.onload=()=>{script.dataset.loaded="yes";resolve();};script.onerror=()=>reject(new Error("تعذر تحميل مكتبة معالجة المستندات؛ تحقق من الاتصال."));document.head.appendChild(script);});}
 async function convertDocumentToWord(){
