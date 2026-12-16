@@ -389,7 +389,7 @@
       <div class="card"><h3>📅 دفتر الجلسات</h3><p class="muted">تسجيل الجلسات السابقة والقادمة وربطها بالقضايا.</p><button class="btn light" onclick="showLawyerHearings()">فتح دفتر الجلسات</button></div>
       <div class="card"><h3>⏰ المهام والمواعيد</h3><p class="muted">متابعة الأعمال المطلوبة ومواعيد إنجازها.</p><button class="btn light" onclick="showLawyerTasks()">فتح المهام</button></div>
       <div class="card"><h3>📒 المفكرة القانونية</h3><p class="muted">ملاحظات ومواعيد ومهام خاصة بحسابك.</p><button class="btn light" onclick="showMemo()">فتح المفكرة</button></div>
-      <div class="card"><h3>📝 محرر المستندات</h3><p class="muted">اكتب مسودة قانونية واحفظها أو اطبعها.</p><button class="btn light" onclick="showEditor()">فتح المحرر</button></div>
+      <div class="card"><h3>📝 محرر المستندات</h3><p class="muted">اكتب مسودة قانونية واحفظها أو اطبعها.</p><button class="btn light" onclick="showEditor()">فتح المحرر</button></div><div class="card"><h3>🎙️ كتابة الحكم ومحضر الجلسة بالصوت</h3><p class="muted">إملاء مستمر بالضغط المطوّل ثم مراجعة النص وطباعته.</p><button class="btn light" onclick="showVoiceDocument('judgment')">كتابة الحكم بالصوت</button> <button class="btn light" onclick="showVoiceDocument('minutes')">كتابة محضر جلسة</button></div>
       <div class="card"><h3>📚 مكتبتي</h3><p class="muted">مساحة تنظيمية للروابط والمراجع القانونية.</p><button class="btn light" onclick="showLibrary()">فتح مكتبتي</button></div>
     </div>
     <div id="workspaceTool" style="margin-top:14px"></div>
@@ -556,6 +556,7 @@ const SUPABASE_URL = "https://vcficgzaqothvluxfugp.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_eCSo8W0Bg4KlhCv4mlmVyQ_lHqHQHgG";
 let sb = null, currentUser = null, profile = null, isAdmin = false, isStaff = false, authMode = "login", activeVoiceRecognition = null;
 let lawyersCache = [], propertiesCache = [];
+let holdVoiceRecognition=null,holdVoiceActive=false,holdVoiceFinal="";
 let adminUsersCache=[];
 
 const $ = id => document.getElementById(id);
@@ -1273,6 +1274,7 @@ async function submitApplication(e){
 async function submitProperty(e){
   e.preventDefault();if(!currentUser||profile?.status!=="approved"){showGlobal("يلزم تسجيل الدخول واعتماد حساب الوسيط أولاً.","warn");return;}
   if(!ready())return;
+  if(!await requireLawyerOfficeAccess())return;
   const {data:agent,error:agentErr}=await sb.from("real_estate_agents").select("id").eq("user_id",currentUser.id).eq("approved",true).maybeSingle();
   if(agentErr||!agent){showGlobal("لم يتم العثور على ملف وسيط معتمد لهذا الحساب.","error");return;}
   const {error}=await sb.from("properties").insert({agent_id:agent.id,title:$("propertyTitle").value.trim(),description:$("propertyDescription").value.trim(),property_type:$("propertyType").value,transaction_type:$("transactionType").value,city:$("propertyCity").value.trim(),price:$("propertyPrice").value?Number($("propertyPrice").value):null,status:"pending"});
@@ -1466,6 +1468,31 @@ async function replyMessage(id){
   const {error}=await sb.from("contact_messages").update({admin_reply:reply,status:"closed"}).eq("id",id);
   if(error){showGlobal("تعذر حفظ الرد: "+error.message,"error");return;}
   loadAdminData();showGlobal("تم حفظ رد الإدارة وإغلاق الطلب.","success");
+}
+function showVoiceDocument(kind){
+ const title=kind==="judgment"?"كتابة الحكم بالصوت":"كتابة محضر الجلسة بالصوت";
+ $("workspaceTool").innerHTML='<div class="card"><h3>'+title+'</h3><div class="field"><label>عنوان المستند</label><input id="voiceDocTitle" value="'+title+'"></div><div class="notice">اضغط باستمرار على زر التسجيل وتحدث. يستمر استقبال الكلام حتى رفع الإصبع أو الضغط على إيقاف التسجيل. راجع النص قبل الطباعة.</div><div class="row"><button class="btn" onpointerdown="beginHoldVoice(event)" onpointerup="endHoldVoice()" onpointerleave="endHoldVoice()" onpointercancel="endHoldVoice()">اضغط باستمرار للتحدث</button><button class="btn danger" onclick="endHoldVoice()">إيقاف التسجيل</button><button class="btn light" onclick="printVoiceDocument()">طباعة الحكم / المحضر</button></div><p id="holdVoiceStatus" class="muted small">جاهز للتسجيل.</p><div class="field"><label>النص — قابل للتعديل</label><textarea id="holdVoiceText" rows="14" placeholder="سيظهر النص هنا..."></textarea></div></div>';
+ holdVoiceFinal="";
+}
+function beginHoldVoice(e){
+ if(e)e.preventDefault();if(holdVoiceActive)return;
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Speech){showGlobal("التعرف الصوتي غير مدعوم في هذا المتصفح. جرّب Chrome.","error");return;}
+ holdVoiceActive=true;
+ if(!holdVoiceRecognition){
+  holdVoiceRecognition=new Speech();holdVoiceRecognition.lang="ar-SA";holdVoiceRecognition.continuous=true;holdVoiceRecognition.interimResults=true;
+  holdVoiceRecognition.onresult=function(ev){let interim="";for(let i=ev.resultIndex;i<ev.results.length;i++){const t=ev.results[i][0].transcript;if(ev.results[i].isFinal)holdVoiceFinal+=t+" ";else interim+=t;}if($("holdVoiceText"))$("holdVoiceText").value=holdVoiceFinal+interim;};
+  holdVoiceRecognition.onerror=function(ev){if($("holdVoiceStatus"))$("holdVoiceStatus").textContent="تعذر التسجيل: "+ev.error;};
+  holdVoiceRecognition.onend=function(){if(holdVoiceActive){try{holdVoiceRecognition.start();}catch(err){}}else if($("holdVoiceStatus"))$("holdVoiceStatus").textContent="تم إيقاف التسجيل.";};
+ }
+ try{holdVoiceRecognition.start();$("holdVoiceStatus").textContent="التسجيل مستمر — ارفع إصبعك للإيقاف.";}catch(err){holdVoiceActive=false;$("holdVoiceStatus").textContent=err.message;}
+}
+function endHoldVoice(){holdVoiceActive=false;try{if(holdVoiceRecognition)holdVoiceRecognition.stop();}catch(e){}}
+function printVoiceDocument(){
+ const title=$("voiceDocTitle")?.value||"مستند قانوني",body=$("holdVoiceText")?.value||"";
+ const w=window.open("","_blank");if(!w){showGlobal("اسمح بالنوافذ المنبثقة للطباعة.","warn");return;}
+ w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{font-family:Tahoma,Arial;padding:35px;line-height:2;white-space:pre-wrap}h2{text-align:center}</style><h2>'+esc(title)+'</h2><div>'+esc(body)+'</div></html>');
+ w.document.close();w.focus();w.print();
 }
 /* مفكرة قانونية محلية مع فصل المفكرة حسب معرف المستخدم في المتصفح الحالي.
    ليست بديلاً عن التخزين السحابي أو النسخ الاحتياطي. */
