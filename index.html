@@ -577,6 +577,10 @@ function notify(msg,type="success"){
   else showGlobal(msg,type);
 }
 function go(name){
+  if(currentUser&&!isAdmin&&!isStaff&&profile?.status!=="approved"&&name!=="home"){
+    showGlobal("حسابك قيد مراجعة الإدارة. لن تتمكن من استخدام خدمات المنصة حتى اعتماد الحساب.","warn");
+    return;
+  }
   document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
   document.querySelectorAll("#mainTabs .tab").forEach(t=>t.classList.toggle("active",t.dataset.panel===name));
   $("panel-"+name)?.classList.add("active");
@@ -639,7 +643,9 @@ async function submitAuth(e){
   try{
     if(authMode==="login"){
       const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;
-      currentUser=data.user;await loadProfile();closeModal();notify("تم تسجيل الدخول.","success");
+      currentUser=data.user;await loadProfile();closeModal();
+      if(isAdmin||isStaff||profile?.status==="approved")notify("تم تسجيل الدخول.","success");
+      else showGlobal(profile?.status==="rejected"?"تم رفض طلب الحساب. تواصل مع الإدارة.":profile?.status==="suspended"?"تم إيقاف الحساب من الإدارة. تواصل مع الإدارة.":"تم تسجيل الدخول، لكن حسابك موقوف مؤقتاً حتى موافقة الإدارة. ستتمكن من استخدام الخدمات بعد الاعتماد.","warn");
     }else{
       const name=$("fullName").value.trim(),phone=$("phone").value.trim(),type=$("accountType").value;
       if(!name){throw new Error("يرجى إدخال الاسم الكامل.");}
@@ -649,7 +655,7 @@ async function submitAuth(e){
         // ينشئ مشغّل قاعدة البيانات الملف الشخصي تلقائياً؛ لا نكتب مباشرة في profiles.
         if(data.session){
           await loadProfile();closeModal();
-          notify("تم إنشاء الحساب وتسجيل الدخول مباشرة. سيبقى الحساب المهني قيد المراجعة حتى اعتماد الإدارة.","success");
+          showGlobal("تم إنشاء الحساب بنجاح. حسابك الآن قيد مراجعة الإدارة، ولن تتاح خدمات المنصة إلا بعد الموافقة.","warn");
         } else {
           currentUser=null;
           showGlobal("تم إنشاء الحساب، لكن خدمة Supabase ما زالت تشترط تأكيد البريد. أوقف خيار Confirm email من إعدادات المصادقة في Supabase ثم أعد المحاولة.","warn");
@@ -705,8 +711,20 @@ function updateHeader(){
   $("menuLegalTools").classList.toggle("hidden",isStaff&&!isAdmin);
   $("menuSettings").classList.toggle("hidden",isStaff&&!isAdmin);
   $("menuStaffMessages").classList.toggle("hidden",!isStaff&&!isAdmin);
-  if(currentUser)prepareWorkspace();
+  const approvalPending=!!currentUser&&!isAdmin&&!isStaff&&profile?.status!=="approved";
+  document.querySelectorAll("#mainTabs .tab").forEach(t=>t.classList.toggle("hidden",approvalPending&&t.dataset.panel!=="home"));
+  $("workspaceTab").classList.toggle("hidden",approvalPending||!currentUser||isStaff&&!isAdmin);
+  $("profileTab").classList.toggle("hidden",approvalPending||!currentUser||isStaff&&!isAdmin);
+  $("menuProfile").classList.toggle("hidden",approvalPending||isStaff&&!isAdmin);
+  $("menuLegalTools").classList.toggle("hidden",approvalPending||isStaff&&!isAdmin);
+  $("menuSettings").classList.toggle("hidden",approvalPending||isStaff&&!isAdmin);
+  if(currentUser&&!approvalPending)prepareWorkspace();
   renderPostComposer();
+  if(approvalPending){
+    document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+    $("panel-home")?.classList.add("active");
+    showGlobal(profile?.status==="rejected"?"تم رفض طلب الحساب. تواصل مع الإدارة لمعرفة الإجراء المطلوب.":profile?.status==="suspended"?"تم إيقاف الحساب من الإدارة. يرجى التواصل مع الإدارة.":"حسابك قيد مراجعة الإدارة. سيُفتح حسابك تلقائياً بعد الموافقة.","warn");
+  }
 }
 function accountTypeText(t){return ({lawyer:"محامٍ",agent:"وسيط عقاري",client:"عميل"})[t]||"عضو";}
 function avatarMarkup(p,small){var u=p&&p.avatar_path?sb.storage.from("profile-avatars").getPublicUrl(p.avatar_path).data.publicUrl:null;return u?'<img class="avatar '+(small||'')+'" src="'+esc(u)+'" alt="الصورة الشخصية">':'<span class="avatar '+(small||'')+'">'+esc((p&&p.full_name||"م").trim().charAt(0)||"م")+'</span>';}
