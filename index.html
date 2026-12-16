@@ -436,7 +436,7 @@
     <button class="tab" onclick="adminTab('subscriptions',this);loadServiceAdmin()">الاشتراكات والمدفوعات</button>
   </div>
   <div id="admin-users" class="admin-sub">
-    <div class="section-head"><h3>إدارة الحسابات</h3></div><div id="usersTable" class="table-wrap"></div>
+    <div class="section-head"><h3>إدارة الحسابات</h3></div><div class="field"><label>البحث عن حساب للتفعيل أو الإدارة</label><input id="adminUserSearch" placeholder="الاسم أو البريد أو نوع الحساب" oninput="renderAdminUsers()"></div><div class="row" style="margin:10px 0"><button class="btn light" onclick="bulkAdmin('approve')">اعتماد المحدد</button><button class="btn" onclick="bulkAdmin('activate')">تفعيل المحدد</button><button class="btn danger" onclick="bulkAdmin('delete')">حذف المحدد</button></div><div id="usersTable" class="table-wrap"></div>
   </div>
   <div id="admin-applications" class="admin-sub hidden">
     <div class="section-head"><h3>طلبات المحامين والوسطاء</h3></div><div id="applicationsTable" class="list"></div>
@@ -556,6 +556,7 @@ const SUPABASE_URL = "https://vcficgzaqothvluxfugp.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_eCSo8W0Bg4KlhCv4mlmVyQ_lHqHQHgG";
 let sb = null, currentUser = null, profile = null, isAdmin = false, isStaff = false, authMode = "login", activeVoiceRecognition = null;
 let lawyersCache = [], propertiesCache = [];
+let adminUsersCache=[];
 
 const $ = id => document.getElementById(id);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
