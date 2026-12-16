@@ -584,6 +584,14 @@ function go(name){
     showGlobal("حسابك قيد مراجعة الإدارة. لن تتمكن من استخدام خدمات المنصة حتى اعتماد الحساب.","warn");
     return;
   }
+  if(currentUser&&!isAdmin&&!isStaff&&profile?.status==="approved"&&!profile?.activated_at&&!["home","workspace","contact","announcements","lawyers","properties","feed","library"].includes(name)){
+    showGlobal("تم اعتماد الحساب، لكن الخدمات متوقفة حتى تفعيلها من الإدارة. راجع رسالة الترحيب في مساحتي.","warn");
+    go("workspace");return;
+  }
+  const role=profile?.account_type,trialEnd=profile?.trial_ends_at?new Date(profile.trial_ends_at).getTime():0,paidEnd=profile?.subscription_until?new Date(profile.subscription_until).getTime():0;
+  if(currentUser&&!isAdmin&&!isStaff&&["lawyer","judge","agent"].includes(role)&&profile?.activated_at&&trialEnd<=Date.now()&&paidEnd<=Date.now()&&["legalTools","chats"].includes(name)){
+    showGlobal("انتهت الفترة التجريبية أو الاشتراك. افتح مساحتي لتجديد الخدمة.","warn");go("workspace");return;
+  }
   document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
   document.querySelectorAll("#mainTabs .tab").forEach(t=>t.classList.toggle("active",t.dataset.panel===name));
   $("panel-"+name)?.classList.add("active");
