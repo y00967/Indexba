@@ -599,7 +599,7 @@ function go(name){
     showGlobal("هذه الأدوات متاحة للمدير الرئيسي فقط.","error");
     return;
   }
-  if(currentUser&&!isAdmin&&!isStaff&&["rejected","suspended"].includes(profile?.status)&&!["home","contact"].includes(name)){
+  if(currentUser&&!isAdmin&&!isStaff&&profile?.status!=="approved"&&!["home","contact"].includes(name)){
     showGlobal(profile.status==="suspended"?"حسابك موقوف من الإدارة حالياً.":"تم رفض الحساب. تواصل مع الإدارة.","warn");
     return;
   }
@@ -738,7 +738,7 @@ function updateHeader(){
   $("menuLegalTools").classList.toggle("hidden",isStaff&&!isAdmin);
   $("menuSettings").classList.toggle("hidden",isStaff&&!isAdmin);
   $("menuStaffMessages").classList.toggle("hidden",!isStaff&&!isAdmin);
-  const approvalPending=!!currentUser&&!isAdmin&&!isStaff&&["rejected","suspended"].includes(profile?.status);
+  const approvalPending=!!currentUser&&!isAdmin&&!isStaff&&profile?.status!=="approved";
   const activationPending=false;
   document.querySelectorAll("#mainTabs .tab").forEach(t=>{
     const panel=t.dataset.panel;
