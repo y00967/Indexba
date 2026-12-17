@@ -758,7 +758,7 @@ function updateHeader(){
   if(approvalPending||activationPending){
     document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
     $("panel-home")?.classList.add("active");
-    const message=profile?.status==="rejected"?"تم رفض طلب الحساب. تواصل مع الإدارة لمعرفة الإجراء المطلوب.":profile?.status==="suspended"?"تم إيقاف الحساب من الإدارة. يرجى التواصل مع الإدارة.":activationPending?"تم اعتماد الحساب، لكنه غير مفعّل بعد. ستبقى خدمات المنصة محجوبة حتى تفعيله من الإدارة.":"حسابك قيد مراجعة الإدارة. لن تتاح الخدمات حتى اعتماد الحساب وتفعيله.";
+    const message=profile?.status==="rejected"?"تم رفض الحساب. تواصل مع الإدارة لمعرفة الإجراء المطلوب.":"تم إيقاف الحساب من الإدارة. يرجى التواصل مع الإدارة.";
     showGlobal(message,"warn");
   }
 }
