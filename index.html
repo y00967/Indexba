@@ -741,6 +741,8 @@ async function loadProfile(){
   updateHeader();
 }
 function updateHeader(){
+  // لوحة الإدارة وأزرار اعتماد الحسابات لا تظهر إلا للمدير الرئيسي.
+  $("panel-admin").classList.toggle("hidden",!isAdmin);
   $("userLabel").textContent=currentUser?(profile?.full_name||currentUser.email):"زائر";
   $("loginTop").classList.toggle("hidden",!!currentUser);$("registerTop").classList.toggle("hidden",!!currentUser);
   $("accountMenu").classList.toggle("hidden",!currentUser);
@@ -1355,6 +1357,7 @@ function adminStateBadge(condition,yes,no){
  return condition?'<span class="badge approved">'+yes+'</span>':'<span class="badge pending">'+no+'</span>';
 }
 function renderAdminUsers(){
+ if(!isAdmin){const table=$("usersTable");if(table)table.innerHTML="";return;}
  const q=($("adminUserSearch")?.value||"").trim().toLowerCase();
  const rows=adminUsersCache.filter(x=>[x.full_name,x.email,x.account_type,x.status,x.account_status].join(" ").toLowerCase().includes(q));
  const body=rows.map(x=>{
@@ -1429,6 +1432,7 @@ async function bulkAdmin(action){
  await loadAdminData();showGlobal("اكتملت معالجة الحسابات المحددة.","success");
 }
 function adminTab(name,btn){
+  if(!isAdmin){showGlobal("هذه الإجراءات متاحة للإدارة فقط.","error");return;}
   document.querySelectorAll(".admin-sub").forEach(x=>x.classList.add("hidden"));
   $("admin-"+name).classList.remove("hidden");
   if(name==="chats")loadConversations(true);
