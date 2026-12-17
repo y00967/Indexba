@@ -599,16 +599,12 @@ function go(name){
     showGlobal("هذه الأدوات متاحة للمدير الرئيسي فقط.","error");
     return;
   }
-  if(currentUser&&!isAdmin&&!isStaff&&profile?.status!=="approved"&&!["home","contact"].includes(name)){
-    showGlobal("حسابك قيد مراجعة الإدارة. لن تتمكن من استخدام المنصة حتى اعتماد الحساب وتفعيله.","warn");
+  if(currentUser&&!isAdmin&&!isStaff&&["rejected","suspended"].includes(profile?.status)&&!["home","contact"].includes(name)){
+    showGlobal(profile.status==="suspended"?"حسابك موقوف من الإدارة حالياً.":"تم رفض الحساب. تواصل مع الإدارة.","warn");
     return;
   }
   if(currentUser&&!isAdmin&&!isStaff&&profile?.status==="approved"&&!!profile?.activated_at&&profile?.service_access_enabled===false&&!["home","workspace","contact"].includes(name)){
     showGlobal("جميع خدمات حسابك موقوفة من الإدارة حالياً.","warn");
-    return;
-  }
-  if(currentUser&&!isAdmin&&!isStaff&&profile?.status==="approved"&&!profile?.activated_at&&!["home","workspace","contact"].includes(name)){
-    showGlobal("حسابك غير مفعّل حالياً. لن تتمكن من استخدام أي خدمة حتى تقوم الإدارة بتفعيله من لوحة التحكم.","warn");
     return;
   }
   document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
@@ -674,8 +670,8 @@ async function submitAuth(e){
     if(authMode==="login"){
       const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;
       currentUser=data.user;await loadProfile();closeModal();
-      if(isAdmin||isStaff||(profile?.status==="approved"&&!!profile?.activated_at&&profile?.service_access_enabled!==false))notify("تم تسجيل الدخول. خدمات الحساب متاحة ما دام مفعّلاً.","success");
-      else showGlobal(profile?.status==="rejected"?"تم رفض طلب الحساب. تواصل مع الإدارة.":profile?.status==="suspended"?"تم إيقاف الحساب من الإدارة. تواصل مع الإدارة.":profile?.status==="approved"?"تم تسجيل الدخول، لكن الحساب غير مفعّل. لن تتاح الخدمات حتى تفعيله من الإدارة.":"تم تسجيل الدخول، والحساب بانتظار مراجعة الإدارة واعتماده ثم تفعيله.","warn");
+      if(isAdmin||isStaff||(profile?.status==="approved"&&!!profile?.activated_at&&profile?.service_access_enabled!==false))notify("تم تسجيل الدخول بنجاح. حسابك مفعّل الآن والخدمات متاحة.","success");
+      else showGlobal(profile?.status==="rejected"?"تم رفض الحساب. تواصل مع الإدارة.":"تم إيقاف الحساب من الإدارة. تواصل مع الإدارة.","warn");
     }else{
       const name=$("fullName").value.trim(),phone=$("phone").value.trim(),type=$("accountType").value;
       if(!name){throw new Error("يرجى إدخال الاسم الكامل.");}
@@ -685,7 +681,7 @@ async function submitAuth(e){
         // ينشئ مشغّل قاعدة البيانات الملف الشخصي تلقائياً؛ لا نكتب مباشرة في profiles.
         if(data.session){
           await loadProfile();closeModal();
-          showGlobal("تم إنشاء الحساب بنجاح. حسابك الآن قيد مراجعة الإدارة، ولن تتاح خدمات المنصة إلا بعد الموافقة.","warn");
+          showGlobal("تم إنشاء الحساب بنجاح. حسابك مفعّل الآن ويمكنك استخدام خدمات المنصة مباشرةً.","success");
         } else {
           currentUser=null;
           showGlobal("تم إنشاء الحساب، لكن خدمة Supabase ما زالت تشترط تأكيد البريد. أوقف خيار Confirm email من إعدادات المصادقة في Supabase ثم أعد المحاولة.","warn");
@@ -742,8 +738,8 @@ function updateHeader(){
   $("menuLegalTools").classList.toggle("hidden",isStaff&&!isAdmin);
   $("menuSettings").classList.toggle("hidden",isStaff&&!isAdmin);
   $("menuStaffMessages").classList.toggle("hidden",!isStaff&&!isAdmin);
-  const approvalPending=!!currentUser&&!isAdmin&&!isStaff&&profile?.status!=="approved";
-  const activationPending=!!currentUser&&!isAdmin&&!isStaff&&profile?.status==="approved"&&!profile?.activated_at;
+  const approvalPending=!!currentUser&&!isAdmin&&!isStaff&&["rejected","suspended"].includes(profile?.status);
+  const activationPending=false;
   document.querySelectorAll("#mainTabs .tab").forEach(t=>{
     const panel=t.dataset.panel;
     t.classList.toggle("hidden",approvalPending&&!["home","contact"].includes(panel)||activationPending&&!["home","workspace","contact"].includes(panel));
@@ -1274,14 +1270,14 @@ function prepareWorkspace(){
  const professional=["lawyer","judge"].includes(profile?.account_type);
  $("welcomeActivation").classList.toggle("hidden",!approved||activated);
  $("welcomeActivation").innerHTML=approved&&!activated?"مرحباً بك في منصة مستشارك. تم اعتماد حسابك، والخدمات متوقفة حتى تفعيلها من الإدارة. يرجى التواصل على واتساب أو برسالة نصية إلى <b>+967775530799</b> وإرسال عنوان بريدك الإلكتروني لتفعيل الصفحة.":"";
- $("workspaceStatus").textContent=!approved?"حسابك قيد مراجعة الإدارة.":!activated?"تم اعتماد الحساب وبانتظار تفعيل الخدمات من الإدارة.":!entitled?"الخدمات موقوفة من الإدارة. يرجى التواصل معها.":"الخدمات مفعلة دون مدة انتهاء، وتظل متاحة حتى توقفها الإدارة.";
+ $("workspaceStatus").textContent=!approved?"حالة الحساب غير معتمدة.":!activated?"الحساب غير مفعّل. يرجى التواصل مع الإدارة.":!entitled?"الخدمات موقوفة من الإدارة. يرجى التواصل معها.":"حسابك مفعّل، وخدمات المنصة متاحة حتى توقفها الإدارة.";
  $("professionalAccessPanel").classList.toggle("hidden",!approved||!professional||!activated);
  $("agentAccessPanel").classList.toggle("hidden",!approved||profile?.account_type!=="agent"||!activated);
  $("lawyerTools").classList.toggle("hidden",!approved||!entitled||!professional);
  $("lawyerToolGrid").classList.toggle("hidden",!entitled);
  $("agentTools").classList.toggle("hidden",!approved||!entitled||profile?.account_type!=="agent");
  $("agentPropertyFormArea").classList.toggle("hidden",!entitled);
- $("applicationArea").classList.toggle("hidden",!currentUser||!["lawyer","agent"].includes(profile?.account_type)||approved);
+ $("applicationArea").classList.toggle("hidden",!currentUser||!["lawyer","agent"].includes(profile?.account_type));
  if(approved&&professional&&activated)renderServiceSubscriptionPanel();
  if(approved&&profile?.account_type==="agent"&&activated)renderAgentSubscriptionPanel();
 }
