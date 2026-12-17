@@ -450,7 +450,7 @@
     <button class="tab" onclick="adminTab('subscriptions',this);loadServiceAdmin()">الاشتراكات والمدفوعات</button>
   </div>
   <div id="admin-users" class="admin-sub">
-    <div class="section-head"><h3>إدارة الحسابات</h3></div><div class="field"><label>البحث عن حساب للتفعيل أو الإدارة</label><input id="adminUserSearch" placeholder="الاسم أو البريد أو نوع الحساب" oninput="renderAdminUsers()"></div><div class="row" style="margin:10px 0"><button class="btn light" onclick="bulkAdmin('approve')">اعتماد المحدد</button><button class="btn" onclick="bulkAdmin('activate')">تفعيل المحدد</button><button class="btn danger" onclick="bulkAdmin('delete')">حذف المحدد</button></div><div id="usersTable" class="table-wrap"></div>
+    <div class="section-head"><h3>إدارة الحسابات</h3></div><div class="field"><label>البحث عن حساب للتفعيل أو الإدارة</label><input id="adminUserSearch" placeholder="الاسم أو البريد أو نوع الحساب" oninput="renderAdminUsers()"></div><div class="row" style="margin:10px 0"><button class="btn light" onclick="bulkAdmin('approve')">اعتماد المحدد</button><button class="btn danger" onclick="bulkAdmin('unapprove')">عدم اعتماد المحدد</button><button class="btn" onclick="bulkAdmin('activate')">تفعيل المحدد</button><button class="btn danger" onclick="bulkAdmin('delete')">حذف المحدد</button></div><div id="usersTable" class="table-wrap"></div>
   </div>
   <div id="admin-applications" class="admin-sub hidden">
     <div class="section-head"><h3>طلبات المحامين والوسطاء</h3></div><div id="applicationsTable" class="list"></div>
@@ -1363,7 +1363,7 @@ function renderAdminUsers(){
   const approved=x.status==="approved";
   const activationCell=activated?adminStateBadge(true,"مفعّل","غير مفعّل"):adminStateBadge(false,"مفعّل","بانتظار التفعيل");
   const activationButton=activated?'<button class="btn light" disabled>مفعّل بالفعل</button>':'<button class="btn" data-id="'+x.id+'" onclick="activateAccount(this.dataset.id)">'+(approved?"تفعيل الآن":"اعتماد وتفعيل")+'</button>';
-  return '<tr><td><input type="checkbox" class="admin-user-check" value="'+x.id+'"></td><td>'+esc(x.full_name||"—")+'</td><td>'+esc(x.email||"—")+'</td><td>'+esc(accountTypeText(x.account_type))+'</td><td>'+activationCell+'</td><td>'+adminStateBadge(approved,"معتمد","غير معتمد")+'</td><td>'+adminStateBadge(stopped,"مغلقة","مفتوحة")+'</td><td>'+(stopped?'<button class="btn light" data-id="'+x.id+'" onclick="suspendUserAccount(this.dataset.id,false)">فتح الصفحة</button>':'<button class="btn danger" data-id="'+x.id+'" onclick="suspendUserAccount(this.dataset.id,true)">إغلاق الصفحة</button>')+' <button class="btn light" data-id="'+x.id+'" data-status="approved" onclick="changeUserStatus(this.dataset.id,this.dataset.status)">اعتماد فقط</button> '+activationButton+' <button class="btn danger" data-id="'+x.id+'" onclick="deleteAccount(this.dataset.id)">حذف</button></td></tr>';
+  return '<tr><td><input type="checkbox" class="admin-user-check" value="'+x.id+'"></td><td>'+esc(x.full_name||"—")+'</td><td>'+esc(x.email||"—")+'</td><td>'+esc(accountTypeText(x.account_type))+'</td><td>'+activationCell+'</td><td>'+adminStateBadge(approved,"معتمد","غير معتمد")+'</td><td>'+adminStateBadge(stopped,"مغلقة","مفتوحة")+'</td><td>'+(stopped?'<button class="btn light" data-id="'+x.id+'" onclick="suspendUserAccount(this.dataset.id,false)">فتح الصفحة</button>':'<button class="btn danger" data-id="'+x.id+'" onclick="suspendUserAccount(this.dataset.id,true)">إغلاق الصفحة</button>')+' <button class="btn '+(approved?'danger':'light')+'" data-id="'+x.id+'" data-status="'+(approved?'pending':'approved')+'" onclick="changeUserStatus(this.dataset.id,this.dataset.status)">'+(approved?'عدم اعتماد':'اعتماد')+'</button> '+activationButton+' <button class="btn danger" data-id="'+x.id+'" onclick="deleteAccount(this.dataset.id)">حذف</button></td></tr>';
  }).join("");
  $("usersTable").innerHTML=rows.length?'<div class="muted small" style="margin:6px 0">حالة التفعيل ظاهرة في العمود الخامس. على الهاتف اسحب الجدول أفقياً لعرض جميع الأعمدة.</div><table><thead><tr><th><input type="checkbox" onchange="document.querySelectorAll(\'.admin-user-check\').forEach(x=>x.checked=this.checked)"></th><th>الاسم</th><th>البريد</th><th>النوع</th><th>حالة التفعيل</th><th>حالة الاعتماد</th><th>حالة الصفحة</th><th>الإجراء</th></tr></thead><tbody>'+body+'</tbody></table>':'<div class="empty">لا توجد حسابات مطابقة.</div>';
 }
@@ -1422,7 +1422,7 @@ async function bulkAdmin(action){
  if(!ids.length){showGlobal("حدد حساباً واحداً على الأقل.","warn");return;}
  if(action==="delete"&&!confirm("حذف الحسابات المحددة نهائياً؟"))return;
  for(const id of ids){
-  if(action==="approve"){const r=await sb.rpc("admin_set_profile_status",{target_user_id:id,new_status:"approved"});if(r.error)showGlobal(r.error.message,"error");}
+  if(action==="approve"||action==="unapprove"){const r=await sb.rpc("admin_set_profile_status",{target_user_id:id,new_status:action==="approve"?"approved":"pending"});if(r.error)showGlobal(r.error.message,"error");}
   else if(action==="activate"){const r=await sb.rpc("admin_activate_account",{target_user_id:id});if(r.error)showGlobal(r.error.message,"error");}
   else if(action==="delete"){const r=await sb.rpc("admin_delete_account",{target_user_id:id});if(r.error)showGlobal(r.error.message,"error");}
  }
