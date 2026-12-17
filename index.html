@@ -1349,18 +1349,18 @@ function renderAdminUsers(){
   const approved=x.status==="approved";
   const activationCell=activated?adminStateBadge(true,"مفعّل","غير مفعّل"):adminStateBadge(false,"مفعّل","بانتظار التفعيل");
   const activationButton=activated?'<button class="btn light" disabled>مفعّل بالفعل</button>':'<button class="btn" data-id="'+x.id+'" onclick="activateAccount(this.dataset.id)">'+(approved?"تفعيل الآن":"اعتماد وتفعيل")+'</button>';
-  return '<tr><td><input type="checkbox" class="admin-user-check" value="'+x.id+'"></td><td>'+esc(x.full_name||"—")+'</td><td>'+esc(x.email||"—")+'</td><td>'+esc(accountTypeText(x.account_type))+'</td><td>'+activationCell+'</td><td>'+adminStateBadge(approved,"معتمد","غير معتمد")+'</td><td>'+adminStateBadge(stopped,"موقوف","غير موقوف")+'</td><td>'+(stopped?'<button class="btn light" data-id="'+x.id+'" onclick="suspendUserAccount(this.dataset.id,false)">رفع الإيقاف</button>':'<button class="btn danger" data-id="'+x.id+'" onclick="suspendUserAccount(this.dataset.id,true)">وقف الحساب</button>')+' <button class="btn light" data-id="'+x.id+'" data-status="approved" onclick="changeUserStatus(this.dataset.id,this.dataset.status)">اعتماد فقط</button> '+activationButton+' <button class="btn danger" data-id="'+x.id+'" onclick="deleteAccount(this.dataset.id)">حذف</button></td></tr>';
+  return '<tr><td><input type="checkbox" class="admin-user-check" value="'+x.id+'"></td><td>'+esc(x.full_name||"—")+'</td><td>'+esc(x.email||"—")+'</td><td>'+esc(accountTypeText(x.account_type))+'</td><td>'+activationCell+'</td><td>'+adminStateBadge(approved,"معتمد","غير معتمد")+'</td><td>'+adminStateBadge(stopped,"موقوف","غير موقوف")+'</td><td>'+(stopped?'<button class="btn light" data-id="'+x.id+'" onclick="suspendUserAccount(this.dataset.id,false)">فتح الصفحة</button>':'<button class="btn danger" data-id="'+x.id+'" onclick="suspendUserAccount(this.dataset.id,true)">إغلاق الصفحة</button>')+' <button class="btn light" data-id="'+x.id+'" data-status="approved" onclick="changeUserStatus(this.dataset.id,this.dataset.status)">اعتماد فقط</button> '+activationButton+' <button class="btn danger" data-id="'+x.id+'" onclick="deleteAccount(this.dataset.id)">حذف</button></td></tr>';
  }).join("");
  $("usersTable").innerHTML=rows.length?'<div class="muted small" style="margin:6px 0">حالة التفعيل ظاهرة في العمود الخامس. على الهاتف اسحب الجدول أفقياً لعرض جميع الأعمدة.</div><table><thead><tr><th><input type="checkbox" onchange="document.querySelectorAll(\'.admin-user-check\').forEach(x=>x.checked=this.checked)"></th><th>الاسم</th><th>البريد</th><th>النوع</th><th>حالة التفعيل</th><th>حالة الاعتماد</th><th>حالة الإيقاف</th><th>الإجراء</th></tr></thead><tbody>'+body+'</tbody></table>':'<div class="empty">لا توجد حسابات مطابقة.</div>';
 }
 async function suspendUserAccount(id, suspend){
  if(!isAdmin)return;
- const question=suspend?"هل تريد إيقاف هذا الحساب ومنع صاحبه من استخدام خدمات المنصة؟":"هل تريد رفع الإيقاف؟ سيعود الحساب إلى حالة قيد المراجعة، ويمكنك اعتماده مجدداً عند الحاجة.";
+ const question=suspend?"هل تريد إغلاق صفحة هذا الحساب ومنع صاحبه من استخدام خدمات المنصة؟":"هل تريد فتح صفحة هذا الحساب وإعادة إتاحة خدماته؟";
  if(!confirm(question))return;
  const {error}=await sb.rpc("admin_set_profile_status",{target_user_id:id,new_status:suspend?"suspended":"pending"});
  if(error){showGlobal("تعذر "+(suspend?"إيقاف":"رفع إيقاف")+" الحساب: "+error.message,"error");return;}
  await loadAdminData();
- showGlobal(suspend?"تم إيقاف الحساب بنجاح.":"تم رفع الإيقاف وإعادة الحساب إلى قيد المراجعة.","success");
+ showGlobal(suspend?"تم إغلاق صفحة الحساب بنجاح.":"تم فتح صفحة الحساب وإتاحة خدماته.","success");
 }
 async function activateAccount(id){
  if(!isAdmin){showGlobal("هذه العملية متاحة للمدير الرئيسي فقط.","error");return;}
