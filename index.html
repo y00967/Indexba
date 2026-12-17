@@ -603,6 +603,10 @@ function go(name){
     showGlobal("حسابك قيد مراجعة الإدارة. لن تتمكن من استخدام المنصة حتى اعتماد الحساب وتفعيله.","warn");
     return;
   }
+  if(currentUser&&!isAdmin&&!isStaff&&profile?.status==="approved"&&!!profile?.activated_at&&profile?.service_access_enabled===false&&!["home","workspace","contact"].includes(name)){
+    showGlobal("جميع خدمات حسابك موقوفة من الإدارة حالياً.","warn");
+    return;
+  }
   if(currentUser&&!isAdmin&&!isStaff&&profile?.status==="approved"&&!profile?.activated_at&&!["home","workspace","contact"].includes(name)){
     showGlobal("حسابك غير مفعّل حالياً. لن تتمكن من استخدام أي خدمة حتى تقوم الإدارة بتفعيله من لوحة التحكم.","warn");
     return;
@@ -1319,7 +1323,7 @@ async function loadAdminData(){
   if(!isAdmin)return;
   $("usersTable").innerHTML='<div class="empty">جارٍ تحميل الحسابات...</div>';
   const [u,a,m,p,r]=await Promise.all([
-    sb.from("profiles").select("id,full_name,email,account_type,status,account_status,activated_at,created_at").order("created_at",{ascending:false}).limit(200),
+    sb.from("profiles").select("id,full_name,email,account_type,status,account_status,activated_at,service_access_enabled,created_at").order("created_at",{ascending:false}).limit(200),
     sb.from("lawyer_applications").select("id,user_id,license_number,license_card_path,specialty,city,application_status,created_at").order("created_at",{ascending:false}).limit(100),
     sb.from("contact_messages").select("id,user_id,subject,message,status,created_at").order("created_at",{ascending:false}).limit(100),
     sb.from("properties").select("id,status").limit(500),
@@ -1349,9 +1353,11 @@ function renderAdminUsers(){
   const approved=x.status==="approved";
   const activationCell=activated?adminStateBadge(true,"مفعّل","غير مفعّل"):adminStateBadge(false,"مفعّل","بانتظار التفعيل");
   const activationButton=activated?'<button class="btn light" disabled>مفعّل بالفعل</button>':'<button class="btn" data-id="'+x.id+'" onclick="activateAccount(this.dataset.id)">'+(approved?"تفعيل الآن":"اعتماد وتفعيل")+'</button>';
-  return '<tr><td><input type="checkbox" class="admin-user-check" value="'+x.id+'"></td><td>'+esc(x.full_name||"—")+'</td><td>'+esc(x.email||"—")+'</td><td>'+esc(accountTypeText(x.account_type))+'</td><td>'+activationCell+'</td><td>'+adminStateBadge(approved,"معتمد","غير معتمد")+'</td><td>'+adminStateBadge(stopped,"مغلقة","مفتوحة")+'</td><td>'+(stopped?'<button class="btn light" data-id="'+x.id+'" onclick="suspendUserAccount(this.dataset.id,false)">فتح الصفحة</button>':'<button class="btn danger" data-id="'+x.id+'" onclick="suspendUserAccount(this.dataset.id,true)">إغلاق الصفحة</button>')+' <button class="btn light" data-id="'+x.id+'" data-status="approved" onclick="changeUserStatus(this.dataset.id,this.dataset.status)">اعتماد فقط</button> '+activationButton+' <button class="btn danger" data-id="'+x.id+'" onclick="deleteAccount(this.dataset.id)">حذف</button></td></tr>';
+  const servicesOn=x.service_access_enabled===true;
+  const servicesButton=servicesOn?'<button class="btn danger" data-id="'+x.id+'" onclick="setAccountServices(this.dataset.id,false)">إيقاف تفعيل الخدمات</button>':'<button class="btn" data-id="'+x.id+'" onclick="setAccountServices(this.dataset.id,true)">تفعيل الخدمات</button>';
+  return '<tr><td><input type="checkbox" class="admin-user-check" value="'+x.id+'"></td><td>'+esc(x.full_name||"—")+'</td><td>'+esc(x.email||"—")+'</td><td>'+esc(accountTypeText(x.account_type))+'</td><td>'+activationCell+'</td><td>'+adminStateBadge(approved,"معتمد","غير معتمد")+'</td><td>'+adminStateBadge(stopped,"مغلقة","مفتوحة")+'</td><td>'+adminStateBadge(servicesOn,"مفعّلة","موقوفة")+'</td><td>'+servicesButton+' '+(stopped?'<button class="btn light" data-id="'+x.id+'" onclick="suspendUserAccount(this.dataset.id,false)">فتح الصفحة</button>':'<button class="btn danger" data-id="'+x.id+'" onclick="suspendUserAccount(this.dataset.id,true)">إغلاق الصفحة</button>')+' <button class="btn light" data-id="'+x.id+'" data-status="approved" onclick="changeUserStatus(this.dataset.id,this.dataset.status)">اعتماد فقط</button> '+activationButton+' <button class="btn danger" data-id="'+x.id+'" onclick="deleteAccount(this.dataset.id)">حذف</button></td></tr>';
  }).join("");
- $("usersTable").innerHTML=rows.length?'<div class="muted small" style="margin:6px 0">حالة التفعيل ظاهرة في العمود الخامس. على الهاتف اسحب الجدول أفقياً لعرض جميع الأعمدة.</div><table><thead><tr><th><input type="checkbox" onchange="document.querySelectorAll(\'.admin-user-check\').forEach(x=>x.checked=this.checked)"></th><th>الاسم</th><th>البريد</th><th>النوع</th><th>حالة التفعيل</th><th>حالة الاعتماد</th><th>حالة الصفحة</th><th>الإجراء</th></tr></thead><tbody>'+body+'</tbody></table>':'<div class="empty">لا توجد حسابات مطابقة.</div>';
+ $("usersTable").innerHTML=rows.length?'<div class="muted small" style="margin:6px 0">حالة التفعيل ظاهرة في العمود الخامس. على الهاتف اسحب الجدول أفقياً لعرض جميع الأعمدة.</div><table><thead><tr><th><input type="checkbox" onchange="document.querySelectorAll(\'.admin-user-check\').forEach(x=>x.checked=this.checked)"></th><th>الاسم</th><th>البريد</th><th>النوع</th><th>حالة التفعيل</th><th>حالة الاعتماد</th><th>حالة الصفحة</th><th>حالة الخدمات</th><th>الإجراء</th></tr></thead><tbody>'+body+'</tbody></table>':'<div class="empty">لا توجد حسابات مطابقة.</div>';
 }
 async function suspendUserAccount(id, suspend){
  if(!isAdmin)return;
@@ -1361,6 +1367,21 @@ async function suspendUserAccount(id, suspend){
  if(error){showGlobal("تعذر "+(suspend?"إيقاف":"رفع إيقاف")+" الحساب: "+error.message,"error");return;}
  await loadAdminData();
  showGlobal(suspend?"تم إغلاق صفحة الحساب بنجاح.":"تم فتح صفحة الحساب وإتاحة خدماته.","success");
+}
+async function setAccountServices(id, enabled){
+ if(!isAdmin){showGlobal("هذه العملية متاحة للإدارة فقط.","error");return;}
+ const user=adminUsersCache.find(x=>x.id===id);
+ if(!user){showGlobal("لم يتم العثور على الحساب. حدّث القائمة وحاول مجدداً.","error");return;}
+ if(enabled&&(user.status!=="approved"||!user.activated_at)){
+  showGlobal("يجب اعتماد الحساب وتفعيله أولاً قبل تشغيل خدماته.","warn");return;
+ }
+ const prompt=enabled?"هل تريد تفعيل جميع خدمات هذا الحساب؟":"هل تريد إيقاف جميع خدمات هذا الحساب؟";
+ if(!confirm(prompt))return;
+ const {error}=await sb.rpc("admin_set_service_access",{target_user_id:id,enabled});
+ if(error){showGlobal("تعذر "+(enabled?"تفعيل":"إيقاف")+" الخدمات: "+error.message,"error");return;}
+ await loadAdminData();
+ if(currentUser?.id===id&&profile)profile.service_access_enabled=enabled;
+ showGlobal(enabled?"تم تفعيل جميع خدمات الحساب.":"تم إيقاف جميع خدمات الحساب.","success");
 }
 async function activateAccount(id){
  if(!isAdmin){showGlobal("هذه العملية متاحة للمدير الرئيسي فقط.","error");return;}
