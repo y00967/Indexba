@@ -596,8 +596,12 @@ function notify(msg,type="success"){
   else showGlobal(msg,type);
 }
 function go(name){
-  if((name==="admin"||name==="staffMessages")&&!isAdmin){
-    showGlobal("هذه الأدوات متاحة للمدير الرئيسي فقط.","error");
+  if(name==="admin"&&!isAdmin){
+    showGlobal("لوحة الإدارة متاحة للمدير الرئيسي فقط.","error");
+    return;
+  }
+  if(name==="staffMessages"&&!isAdmin&&!isStaff){
+    showGlobal("صندوق الدعم متاح للموظفين المعتمدين فقط.","error");
     return;
   }
   if(currentUser&&!isAdmin&&!isStaff&&profile?.status!=="approved"&&!["home","contact"].includes(name)){
@@ -732,8 +736,8 @@ async function loadProfile(){
   const {data:adminData,error:adminError}=await sb.rpc("is_admin");
   isAdmin=!adminError&&adminData===true;
   const {data:staffData,error:staffError}=await sb.from("admin_staff").select("user_id").eq("user_id",currentUser.id).eq("active",true).maybeSingle();
-  // أدوات الإدارة محصورة بحساب المدير الرئيسي؛ لا تُمنح صلاحيات إدارة فرعية من الواجهة.
-  isStaff=false;
+  // الموظف النشط يحصل على صندوق الدعم فقط؛ لا تُمنح له صلاحيات الإدارة أو المحادثات الخاصة.
+  isStaff=!isAdmin&&!staffError&&!!staffData;
   updateHeader();
 }
 function updateHeader(){
