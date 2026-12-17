@@ -10,6 +10,7 @@ on:
       - 'icon.svg'
       - 'sw.js'
       - 'twa-manifest.json'
+      - 'scripts/validate-pwa.mjs'
       - '.github/workflows/twa-validation.yml'
 
 permissions:
@@ -21,19 +22,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Setup Java for Bubblewrap
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Validate PWA with Bubblewrap
+      - name: Validate production PWA and TWA configuration
         env:
-          CI: true
-        run: npx --yes @bubblewrap/cli@latest validate --url=https://indexba.vercel.app/
+          SITE_URL: https://indexba.vercel.app
+        run: node scripts/validate-pwa.mjs
