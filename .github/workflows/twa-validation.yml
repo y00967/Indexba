@@ -27,6 +27,13 @@ jobs:
         with:
           node-version: 22
 
+      - name: Setup Java for Bubblewrap
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Validate PWA with Bubblewrap
-        run: |
-          npx --yes @bubblewrap/cli@latest validate --url=https://indexba.vercel.app/
+        env:
+          CI: true
+        run: npx --yes @bubblewrap/cli@latest validate --url=https://indexba.vercel.app/
