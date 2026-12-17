@@ -526,8 +526,9 @@
    <div class="field"><label>البريد الإلكتروني</label><input id="authEmail" type="email" required autocomplete="email"></div>
    <div class="field"><label>كلمة المرور</label><input id="authPassword" type="password" required minlength="8" autocomplete="current-password"></div>
    <button class="btn" style="width:100%;margin-top:14px" id="authSubmit">دخول</button>
-   <button type="button" class="btn light" style="width:100%;margin-top:8px" onclick="resetPassword()">إرسال رابط إعادة تعيين كلمة المرور</button>
   </form>
+  <div class="auth-divider" style="display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--muted,#667085)"><span style="height:1px;background:var(--border,#ddd);flex:1"></span><span>أو</span><span style="height:1px;background:var(--border,#ddd);flex:1"></span></div>
+  <button type="button" class="btn light" id="googleAuthButton" style="width:100%" onclick="signInWithGoogle()"><span aria-hidden="true">G</span> المتابعة باستخدام حساب Google</button>
  </div>
 </div>
 
@@ -692,11 +693,20 @@ async function submitAuth(e){
   }catch(err){notify(err.message||"تعذر إتمام العملية.","error");}
   finally{$("authSubmit").disabled=false;}
 }
-async function resetPassword(){
-  if(!ready()){notify("تعذر الاتصال بخدمة الحسابات. حاول تحديث الصفحة.","error");return;}
-  const email=$("authEmail").value.trim();if(!email){notify("أدخل البريد الإلكتروني أولاً.","error");return;}
-  try{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;notify("إذا كان البريد مسجلاً، فسيصلك رابط آمن لإعادة تعيين كلمة المرور. افحص الوارد والرسائل غير المرغوب فيها.","success");}
-  catch(err){notify(err.message||"تعذر إرسال رابط الاستعادة. تحقق من إعدادات البريد في الخدمة.","error");}
+async function signInWithGoogle(){
+  if(!ready()){notify("تعذر الاتصال بخدمة الحسابات. حدّث الصفحة وحاول مجدداً.","error");return;}
+  const button=$("googleAuthButton");
+  if(button){button.disabled=true;button.textContent="جارٍ الانتقال إلى Google...";}
+  try{
+    const {error}=await sb.auth.signInWithOAuth({
+      provider:"google",
+      options:{redirectTo:location.origin+location.pathname}
+    });
+    if(error)throw error;
+  }catch(err){
+    notify(err.message||"تعذر بدء تسجيل الدخول بواسطة Google. تحقق من تفعيل مزود Google في Supabase.","error");
+    if(button){button.disabled=false;button.innerHTML='<span aria-hidden="true">G</span> المتابعة باستخدام حساب Google';}
+  }
 }
 async function logout(){if(ready())await sb.auth.signOut();currentUser=null;profile=null;isAdmin=false;isStaff=false;updateHeader();go("home");}
 function menuGo(panel){$("accountMenu")?.removeAttribute("open");if(panel==="profile"){openMyProfile();return;}if(!currentUser){openAuth("login");return;}if(panel==="staffMessages"&&!isStaff&&!isAdmin)return;go(panel);if(panel==="settings")renderSettingsAvatar();}
