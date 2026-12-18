@@ -1340,7 +1340,7 @@ function prepareWorkspace(){
  $("agentPropertyFormArea").classList.toggle("hidden",!entitled);
  $("applicationArea").classList.toggle("hidden",!currentUser||!["lawyer","agent"].includes(profile?.account_type)||approved);
  if(approved&&professional&&activated)renderServiceSubscriptionPanel();
- if(approved&&profile?.account_type==="agent"&&activated)renderAgentSubscriptionPanel();
+ if(approved&&profile?.account_type==="agent"&&activated)renderServiceSubscriptionPanel();
 }
 async function submitApplication(e){
   e.preventDefault();if(!currentUser){openAuth("login");return;}
