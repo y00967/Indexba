@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://indexba.vercel.app/sitemap.xml
+Sitemap: https://mstchrk.vercel.app/sitemap.xml
