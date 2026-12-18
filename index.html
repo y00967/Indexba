@@ -115,6 +115,7 @@
     <button class="btn ghost" id="loginTop" onclick="openAuth('login')">دخول</button>
     <button class="btn gold" id="registerTop" onclick="openAuth('register')">إنشاء حساب</button>
     <button class="btn light" id="installAppTop" type="button" onclick="installApp()">تثبيت التطبيق</button>
+    <button class="btn ghost" id="shareAppTop" type="button" onclick="shareApp()">مشاركة التطبيق</button>
     <details class="account-menu hidden" id="accountMenu"><summary>القائمة ☰</summary><div class="menu-pop">
       <button type="button" id="menuProfile" onclick="menuGo('profile')">الصفحة الشخصية</button>
       <button type="button" id="menuLegalTools" onclick="menuGo('legalTools')">الأدوات القانونية</button>
@@ -517,6 +518,8 @@
   <div class="modal-head"><h2 id="authTitle">تسجيل الدخول</h2><button class="icon-btn" onclick="closeModal()">✕</button></div>
   <div id="authNotice"></div>
   <div class="tabs"><button class="tab active" id="loginMode" onclick="setAuthMode('login')">دخول</button><button class="tab" id="registerMode" onclick="setAuthMode('register')">حساب جديد</button></div>
+  <button class="btn light" id="authWhatsAppRecovery" type="button" style="display:block;width:100%;margin:12px 0;padding:13px;font-weight:800;border:2px solid #d9b44a;color:#102a43;background:#fff9e8" onclick="requestPasswordRecoveryWhatsApp()">نسيت كلمة المرور؟ استعدها عبر واتساب الإدارة</button>
+  <p id="authRecoveryHint" class="muted small" style="margin:0 0 12px;text-align:center">أدخل بريد حسابك ثم اضغط الزر لطلب المساعدة في استعادة الوصول.</p>
   <form id="authForm" onsubmit="submitAuth(event)">
    <div id="registerFields" class="hidden">
     <div class="field"><label>الاسم الكامل</label><input id="fullName" maxlength="120"></div>
@@ -649,9 +652,49 @@ async function startVoiceInput(targetId){
   catch(err){activeVoiceRecognition=null;showGlobal("تعذر بدء الإملاء. تحقق من إذن الميكروفون.","error");}
 }
 function closeModal(){$("authModal").classList.remove("show");}
+function requestPasswordRecoveryWhatsApp(){
+  const email=$("authEmail")?.value.trim()||"";
+  const emailPattern=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if(!email||!emailPattern.test(email)){
+    notify("أدخل البريد الإلكتروني المرتبط بحسابك أولاً.","error");
+    $("authEmail")?.focus();
+    return;
+  }
+  const phone="967775530799";
+  const message="السلام عليكم، أطلب استعادة الوصول إلى حسابي في منصة مستشارك.\nالبريد الإلكتروني المرتبط بالحساب: "+email+"\nأرجو التحقق من هويتي وإرشادي إلى إعادة تعيين كلمة المرور. لن أرسل كلمة المرور عبر واتساب.";
+  const url="https://wa.me/"+phone+"?text="+encodeURIComponent(message);
+  window.open(url,"_blank","noopener,noreferrer");
+}
+
+function renderPublicationForm(){
+  $("librarySubmitCard")?.classList.toggle("hidden",!currentUser);
+  $("librarySubmitPrompt")?.classList.toggle("hidden",!!currentUser);
+  if(currentUser&&$("publicationAuthor")&&!$("publicationAuthor").value)$("publicationAuthor").value=profile?.full_name||"";
+}
+async function startVoiceInput(targetId){
+  if(activeVoiceRecognition){activeVoiceRecognition.stop();activeVoiceRecognition=null;showGlobal("تم إيقاف الإملاء الصوتي.","success");return;}
+  const target=$(targetId),Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!target)return;
+  if(["docEditor","legalMemoEditor","memoBody"].includes(targetId)&&["lawyer","judge"].includes(profile?.account_type)){
+    if(!currentUser||profile?.status!=="approved"){showGlobal("الإملاء الصوتي للمحامي ضمن اشتراك مكتب المحامي بعد اعتماد الحساب.","warn");return;}
+    if(!await requireLawyerOfficeAccess())return;
+  }
+  if(!Speech){showGlobal("الإملاء الصوتي غير مدعوم في هذا المتصفح. جرّب Chrome أو استخدم لوحة المفاتيح الصوتية في هاتفك.","warn");return;}
+  const recognition=new Speech();activeVoiceRecognition=recognition;recognition.lang="ar-SA";recognition.continuous=true;recognition.interimResults=true;
+  const editable=target.isContentEditable,original=editable?target.innerText:(target.value||"");let finalText="";
+  const write=value=>{if(editable)target.innerText=value;else target.value=value;};
+  recognition.onresult=event=>{let interim="";for(let i=event.resultIndex;i<event.results.length;i++){const part=event.results[i][0].transcript;if(event.results[i].isFinal)finalText+=part+" ";else interim+=part;}write(original+(original&&finalText?" ":"")+finalText+interim);};
+  recognition.onerror=event=>showGlobal("تعذر التقاط الصوت: "+(event.error||"تحقق من إذن الميكروفون واتصال الإنترنت."),"error");
+  recognition.onend=()=>{write((original+(original&&finalText?" ":"")+finalText).trim());if(activeVoiceRecognition===recognition)activeVoiceRecognition=null;};
+  try{recognition.start();showGlobal("الإملاء يعمل الآن. اضغط زر الميكروفون مرة أخرى لإيقافه.","success");}
+  catch(err){activeVoiceRecognition=null;showGlobal("تعذر بدء الإملاء. تحقق من إذن الميكروفون.","error");}
+}
+function closeModal(){$("authModal").classList.remove("show");}
 function setAuthMode(mode){
   authMode=mode; $("authTitle").textContent=mode==="login"?"تسجيل الدخول":"إنشاء حساب جديد";
   $("registerFields").classList.toggle("hidden",mode!=="register");
+  $("authWhatsAppRecovery").style.display=mode==="login"?"block":"none";
+  $("authRecoveryHint").style.display=mode==="login"?"block":"none";
   $("loginMode").classList.toggle("active",mode==="login");$("registerMode").classList.toggle("active",mode==="register");
   $("authSubmit").textContent=mode==="login"?"دخول":"إنشاء الحساب";$("authNotice").innerHTML="";
 }
@@ -2092,31 +2135,85 @@ async function sendChatMessage(e){
 
 
 let deferredInstallPrompt=null;
+function isAppInstalled(){
+  return window.matchMedia("(display-mode: standalone)").matches ||
+    window.matchMedia("(display-mode: fullscreen)").matches ||
+    navigator.standalone===true;
+}
+function showInstallHelp(message){
+  let box=$("installHelpMessage");
+  if(!box){
+    box=document.createElement("div");
+    box.id="installHelpMessage";
+    box.className="notice";
+    box.style.cssText="position:fixed;z-index:10030;bottom:16px;right:16px;left:16px;max-width:620px;margin:0 auto;box-shadow:0 8px 28px #102a4330";
+    document.body.appendChild(box);
+  }
+  box.innerHTML=esc(message)+" <button type=\"button\" class=\"btn light\" style=\"margin-inline-start:8px\" onclick=\"this.parentElement.remove()\">إغلاق</button>";
+  box.classList.remove("hidden");
+}
 window.addEventListener("beforeinstallprompt",event=>{
   event.preventDefault();
   deferredInstallPrompt=event;
+  const button=$("installAppTop");
+  if(button){button.disabled=false;button.textContent="تثبيت التطبيق";}
 });
 window.addEventListener("appinstalled",()=>{
   deferredInstallPrompt=null;
   const button=$("installAppTop");
   if(button){button.textContent="تم تثبيت التطبيق";button.disabled=true;}
+  showInstallHelp("تم تثبيت تطبيق مستشارك على جهازك بنجاح.");
 });
 async function installApp(){
-  if(window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true){
-    alert("تطبيق مستشارك مثبت بالفعل على هذا الجهاز.");
+  if(isAppInstalled()){
+    showInstallHelp("تطبيق مستشارك مثبت بالفعل على هذا الجهاز. يمكنك فتحه من الشاشة الرئيسية.");
     return;
   }
+  const button=$("installAppTop");
   if(deferredInstallPrompt){
-    deferredInstallPrompt.prompt();
-    const choice=await deferredInstallPrompt.userChoice;
-    if(choice?.outcome==="accepted"){
-      const button=$("installAppTop");
-      if(button)button.textContent="جارٍ تثبيت التطبيق...";
-    }
+    const promptEvent=deferredInstallPrompt;
     deferredInstallPrompt=null;
+    try{
+      await promptEvent.prompt();
+      const choice=await promptEvent.userChoice;
+      if(choice && choice.outcome==="accepted"){
+        if(button)button.textContent="جارٍ تثبيت التطبيق...";
+      }else{
+        if(button)button.textContent="إعادة محاولة التثبيت";
+        showInstallHelp("لم يتم تأكيد التثبيت. اضغط زر «تثبيت التطبيق» وحاول مرة أخرى.");
+      }
+    }catch(error){
+      if(button)button.textContent="إعادة محاولة التثبيت";
+      showInstallHelp("تعذر فتح نافذة التثبيت. افتح الموقع في Chrome ثم أعد المحاولة.");
+      console.warn("PWA install prompt:",error);
+    }
     return;
   }
-  alert("لتثبيت مستشارك: افتح قائمة المتصفح (⋮) ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». إذا لم يظهر الخيار، افتح الموقع من متصفح Chrome وتأكد من اتصال الإنترنت.");
+  const ua=navigator.userAgent||"";
+  const isIOS=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const isAndroid=/Android/i.test(ua);
+  if(isIOS){
+    showInstallHelp("لتثبيت مستشارك على iPhone أو iPad: افتح الموقع في Safari، واضغط زر المشاركة، ثم اختر «إضافة إلى الشاشة الرئيسية»، وبعدها اضغط «إضافة».");
+  }else if(isAndroid){
+    showInstallHelp("لتثبيت مستشارك: افتح هذه الصفحة في Google Chrome، واضغط قائمة ⋮، ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». إذا لم يظهر الخيار، حدّث الصفحة بعد قليل وتأكد من اتصال الإنترنت.");
+  }else{
+    showInstallHelp("لتثبيت مستشارك على الكمبيوتر: افتح الموقع في Chrome أو Edge، ثم اختر رمز التثبيت الذي يظهر بجانب شريط العنوان، أو افتح القائمة واختر «تثبيت مستشارك».");
+  }
+}
+async function shareApp(){
+  const shareData={title:"مستشارك",text:"حمّل وثبّت تطبيق مستشارك للخدمات القانونية والعقارية من هذا الرابط:",url:"https://indexba.vercel.app/"};
+  try{
+    if(navigator.share && (!navigator.canShare || navigator.canShare(shareData))){
+      await navigator.share(shareData);
+    }else if(navigator.clipboard && window.isSecureContext){
+      await navigator.clipboard.writeText(shareData.url);
+      alert("تم نسخ رابط مستشارك. أرسله الآن عبر واتساب أو أي تطبيق مراسلة.");
+    }else{
+      window.prompt("انسخ رابط مستشارك وأرسله إلى الجهاز الآخر:",shareData.url);
+    }
+  }catch(error){
+    if(error && error.name!=="AbortError") alert("تعذرت المشاركة تلقائيًا. يمكنك نسخ الرابط يدويًا: "+shareData.url);
+  }
 }
 $("year").textContent=new Date().getFullYear();
 const notificationSeenKey=()=> "mstchrk_notifications_seen_"+(currentUser?.id||"guest");
