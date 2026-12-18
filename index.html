@@ -496,7 +496,7 @@
 </div>
 <div id="admin-staff" class="admin-sub hidden">
     <div class="card"><h3>تعيين موظف للدعم والرد على الرسائل</h3><p class="muted">اختر حساباً مسجلاً مسبقاً في المنصة. لا تنشئ هذه الوظيفة حسابات دخول، وتمنح الموظف صلاحية الرد على طلبات الدعم فقط دون صلاحيات الإدارة.</p>
-      <div class="form-grid"><div class="field"><label>الحساب المراد تعيينه</label><select id="staffUserSelect"><option value="">جارٍ تحميل الحسابات...</option></select></div><div class="field" style="justify-content:end"><button class="btn" type="button" onclick="addStaffMember()">تعيين الموظف</button></div></div>
+      <div class="form-grid"><div class="field"><label>الحساب المراد تعيينه</label><select id="staffUserSelect"><option value="">جارٍ تحميل الحسابات...</option></select></div><div class="field"><label><input id="staffCanViewMessages" type="checkbox"> السماح بالاطلاع على المراسلات المباشرة (قراءة فقط)</label></div><div class="field" style="justify-content:end"><button class="btn" type="button" onclick="addStaffMember()">تعيين الموظف</button></div></div>
       <div id="staffAdminNotice"></div>
     </div>
     <div class="section-head"><h3>الموظفون المعينون</h3><button class="btn light" onclick="loadStaffManagement()">تحديث</button></div>
@@ -573,7 +573,7 @@
 */
 const SUPABASE_URL = "https://vcficgzaqothvluxfugp.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_eCSo8W0Bg4KlhCv4mlmVyQ_lHqHQHgG";
-let sb = null, currentUser = null, profile = null, isAdmin = false, isStaff = false, authMode = "login", activeVoiceRecognition = null;
+let sb = null, currentUser = null, profile = null, isAdmin = false, isStaff = false, canViewMessages = false, authMode = "login", activeVoiceRecognition = null;
 let lawyersCache = [], propertiesCache = [];
 let holdVoiceRecognition=null,holdVoiceActive=false,holdVoiceFinal="";
 let adminUsersCache=[];
@@ -624,7 +624,7 @@ function go(name){
   if(name==="admin"&&isAdmin)loadAdminData();
   if(name==="staffMessages"&&isStaff)loadStaffMessages();
   if(name==="legalTools"&&currentUser){loadLegalMemos();}
-  if(name==="chats"){if(isStaff&&!isAdmin){showGlobal("صلاحية الموظف لا تشمل المحادثات المباشرة.","warn");go("staffMessages");return;}loadConversations();subscribeChatInbox();}
+  if(name==="chats"){if(isStaff&&!isAdmin&&!canViewMessages){showGlobal("لا تملك صلاحية الاطلاع على المحادثات المباشرة.","warn");go("staffMessages");return;}loadConversations();subscribeChatInbox();}
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function openAuth(mode){setAuthMode(mode);$("authModal").classList.add("show");}
@@ -704,7 +704,7 @@ async function restoreSession(){
   else updateHeader();
   sb.auth.onAuthStateChange(async (event,session)=>{
     currentUser=session?.user||null;
-    if(currentUser) await loadProfile(); else {profile=null;isAdmin=false;updateHeader();}
+    if(currentUser) await loadProfile(); else {profile=null;isAdmin=false;isStaff=false;canViewMessages=false;updateHeader();}
     if(event==="PASSWORD_RECOVERY"){go("settings");const n=$("passwordNotice");if(n)n.innerHTML='<div class="notice success">تم التحقق من رابط الاستعادة. أدخل كلمة المرور الجديدة وأكدها ثم اضغط حفظ كلمة المرور.</div>';}
     startNotificationChecks();
   });
@@ -755,7 +755,7 @@ async function signInWithGoogle(){
     if(button){button.disabled=false;button.innerHTML='<span aria-hidden="true">G</span> المتابعة باستخدام حساب Google';}
   }
 }
-async function logout(){if(ready())await sb.auth.signOut();currentUser=null;profile=null;isAdmin=false;isStaff=false;updateHeader();go("home");}
+async function logout(){if(ready())await sb.auth.signOut();currentUser=null;profile=null;isAdmin=false;isStaff=false;canViewMessages=false;updateHeader();go("home");}
 function menuGo(panel){$("accountMenu")?.removeAttribute("open");if(panel==="profile"){openMyProfile();return;}if(!currentUser){openAuth("login");return;}if(panel==="staffMessages"&&!isStaff&&!isAdmin)return;go(panel);if(panel==="settings")renderSettingsAvatar();}
 function renderSettingsAvatar(){var el=$("settingsAvatarPreview");if(el)el.innerHTML=profile?avatarMarkup(profile,""):'<span class="avatar">👤</span>';var bio=$("settingsBio");if(bio)bio.value=profile?.bio||"";}
 async function saveSettingsBio(){if(!currentUser||!ready())return;var bio=$("settingsBio").value.trim();try{var res=await sb.from("profiles").update({bio}).eq("id",currentUser.id);if(res.error)throw res.error;if(profile)profile.bio=bio;$("settingsBioNotice").innerHTML='<div class="notice success">تم حفظ النبذة التعريفية.</div>';}catch(err){$("settingsBioNotice").innerHTML='<div class="notice error">تعذر حفظ النبذة: '+esc(err.message||err)+'</div>';}}
@@ -778,9 +778,9 @@ async function loadProfile(){
   if(error)console.warn("profile:",error.message);
   const {data:adminData,error:adminError}=await sb.rpc("is_admin");
   isAdmin=!adminError&&adminData===true;
-  const {data:staffData,error:staffError}=await sb.from("admin_staff").select("user_id").eq("user_id",currentUser.id).eq("active",true).maybeSingle();
-  // الموظف النشط يحصل على صندوق الدعم فقط؛ لا تُمنح له صلاحيات الإدارة أو المحادثات الخاصة.
+  const {data:staffData,error:staffError}=await sb.from("admin_staff").select("user_id,can_view_messages").eq("user_id",currentUser.id).eq("active",true).maybeSingle();
   isStaff=!isAdmin&&!staffError&&!!staffData;
+  canViewMessages=isAdmin||(!staffError&&!!staffData?.can_view_messages);
   updateHeader();
 }
 function updateHeader(){
@@ -792,7 +792,7 @@ function updateHeader(){
   // تسجيل الخروج موجود داخل القائمة العلوية ولا يحتاج إلى عنصر مستقل.
   $("workspaceTab").classList.toggle("hidden",!currentUser||isStaff&&!isAdmin);$("profileTab").classList.toggle("hidden",!currentUser||isStaff&&!isAdmin);
   $("adminTab").classList.toggle("hidden",!isAdmin);
-  $("chatsTab").classList.toggle("hidden",!currentUser&&!isAdmin||isStaff&&!isAdmin);
+  $("chatsTab").classList.toggle("hidden",(!currentUser&&!isAdmin)||(isStaff&&!isAdmin&&!canViewMessages));
   $("menuProfile").classList.toggle("hidden",isStaff&&!isAdmin);
   $("menuLegalTools").classList.toggle("hidden",isStaff&&!isAdmin);
   $("menuSettings").classList.toggle("hidden",isStaff&&!isAdmin);
@@ -1324,19 +1324,21 @@ async function loadMyMessages(){
 function prepareWorkspace(){
  const s=profile?.status||profile?.account_status||"pending";
  $("accountStatus").textContent=statusText(s);$("accountStatus").className="badge "+statusClass(s);
- const approved=s==="approved",activated=!!profile?.activated_at;
- const entitled=approved&&activated&&profile?.service_access_enabled!==false;
+ const approved=s==="approved",now=Date.now(),activated=!!profile?.activated_at;
+ const trialEnd=profile?.trial_ends_at?new Date(profile.trial_ends_at).getTime():0;
+ const paidEnd=profile?.subscription_until?new Date(profile.subscription_until).getTime():0;
+ const entitled=activated&&(profile?.account_type==="client"||trialEnd>now||paidEnd>now);
  const professional=["lawyer","judge"].includes(profile?.account_type);
  $("welcomeActivation").classList.toggle("hidden",!approved||activated);
  $("welcomeActivation").innerHTML=approved&&!activated?"مرحباً بك في منصة مستشارك. تم اعتماد حسابك، والخدمات متوقفة حتى تفعيلها من الإدارة. يرجى التواصل على واتساب أو برسالة نصية إلى <b>+967775530799</b> وإرسال عنوان بريدك الإلكتروني لتفعيل الصفحة.":"";
- $("workspaceStatus").textContent=!approved?"حالة الحساب غير معتمدة.":!activated?"الحساب غير مفعّل. يرجى التواصل مع الإدارة.":!entitled?"الخدمات موقوفة من الإدارة. يرجى التواصل معها.":"حسابك مفعّل، وخدمات المنصة متاحة حتى توقفها الإدارة.";
+ $("workspaceStatus").textContent=!approved?"حسابك قيد مراجعة الإدارة.":!activated?"تم اعتماد الحساب وبانتظار تفعيل الخدمات من الإدارة.":!entitled?"انتهت الفترة التجريبية أو الاشتراك؛ أوقفت الخدمات تلقائياً. يمكنك طلب التجديد.":"الخدمات المهنية مفعلة.";
  $("professionalAccessPanel").classList.toggle("hidden",!approved||!professional||!activated);
  $("agentAccessPanel").classList.toggle("hidden",!approved||profile?.account_type!=="agent"||!activated);
  $("lawyerTools").classList.toggle("hidden",!approved||!entitled||!professional);
  $("lawyerToolGrid").classList.toggle("hidden",!entitled);
  $("agentTools").classList.toggle("hidden",!approved||!entitled||profile?.account_type!=="agent");
  $("agentPropertyFormArea").classList.toggle("hidden",!entitled);
- $("applicationArea").classList.toggle("hidden",!currentUser||!["lawyer","agent"].includes(profile?.account_type));
+ $("applicationArea").classList.toggle("hidden",!currentUser||!["lawyer","agent"].includes(profile?.account_type)||approved);
  if(approved&&professional&&activated)renderServiceSubscriptionPanel();
  if(approved&&profile?.account_type==="agent"&&activated)renderAgentSubscriptionPanel();
 }
@@ -1512,21 +1514,24 @@ async function reviewLawyer(appId,userId,status){
 async function loadStaffManagement(){
  if(!isAdmin)return;
  const [staff,users]=await Promise.all([
-  sb.from("admin_staff").select("user_id,active,created_at").order("created_at",{ascending:false}),
+  sb.from("admin_staff").select("user_id,active,can_view_messages,created_at").order("created_at",{ascending:false}),
   sb.from("profiles").select("id,full_name,phone,account_type").order("full_name").limit(500)
  ]);
  const staffRows=staff.data||[],profiles=users.data||[],byId=new Map(profiles.map(p=>[p.id,p]));
  $("staffUserSelect").innerHTML='<option value="">اختر حساباً مسجلاً</option>'+profiles.filter(p=>!staffRows.some(x=>x.user_id===p.id)).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.full_name||"عضو")+' — '+esc(p.phone||"دون هاتف")+' — '+esc(accountTypeText(p.account_type))+'</option>').join("");
- $("staffMembersList").innerHTML=staff.error?'<div class="notice error">'+esc(staff.error.message)+'</div>':staffRows.length?staffRows.map(x=>{const p=byId.get(x.user_id)||{};return '<div class="list-item row between"><div><strong>'+esc(p.full_name||"حساب موظف")+'</strong><div class="muted small">'+esc(p.phone||"")+' • '+(x.active?"نشط":"موقوف")+'</div></div><button class="btn '+(x.active?"danger":"light")+'" onclick="toggleStaffMember(\''+x.user_id+'\','+(!x.active)+')">'+(x.active?"إيقاف الصلاحية":"إعادة التفعيل")+'</button></div>';}).join(""):'<div class="empty">لا يوجد موظفون معينون.</div>';
+ $("staffMembersList").innerHTML=staff.error?'<div class="notice error">'+esc(staff.error.message)+'</div>':staffRows.length?staffRows.map(x=>{const p=byId.get(x.user_id)||{};return '<div class="list-item"><div class="row between"><div><strong>'+esc(p.full_name||"حساب موظف")+'</strong><div class="muted small">'+esc(p.phone||"")+' • '+(x.active?"نشط":"موقوف")+' • '+(x.can_view_messages?"مصرح له بقراءة المراسلات":"لا يطلع على المراسلات")+'</div></div><button class="btn '+(x.active?"danger":"light")+'" onclick="toggleStaffMember(\''+x.user_id+'\','+(!x.active)+')">'+(x.active?"إيقاف الصلاحية":"إعادة التفعيل")+'</button></div><div class="row" style="margin-top:8px"><button class="btn light" onclick="toggleStaffMessageAccess(\''+x.user_id+'\','+(!x.can_view_messages)+')">'+(x.can_view_messages?"سحب صلاحية الاطلاع":"منح صلاحية الاطلاع")+'</button></div></div>';}).join(""):'<div class="empty">لا يوجد موظفون معينون.</div>';
  if(users.error)$("staffAdminNotice").innerHTML='<div class="notice error">'+esc(users.error.message)+'</div>';
 }
 async function addStaffMember(){
  if(!isAdmin)return;const uid=$("staffUserSelect").value;if(!uid){$("staffAdminNotice").innerHTML='<div class="notice warn">اختر حساباً أولاً.</div>';return;}
- const {error}=await sb.from("admin_staff").insert({user_id:uid,created_by:currentUser.id,active:true});
+ const {error}=await sb.from("admin_staff").insert({user_id:uid,created_by:currentUser.id,active:true,can_view_messages:$("staffCanViewMessages").checked});
  $("staffAdminNotice").innerHTML=error?'<div class="notice error">'+esc(error.message)+'</div>':'<div class="notice success">تم تعيين الموظف بصلاحية الدعم والرد على رسائل المستخدمين.</div>';await loadStaffManagement();
 }
 async function toggleStaffMember(uid,active){
  if(!isAdmin)return;const {error}=await sb.from("admin_staff").update({active}).eq("user_id",uid);if(error){showGlobal("تعذر تحديث صلاحية الموظف: "+error.message,"error");return;}await loadStaffManagement();
+}
+async function toggleStaffMessageAccess(uid,enabled){
+ if(!isAdmin)return;const {error}=await sb.from("admin_staff").update({can_view_messages:enabled}).eq("user_id",uid);if(error){showGlobal("تعذر تحديث صلاحية الاطلاع على المراسلات: "+error.message,"error");return;}await loadStaffManagement();showGlobal(enabled?"تم منح صلاحية الاطلاع على المراسلات للموظف.":"تم سحب صلاحية الاطلاع على المراسلات من الموظف.","success");
 }
 async function loadStaffMessages(){
  if(!isStaff&&!isAdmin)return;const el=$("staffMessagesList");if(!el)return;el.innerHTML='<div class="empty">جارٍ تحميل الرسائل...</div>';
@@ -1790,27 +1795,62 @@ function serviceCurrency(code){return code==="YER"?"ريال يمني":code;}
 function serviceDate(value){return value?new Date(value).toLocaleString("ar",{dateStyle:"medium"}):"—";}
 async function getLawyerOfficeAccess(){
  if(!currentUser)return {allowed:false};
- const active=profile?.status==="approved"&&!!profile?.activated_at&&profile?.service_access_enabled!==false;
- const serviceKey=profile?.account_type==="agent"?"real_estate_services":"lawyer_office";
- const {data:catalog,error}=await sb.from("service_catalog").select("title,price_amount,currency,duration_days,payment_instructions,is_active").eq("service_key",serviceKey).maybeSingle();
- if(error)throw error;
- return {allowed:active,mode:active?"permanent":"disabled",until:null,access:null,catalog};
+ const results=await Promise.all([
+  sb.from("service_access").select("trial_started_at,paid_until").eq("user_id",currentUser.id).eq("service_key",profile?.account_type==="agent"?"real_estate_services":"lawyer_office").maybeSingle(),
+  sb.from("service_catalog").select("title,price_amount,currency,duration_days,payment_instructions,is_active").eq("service_key",profile?.account_type==="agent"?"real_estate_services":"lawyer_office").maybeSingle()
+ ]);
+ if(results[0].error||results[1].error)throw new Error((results[0].error||results[1].error).message);
+ const a=results[0].data,c=results[1].data;
+ if(!a||!c||!c.is_active)return {allowed:false,access:a,catalog:c};
+ const now=Date.now();
+ // استخدم تاريخ انتهاء التجربة الذي تحدده الإدارة في الملف الشخصي، مع مهلة 30 يوماً كقيمة احتياطية للحسابات القديمة.
+ const configuredTrialEnd=profile?.trial_ends_at?new Date(profile.trial_ends_at).getTime():NaN;
+ const fallbackTrialDays=profile?.account_type==="agent"?60:30;
+ const fallbackTrialEnd=a.trial_started_at?new Date(a.trial_started_at).getTime()+fallbackTrialDays*86400000:0;
+ const trialEnd=Number.isFinite(configuredTrialEnd)&&configuredTrialEnd>0?configuredTrialEnd:fallbackTrialEnd;
+ const paidEnd=a.paid_until?new Date(a.paid_until).getTime():0;
+ if(now<trialEnd)return {allowed:true,mode:"trial",until:trialEnd,access:a,catalog:c};
+ if(paidEnd>now)return {allowed:true,mode:"paid",until:paidEnd,access:a,catalog:c};
+ return {allowed:false,mode:"expired",access:a,catalog:c};
 }
 async function renderServiceSubscriptionPanel(){
- const el=profile?.account_type==="agent"?$("agentAccessPanel"):($("professionalAccessPanel")||$("lawyerSubscriptionPanel"));
- if(!el||!currentUser)return;
- const state=await getLawyerOfficeAccess();
- el.innerHTML='<div class="section-head"><h3>حالة الخدمات المهنية</h3><span class="badge '+(state.allowed?'approved':'pending')+'">'+(state.allowed?'مفعّلة':'موقوفة')+'</span></div>'+
-  (state.allowed
-   ?'<div class="notice success">الخدمات مفعّلة دون مدة انتهاء. يمكنك الاستفادة منها ما دام حسابك معتمداً ومفعّلاً، حتى توقف الإدارة الحساب أو الخدمة.</div>'
-   :'<div class="notice warn">الخدمات غير متاحة حالياً. يلزم اعتماد الحساب وتفعيله، أو مراجعة الإدارة إذا كان الحساب موقوفاً.</div>');
+ const el=profile?.account_type==="agent"?$("agentAccessPanel"):($("professionalAccessPanel")||$("lawyerSubscriptionPanel"));if(!el||!currentUser)return;
+ el.innerHTML='<div class="muted">جارٍ تحميل حالة الاشتراك...</div>';
+ try{
+  const state=await getLawyerOfficeAccess();
+  const serviceKey=profile?.account_type==="agent"?"real_estate_services":"lawyer_office";
+  const q=await sb.from("subscription_requests").select("id,status,created_at,admin_note").eq("user_id",currentUser.id).eq("service_key",serviceKey).order("created_at",{ascending:false}).limit(5);
+  if(q.error)throw q.error;
+  const requests=q.data||[],pending=requests.some(x=>x.status==="pending");
+  let statusHtml="";
+  if(state.allowed&&state.mode==="trial"){
+   const days=Math.max(1,Math.ceil((state.until-Date.now())/86400000));
+   statusHtml='<div class="notice success">فترتك التجريبية المجانية فعّالة. المتبقي: <strong>'+days+' يوماً</strong>، وتنتهي في '+serviceDate(new Date(state.until).toISOString())+'.</div>';
+  }else if(state.allowed){
+   statusHtml='<div class="notice success">اشتراكك مدفوع وفعّال حتى '+serviceDate(new Date(state.until).toISOString())+'.</div>';
+  }else{
+   statusHtml='<div class="notice warn">انتهت الفترة التجريبية أو لم تعد الخدمة مفعّلة. يلزم تفعيل اشتراك مدفوع لمواصلة استخدام أدوات مكتب المحامي.</div>';
+  }
+  const price=state.catalog?.price_amount;
+  const priceHtml=price?Number(price).toLocaleString("ar")+" "+serviceCurrency(state.catalog.currency):"لم تحدد الإدارة سعر الاشتراك بعد.";
+  const instruction=state.catalog?.payment_instructions||"لم تُضف تعليمات الدفع بعد.";
+  let formHtml="";
+  if(pending)formHtml='<div class="notice warn">لديك طلب اشتراك قيد مراجعة الإدارة. سيتم تفعيل الخدمة بعد التحقق من الدفع.</div>';
+  else if(price)formHtml='<form onsubmit="submitServiceSubscription(event)"><div class="form-grid"><div class="field"><label>طريقة الدفع</label><input id="subscriptionPaymentMethod" required maxlength="100" placeholder="مثلاً: تحويل أو إيداع"></div><div class="field"><label>رقم الحوالة أو مرجع العملية</label><input id="subscriptionPaymentReference" required maxlength="160"></div><div class="field full"><label>ملاحظات إضافية (اختياري)</label><textarea id="subscriptionPaymentNotes" maxlength="1000"></textarea></div></div><button class="btn" style="margin-top:10px">إرسال طلب تفعيل الاشتراك</button></form>';
+  else formHtml='<div class="notice">ستظهر إمكانية إرسال طلب الاشتراك بعد تحديد السعر وتعليمات الدفع من الإدارة.</div>';
+  el.innerHTML='<div class="section-head"><h3>اشتراك الخدمات المهنية</h3><span class="badge">'+(state.allowed?(state.mode==="trial"?"تجريبي":"مدفوع"):"يتطلب اشتراكاً")+'</span></div>'+statusHtml+
+   '<p><strong>قيمة الاشتراك:</strong> '+esc(priceHtml)+' • <strong>المدة:</strong> '+esc(state.catalog?.duration_days||30)+' يوماً</p>'+
+   '<p class="muted">تشمل الخدمة الإملاء والطباعة بالصوت داخل محرر المستندات والمذكرات والمفكرة القانونية، خلال التجربة أو الاشتراك الفعّال.</p>'+
+   '<p class="muted"><strong>تعليمات الدفع:</strong> '+esc(instruction)+'</p>'+formHtml+
+   (requests.length?'<div class="section-head"><h4>طلباتك السابقة</h4></div>'+requests.map(x=>'<div class="list-item"><strong>'+({pending:"قيد المراجعة",approved:"مقبول",rejected:"مرفوض"}[x.status]||x.status)+'</strong><div class="muted small">'+serviceDate(x.created_at)+'</div>'+(x.admin_note?'<p>'+esc(x.admin_note)+'</p>':"")+'</div>').join(""):"");
+ }catch(e){el.innerHTML='<div class="notice error">تعذر تحميل الاشتراك: '+esc(e.message)+'</div>';}
 }
 async function requireLawyerOfficeAccess(){
  try{
   const state=await getLawyerOfficeAccess();
   if(state.allowed)return true;
   await renderServiceSubscriptionPanel();go("workspace");
-  showGlobal("الخدمة غير متاحة حالياً. تحقق من اعتماد الحساب وتفعيله أو تواصل مع الإدارة.","warn");
+  showGlobal("انتهت الفترة التجريبية أو الاشتراك. افتح قسم الاشتراك في مساحتي لإرسال طلب التجديد بعد الدفع.","warn");
   return false;
  }catch(e){showGlobal("تعذر التحقق من الاشتراك: "+e.message,"error");return false;}
 }
@@ -1980,27 +2020,36 @@ async function renderJudgeContactPanel(){
  const isJudge=!!currentUser&&profile?.account_type==="judge"&&profile?.status==="approved";
  card.classList.toggle("hidden",!isJudge);
  if(!isJudge)return;
- const {data,error}=await sb.from("profiles").select("id,full_name,account_type").in("account_type",["lawyer","agent"]).eq("status","approved").not("activated_at","is",null).order("full_name");
  const select=$("judgeContactTarget");
- if(select)select.innerHTML='<option value="">اختر الحساب المهني</option>'+(data||[]).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.full_name)+' — '+(p.account_type==="lawyer"?"محامٍ":"وسيط عقاري")+'</option>').join("");
- if(error&&select)select.innerHTML='<option value="">تعذر تحميل الحسابات المهنية</option>';
+ if(!select)return;
+ select.innerHTML='<option value="">جارٍ تحميل الحسابات المهنية...</option>';
+ // استخدم العرض العام الآمن بدلاً من قراءة جدول profiles مباشرة.
+ const {data,error}=await sb.from("public_profiles").select("id,full_name,account_type").in("account_type",["lawyer","agent"]).order("full_name");
+ if(error){
+  select.innerHTML='<option value="">تعذر تحميل الحسابات المهنية</option>';
+  showGlobal("تعذر تحميل قائمة المحامين والوسطاء: "+error.message,"error");
+  return;
+ }
+ select.innerHTML='<option value="">اختر الحساب المهني</option>'+(data||[]).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.full_name)+' — '+(p.account_type==="lawyer"?"محامٍ":"وسيط عقاري")+'</option>').join("");
  await loadJudgeContactRequests();
 }
 async function submitJudgeContactRequest(e){
  e.preventDefault();
  if(!currentUser||profile?.account_type!=="judge"||profile?.status!=="approved"){showGlobal("هذه الخدمة للقاضي المعتمد فقط.","warn");return;}
  const target=$("judgeContactTarget").value,message=$("judgeContactMessage").value.trim();
- if(!target||message.length<5)return;
- const {error}=await sb.from("contact_access_requests").insert({requester_id:currentUser.id,target_profile_id:target,target_type:"lawyer",message});
- if(error){
-   // target_type is constrained to lawyer/agent; resolve the actual selected account type.
-   const {data:targetProfile}=await sb.from("profiles").select("account_type").eq("id",target).maybeSingle();
-   if(!targetProfile){showGlobal("تعذر التحقق من الحساب المختار.","error");return;}
-   const retry=await sb.from("contact_access_requests").insert({requester_id:currentUser.id,target_profile_id:target,target_type:targetProfile.account_type,message});
-   if(retry.error){showGlobal("تعذر إرسال الطلب: "+retry.error.message,"error");return;}
- }else{
-   // The selected professional may be an agent; correct the stored type when needed is handled below by target lookup.
+ if(!target||message.length<5){showGlobal("اختر الحساب المهني واكتب سبب الطلب بوضوح.","warn");return;}
+ // نتحقق من نوع الحساب من العرض العام حتى يُسجّل الطلب كطلب محامٍ أو وسيط بصورة صحيحة.
+ const {data:targetProfile,error:targetError}=await sb.from("public_profiles").select("id,account_type").eq("id",target).maybeSingle();
+ if(targetError||!targetProfile||!["lawyer","agent"].includes(targetProfile.account_type)){
+  showGlobal("الحساب المختار غير متاح لطلبات التواصل.","error");return;
  }
+ const {error}=await sb.from("contact_access_requests").insert({
+  requester_id:currentUser.id,
+  target_profile_id:target,
+  target_type:targetProfile.account_type,
+  message
+ });
+ if(error){showGlobal("تعذر إرسال الطلب: "+error.message,"error");return;}
  $("judgeContactMessage").value="";
  showGlobal("تم إرسال طلبك إلى الإدارة للمراجعة.","success");
  await loadJudgeContactRequests();
@@ -2030,9 +2079,13 @@ async function openJudgeApprovedContact(requestId){
 async function loadJudgeAccessRequests(){
  if(!isAdmin)return;
  const el=$("judgeAccessRequestsList");if(!el)return;
- const {data,error}=await sb.from("contact_access_requests").select("id,requester_id,target_profile_id,target_type,message,status,created_at,requester:profiles!contact_access_requests_requester_id_fkey(full_name),target:profiles!contact_access_requests_target_profile_id_fkey(full_name)").eq("status","pending").order("created_at",{ascending:false}).limit(100);
+ const {data,error}=await sb.from("contact_access_requests").select("id,requester_id,target_profile_id,target_type,message,status,created_at").eq("status","pending").order("created_at",{ascending:false}).limit(100);
  if(error){el.innerHTML='<div class="notice error">تعذر تحميل الطلبات: '+esc(error.message)+'</div>';return;}
- el.innerHTML=data?.length?data.map(x=>'<article class="list-item"><h4>طلب من القاضي: '+esc(x.requester?.full_name||"حساب قاضٍ")+'</h4><p>المستهدف: '+esc(x.target?.full_name||"—")+' • '+(x.target_type==="lawyer"?"محامٍ":"وسيط عقاري")+'</p><div class="notice">'+esc(x.message)+'</div><div class="row"><button class="btn" onclick="reviewJudgeAccessRequest(\''+x.id+'\',\'approved\')">الموافقة</button><button class="btn danger" onclick="reviewJudgeAccessRequest(\''+x.id+'\',\'rejected\')">الرفض</button></div></article>').join(""):'<div class="empty">لا توجد طلبات معلقة.</div>';
+ const profileIds=[...new Set((data||[]).flatMap(x=>[x.requester_id,x.target_profile_id]).filter(Boolean))];
+ const namesResult=profileIds.length?await sb.from("public_profiles").select("id,full_name").in("id",profileIds):{data:[],error:null};
+ if(namesResult.error){el.innerHTML='<div class="notice error">تعذر تحميل أسماء أصحاب الطلبات: '+esc(namesResult.error.message)+'</div>';return;}
+ const names=Object.fromEntries((namesResult.data||[]).map(p=>[p.id,p.full_name||"حساب"]));
+ el.innerHTML=data?.length?data.map(x=>'<article class="list-item"><h4>طلب من القاضي: '+esc(names[x.requester_id]||"حساب قاضٍ")+'</h4><p>المستهدف: '+esc(names[x.target_profile_id]||"—")+' • '+(x.target_type==="lawyer"?"محامٍ":"وسيط عقاري")+'</p><div class="notice">'+esc(x.message)+'</div><div class="row"><button class="btn" onclick="reviewJudgeAccessRequest(\''+x.id+'\',\'approved\')">الموافقة</button><button class="btn danger" onclick="reviewJudgeAccessRequest(\''+x.id+'\',\'rejected\')">الرفض</button></div></article>').join(""):'<div class="empty">لا توجد طلبات معلقة.</div>';
 }
 async function reviewJudgeAccessRequest(id,status){
  if(!isAdmin)return;
@@ -2077,9 +2130,10 @@ async function reviewContactRequest(id,status){
 async function loadConversations(adminView=false){
  if(!currentUser)return;
  if(profile?.account_type==="judge")renderJudgeContactPanel();
- $("newChatCard")?.classList.toggle("hidden",!profile||profile.account_type!=="client");
- if(profile?.account_type==="client")await loadChatRecipients();
- const {data,error}=await sb.from("conversations").select("id,subject,client_id,professional_id,last_message_at,approval_status,client:profiles!conversations_client_id_fkey(full_name),professional:profiles!conversations_professional_id_fkey(full_name)").order("last_message_at",{ascending:false}).limit(100);
+ $("newChatCard")?.classList.toggle("hidden",!profile||profile.account_type!=="client"||isStaff);
+ if(profile?.account_type==="client"&&!isStaff)await loadChatRecipients();
+ const conversationSelect=(!isAdmin&&canViewMessages)?"id,subject,client_id,professional_id,last_message_at,approval_status":"id,subject,client_id,professional_id,last_message_at,approval_status,client:profiles!conversations_client_id_fkey(full_name),professional:profiles!conversations_professional_id_fkey(full_name)";
+ const {data,error}=await sb.from("conversations").select(conversationSelect).order("last_message_at",{ascending:false}).limit(100);
  const target=adminView?$("adminConversationsList"):$("conversationsList");if(!target)return;
  if(error){target.innerHTML='<div class="notice error">تعذر تحميل المحادثات: '+esc(error.message)+'</div>';return;}
  const rows=data||[];
@@ -2087,19 +2141,20 @@ async function loadConversations(adminView=false){
   const other=c.client_id===currentUser.id?(c.professional?.full_name||"المحامي/الوسيط"):(c.client?.full_name||"العميل");
   const participants=adminView?("العميل: "+(c.client?.full_name||"—")+" • المهني: "+(c.professional?.full_name||"—")):other;
   const approved=c.approval_status==="approved";
-  const action=adminView?"go('chats');openConversation('"+c.id+"')":(approved?"openConversation('"+c.id+"')":"");
+  const action=adminView?"go('chats');openConversation('"+c.id+"')":((approved||canViewMessages)?"openConversation('"+c.id+"')":"");
   return '<button class="list-item" style="text-align:right;width:100%" '+(action?'onclick="'+action+'"':'disabled')+'><strong>'+esc(c.subject)+'</strong> <span class="badge '+(approved?'approved':c.approval_status==='rejected'?'rejected':'pending')+'">'+(approved?'موافق عليه':c.approval_status==='rejected'?'مرفوض':'بانتظار موافقة الإدارة')+'</span><div class="muted small">'+esc(participants)+' • '+new Date(c.last_message_at).toLocaleString("ar")+'</div></button>';
  }).join(""):'<div class="empty">لا توجد محادثات حتى الآن.</div>';
 }
 async function openConversation(id){
- const {data:conv,error}=await sb.from("conversations").select("id,subject,approval_status,request_message,client_id,client:profiles!conversations_client_id_fkey(full_name),professional:profiles!conversations_professional_id_fkey(full_name)").eq("id",id).single();
+ const detailSelect=(!isAdmin&&canViewMessages)?"id,subject,approval_status,request_message,client_id,professional_id":"id,subject,approval_status,request_message,client_id,professional_id,client:profiles!conversations_client_id_fkey(full_name),professional:profiles!conversations_professional_id_fkey(full_name)";
+ const {data:conv,error}=await sb.from("conversations").select(detailSelect).eq("id",id).single();
  if(error){showGlobal("تعذر فتح المحادثة: "+error.message,"error");return;}
- if(conv.approval_status!=="approved"&&!isAdmin){showGlobal(conv.approval_status==="rejected"?"تم رفض طلب التواصل.":"طلبك بانتظار موافقة الإدارة؛ لا يمكن إرسال رسائل قبل الموافقة.","warn");return;}
+ if(conv.approval_status!=="approved"&&!isAdmin&&!canViewMessages){showGlobal(conv.approval_status==="rejected"?"تم رفض طلب التواصل.":"طلبك بانتظار موافقة الإدارة؛ لا يمكن إرسال رسائل قبل الموافقة.","warn");return;}
  activeConversationId=id;
  const clientName=conv.client?.full_name||"العميل",professionalName=conv.professional?.full_name||"المحامي/الوسيط";
  const otherName=profile?.account_type==="client"?professionalName:(profile?.account_type==="lawyer"||profile?.account_type==="agent"?clientName:"");
- $("activeChatTitle").textContent=conv.subject+(isAdmin?" — العميل: "+clientName+" — المهني: "+professionalName:(otherName?" — "+otherName:""));
- $("chatReplyForm").classList.toggle("hidden",conv.approval_status!=="approved");
+ $("activeChatTitle").textContent=conv.subject+(isAdmin?" — العميل: "+clientName+" — المهني: "+professionalName:(canViewMessages?" — عرض للقراءة فقط":(otherName?" — "+otherName:"")));
+ $("chatReplyForm").classList.toggle("hidden",conv.approval_status!=="approved"||(!isAdmin&&canViewMessages));
  if(conv.approval_status==="approved"&&currentUser.id===conv.client_id&&conv.request_message){
   const {count}=await sb.from("messages").select("id",{count:"exact",head:true}).eq("conversation_id",id);
   if(!count){const {error:initialError}=await sb.from("messages").insert({conversation_id:id,sender_id:currentUser.id,body:conv.request_message});if(!initialError)await sb.from("conversations").update({request_message:null}).eq("id",id);}
@@ -2115,11 +2170,12 @@ async function renderChatMessages(){
  const {data,error}=await sb.from("messages").select("id,sender_id,body,created_at").eq("conversation_id",activeConversationId).order("created_at",{ascending:true}).limit(300);
  const el=$("chatMessages");if(!el)return;
  if(error){el.innerHTML='<div class="notice error">تعذر تحميل الرسائل: '+esc(error.message)+'</div>';return;}
- el.innerHTML=data?.length?data.map(m=>'<div class="chat-bubble '+(m.sender_id===currentUser.id?'mine':'')+'"><div>'+esc(m.body).replace(/\\n/g,'<br>')+'</div><div class="chat-meta"><span>'+(m.sender_id===currentUser.id?"أنت":(isAdmin?"عضو المحادثة":"الطرف الآخر"))+'</span><span>'+new Date(m.created_at).toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})+'</span></div></div>').join(""):'<div class="empty" style="background:#ffffffd9;padding:12px;border-radius:12px">لا توجد رسائل بعد. اكتب أول رسالة.</div>';
+ el.innerHTML=data?.length?data.map(m=>'<div class="chat-bubble '+(m.sender_id===currentUser.id?'mine':'')+'"><div>'+esc(m.body).replace(/\\n/g,'<br>')+'</div><div class="chat-meta"><span>'+(m.sender_id===currentUser.id?"أنت":((isAdmin||canViewMessages)?"عضو المحادثة":"الطرف الآخر"))+'</span><span>'+new Date(m.created_at).toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})+'</span></div></div>').join(""):'<div class="empty" style="background:#ffffffd9;padding:12px;border-radius:12px">لا توجد رسائل بعد. اكتب أول رسالة.</div>';
 el.scrollTop=el.scrollHeight;
 }
 async function sendChatMessage(e){
  e.preventDefault();if(!activeConversationId||!currentUser)return;
+ if(!isAdmin&&canViewMessages){showGlobal("صلاحيتك تتيح الاطلاع على المراسلات فقط ولا تسمح بإرسال الرسائل.","warn");return;}
  const input=$("chatReplyText"),button=e.submitter||e.target.querySelector('button[type="submit"]');
  const body=input.value.trim();if(!body)return;
  if(button)button.disabled=true;
