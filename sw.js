@@ -1,4 +1,4 @@
-const CACHE_NAME = "mstchrk-shell-v3";
+const CACHE_NAME = "mstchrk-shell-v2";
 const APP_SHELL = ["/", "/index.html", "/manifest.json", "/icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(
