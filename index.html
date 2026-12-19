@@ -881,11 +881,11 @@ async function friendActionsHtml(uid,own){
  try{
   const {data,error}=await sb.from("friend_requests").select("id,sender_id,recipient_id,status").or("and(sender_id.eq."+currentUser.id+",recipient_id.eq."+uid+"),and(sender_id.eq."+uid+",recipient_id.eq."+currentUser.id+")").limit(1).maybeSingle();
   if(error)throw error;
-  if(!data)return '<button class="btn" type="button" onclick="sendFriendRequest(\\''+uid+'\\',this)">＋ طلب الصداقة</button>';
+  if(!data)return '<button class="btn" type="button" onclick="sendFriendRequest(\''+uid+'\',this)">＋ طلب الصداقة</button>';
   if(data.status==="accepted")return '<span class="badge approved">✓ أنتما صديقان</span>';
   if(data.status==="rejected")return '<span class="badge rejected">سبق رفض طلب الصداقة</span>';
   if(data.sender_id===currentUser.id)return '<button class="btn light" type="button" disabled>تم إرسال طلب الصداقة</button>';
-  return '<div class="row"><span class="badge pending">لديك طلب صداقة من هذا العضو</span><button class="btn" type="button" onclick="respondFriendRequest(\\''+data.id+'\\',\\'accepted\\')">قبول</button><button class="btn danger" type="button" onclick="respondFriendRequest(\\''+data.id+'\\',\\'rejected\\')">رفض</button></div>';
+  return '<div class="row"><span class="badge pending">لديك طلب صداقة من هذا العضو</span><button class="btn" type="button" onclick="respondFriendRequest(\''+data.id+'\',\'accepted\')">قبول</button><button class="btn danger" type="button" onclick="respondFriendRequest(\''+data.id+'\',\'rejected\')">رفض</button></div>';
  }catch(error){console.warn("friend request status:",error.message);return '<span class="muted small">تعذر التحقق من حالة الصداقة حالياً.</span>';}
 }
 async function createFriendNotification(recipientId,kind,title,body,targetId){
