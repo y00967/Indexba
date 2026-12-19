@@ -415,7 +415,7 @@
   <div class="notice staff-only">يمكن للموظف الرد على استفسارات المستخدمين وطلبات الدعم وحل المشكلات. لا يملك صلاحيات إدارة الحسابات أو حذف الرسائل.</div>
   <div id="staffMessagesList" class="list"></div>
 </section>
-<section class="panel" id="panel-profile"><div class="section-head"><h2>الصفحة الشخصية</h2><button class="btn light" onclick="go('feed')">العودة للمنشورات</button></div><div id="profilePageContent"><div class="empty">اختر حساباً لعرض صفحته الشخصية.</div></div></section>
+<section class="panel" id="panel-profile"><div class="section-head"><h2>الصفحة الشخصية</h2><button class="btn light" onclick="go('feed')">العودة للمنشورات</button></div><div class="card" style="margin-bottom:14px"><h3>البحث عن صديق</h3><form class="row" onsubmit="searchFriends(event)"><input id="friendSearchInput" type="search" maxlength="120" placeholder="ابحث بالاسم..." style="flex:1;min-width:180px"><button class="btn" type="submit">بحث</button><button class="btn light" type="button" onclick="loadFriendCenter()">تحديث</button></form><div id="friendSearchResults" class="list" style="margin-top:10px"></div></div><div class="grid" style="margin-bottom:14px"><div class="card"><h3>طلبات الصداقة الواردة</h3><div id="incomingFriendRequests" class="list"></div></div><div class="card"><h3>أصدقائي</h3><div id="myFriendsList" class="list"></div></div></div><div id="profilePageContent"><div class="empty">اختر حساباً لعرض صفحته الشخصية.</div></div></section>
 <section class="panel" id="panel-announcements">
   <div class="section-head"><h2>الإعلانات والتعميمات</h2><button class="btn light" onclick="loadAnnouncements()">تحديث</button></div><div id="adminAnnouncementShortcut" class="card hidden" style="margin-bottom:12px"><strong>نافذة الإدارة للإعلانات والتعميمات</strong><p class="muted small">النشر والتعديل متاحان للإدارة فقط.</p><button class="btn light" onclick="openAnnouncementAdmin()">فتح نافذة النشر</button></div>
   <div id="announcementsList" class="list"><div class="empty">اضغط تحديث لعرض الإعلانات.</div></div>
@@ -899,6 +899,39 @@ async function respondFriendRequest(id,status){
  if(error){showGlobal("تعذر تحديث طلب الصداقة: "+error.message,"error");return;}
  showGlobal(status==="accepted"?"تم قبول طلب الصداقة.":"تم رفض طلب الصداقة.","success");
  const uid=$("profilePageContent")?.dataset.openedUser;if(uid)await openUserProfile(uid);
+}
+async function searchFriends(e){
+ if(e)e.preventDefault();
+ const out=$("friendSearchResults"),term=($("friendSearchInput")?.value||"").trim();
+ if(!currentUser){openAuth("login");return;}
+ if(!term){out.innerHTML="<div class=notice>اكتب اسماً للبحث.</div>";return;}
+ out.innerHTML="<div class=muted>جارٍ البحث...</div>";
+ try{
+  const r=await sb.from("public_profiles").select("id,full_name,account_type,city,avatar_path").ilike("full_name","%"+term+"%").neq("id",currentUser.id).limit(30);
+  if(r.error)throw r.error;
+  out.innerHTML="";
+  if(!r.data?.length){out.innerHTML="<div class=empty>لا توجد نتائج مطابقة.</div>";return;}
+  for(const p of r.data){const card=document.createElement("div");card.className="list-item";const row=document.createElement("div");row.className="row between";const name=document.createElement("button");name.type="button";name.className="profile-link";name.textContent=p.full_name||"عضو";name.addEventListener("click",()=>openUserProfile(p.id));const actions=document.createElement("div");actions.innerHTML=await friendActionsHtml(p.id,false);row.append(name,actions);card.append(row);out.append(card);}
+ }catch(err){out.innerHTML="<div class=notice>تعذر البحث: "+esc(err.message||err)+"</div>";}
+}
+async function loadFriendCenter(){
+ if(!currentUser||!ready())return;
+ const incoming=$("incomingFriendRequests"),friends=$("myFriendsList");
+ incoming.innerHTML="<div class=muted>جارٍ التحميل...</div>";friends.innerHTML="<div class=muted>جارٍ التحميل...</div>";
+ try{
+  const [a,b]=await Promise.all([sb.from("friend_requests").select("id,sender_id,recipient_id,status").eq("recipient_id",currentUser.id).eq("status","pending").limit(100),sb.from("friend_requests").select("sender_id,recipient_id,status").or("sender_id.eq."+currentUser.id+",recipient_id.eq."+currentUser.id).eq("status","accepted").limit(500)]);
+  if(a.error)throw a.error;if(b.error)throw b.error;
+  const ids=[...new Set([...(a.data||[]).map(x=>x.sender_id),...(b.data||[]).map(x=>x.sender_id===currentUser.id?x.recipient_id:x.sender_id)])];
+  const pr=ids.length?await sb.from("public_profiles").select("id,full_name,account_type").in("id",ids):{data:[],error:null};if(pr.error)throw pr.error;
+  const people=Object.fromEntries((pr.data||[]).map(x=>[x.id,x]));
+  incoming.innerHTML="";
+  for(const x of a.data||[]){const p=people[x.sender_id]||{full_name:"عضو"};const box=document.createElement("div");box.className="list-item";const label=document.createElement("span");label.textContent=p.full_name;const yes=document.createElement("button");yes.className="btn";yes.textContent="قبول";yes.onclick=()=>respondFriendRequest(x.id,"accepted");const no=document.createElement("button");no.className="btn danger";no.textContent="رفض";no.onclick=()=>respondFriendRequest(x.id,"rejected");box.append(label,yes,no);incoming.append(box);}
+  if(!a.data?.length)incoming.innerHTML="<div class=empty>لا توجد طلبات واردة.</div>";
+  friends.innerHTML="";
+  const friendIds=[...new Set((b.data||[]).map(x=>x.sender_id===currentUser.id?x.recipient_id:x.sender_id))];
+  for(const id of friendIds){const p=people[id]||{full_name:"عضو"};const btn=document.createElement("button");btn.type="button";btn.className="profile-link list-item";btn.textContent=p.full_name;btn.onclick=()=>openUserProfile(id);friends.append(btn);}
+  if(!friendIds.length)friends.innerHTML="<div class=empty>لا توجد صداقات بعد.</div>";
+ }catch(err){const msg="<div class=notice>تعذر تحميل الأصدقاء: "+esc(err.message||err)+"</div>";incoming.innerHTML=msg;friends.innerHTML=msg;}
 }
 async function openUserProfile(uid){
  go("profile");var el=$("profilePageContent");el.innerHTML='<div class="empty">جارٍ تحميل الصفحة الشخصية...</div>';
