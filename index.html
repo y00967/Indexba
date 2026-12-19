@@ -878,13 +878,15 @@ function accountTypeText(t){return ({lawyer:"محامٍ",agent:"وسيط عقا�
 function avatarMarkup(p,small){var u=p&&p.avatar_path?sb.storage.from("profile-avatars").getPublicUrl(p.avatar_path).data.publicUrl:null;return u?'<img class="avatar '+(small||'')+'" src="'+esc(u)+'" alt="الصورة الشخصية">':'<span class="avatar '+(small||'')+'">'+esc((p&&p.full_name||"م").trim().charAt(0)||"م")+'</span>';}
 async function friendActionsHtml(uid,own){
  if(!currentUser||own)return "";
- const {data,error}=await sb.from("friend_requests").select("id,sender_id,recipient_id,status").or("and(sender_id.eq."+currentUser.id+",recipient_id.eq."+uid+"),and(sender_id.eq."+uid+",recipient_id.eq."+currentUser.id+")").limit(1).maybeSingle();
- if(error){console.warn("friend request status:",error.message);return ""; }
- if(!data)return '<button class="btn" type="button" onclick="sendFriendRequest(\''+uid+'\',this)">＋ طلب الصداقة</button>';
- if(data.status==="accepted")return '<span class="badge approved">✓ أنتما صديقان</span>';
- if(data.status==="rejected")return '<span class="badge rejected">تم رفض طلب الصداقة</span>';
- if(data.sender_id===currentUser.id)return '<button class="btn light" type="button" disabled>تم إرسال طلب الصداقة</button>';
- return '<div class="row"><span class="badge pending">لديك طلب صداقة من هذا العضو</span><button class="btn" type="button" onclick="respondFriendRequest(\''+data.id+'\',\'accepted\')">قبول</button><button class="btn danger" type="button" onclick="respondFriendRequest(\''+data.id+'\',\'rejected\')">رفض</button></div>';
+ try{
+  const {data,error}=await sb.from("friend_requests").select("id,sender_id,recipient_id,status").or("and(sender_id.eq."+currentUser.id+",recipient_id.eq."+uid+"),and(sender_id.eq."+uid+",recipient_id.eq."+currentUser.id+")").limit(1).maybeSingle();
+  if(error)throw error;
+  if(!data)return '<button class="btn" type="button" onclick="sendFriendRequest(\\''+uid+'\\',this)">＋ طلب الصداقة</button>';
+  if(data.status==="accepted")return '<span class="badge approved">✓ أنتما صديقان</span>';
+  if(data.status==="rejected")return '<span class="badge rejected">سبق رفض طلب الصداقة</span>';
+  if(data.sender_id===currentUser.id)return '<button class="btn light" type="button" disabled>تم إرسال طلب الصداقة</button>';
+  return '<div class="row"><span class="badge pending">لديك طلب صداقة من هذا العضو</span><button class="btn" type="button" onclick="respondFriendRequest(\\''+data.id+'\\',\\'accepted\\')">قبول</button><button class="btn danger" type="button" onclick="respondFriendRequest(\\''+data.id+'\\',\\'rejected\\')">رفض</button></div>';
+ }catch(error){console.warn("friend request status:",error.message);return '<span class="muted small">تعذر التحقق من حالة الصداقة حالياً.</span>';}
 }
 async function createFriendNotification(recipientId,kind,title,body,targetId){
  if(!currentUser||!recipientId||recipientId===currentUser.id)return;
@@ -929,7 +931,7 @@ async function searchFriends(e){
   if(r.error)throw r.error;
   out.innerHTML="";
   if(!r.data?.length){out.innerHTML="<div class=empty>لا توجد نتائج مطابقة.</div>";return;}
-  for(const p of r.data){const card=document.createElement("div");card.className="list-item";const row=document.createElement("div");row.className="row between";const name=document.createElement("button");name.type="button";name.className="profile-link";name.textContent=p.full_name||"عضو";name.addEventListener("click",()=>openUserProfile(p.id));const actions=document.createElement("div");actions.innerHTML=await friendActionsHtml(p.id,false);row.append(name,actions);card.append(row);out.append(card);}
+  for(const p of r.data){const card=document.createElement("div");card.className="list-item";const row=document.createElement("div");row.className="row between";const name=document.createElement("button");name.type="button";name.className="profile-link";name.innerHTML=avatarMarkup(p,"small-avatar")+' <span>'+esc(p.full_name||"عضو")+'</span>';name.addEventListener("click",()=>openUserProfile(p.id));const details=document.createElement("div");details.className="muted small";details.textContent=[accountTypeText(p.account_type),p.city].filter(Boolean).join(" • ");const identity=document.createElement("div");identity.style.display="grid";identity.style.gap="4px";identity.append(name,details);const actions=document.createElement("div");actions.innerHTML=await friendActionsHtml(p.id,false);row.append(identity,actions);card.append(row);out.append(card);}
  }catch(err){out.innerHTML="<div class=notice>تعذر البحث: "+esc(err.message||err)+"</div>";}
 }
 async function loadFriendCenter(){
@@ -993,9 +995,9 @@ async function openUserProfile(uid){
  var q=await sb.from("articles").select("id,title,content,category,image_paths,created_at").eq("author_id",uid).eq("status","published").order("created_at",{ascending:false}).limit(100);
  var edit="";
  if(own){edit='<div class="card" style="margin-top:16px"><h3>تعديل بياناتك الشخصية</h3><form onsubmit="saveMyProfile(event)"><div class="field"><label>الصورة الشخصية (JPG أو PNG أو WEBP، حتى 3 ميجابايت)</label><input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewAvatar()"><div id="avatarPreview">'+avatarMarkup(p,'')+'</div></div><div class="field"><label>الاسم الظاهر</label><input id="myProfileName" maxlength="120" required value="'+esc(p.full_name||'')+'"></div><div class="field"><label>المدينة</label><input id="myProfileCity" maxlength="100" value="'+esc(p.city||'')+'"></div><div class="field"><label>نبذة تعريفية</label><textarea id="myProfileBio" maxlength="700">'+esc(p.bio||'')+'</textarea><button type="button" class="btn light" onclick="startVoiceInput(&quot;myProfileBio&quot;)">🎙️ ابدأ / أوقف الإملاء</button></div><button class="btn" type="submit">حفظ التعديلات</button></form></div>';}
- var friendHtml=await friendActionsHtml(uid,own);
+ var friendActionMarkup=await friendActionsHtml(uid,own);
  var rows=q.data||[],list=q.error?'<div class="notice error">تعذر تحميل المنشورات: '+esc(q.error.message)+'</div>':rows.length?rows.map(function(a){var im=(a.image_paths||[]).map(function(x){return sb.storage.from("article-images").getPublicUrl(x).data.publicUrl;});return '<article class="list-item profile-post"><div class="muted small">'+new Date(a.created_at).toLocaleDateString("ar")+'</div><h3>'+esc(a.title||"منشور")+'</h3><div class="feed-post">'+esc(a.content||"")+'</div>'+(im.length?'<div class="post-gallery">'+im.map(function(u){return '<img src="'+esc(u)+'" alt="صورة المنشور" onclick="openImageViewer(\''+esc(u)+'\')">';}).join("")+'</div>':'')+'</article>';}).join(""):'<div class="empty">لم ينشر هذا الحساب أي منشورات بعد.</div>';
- el.innerHTML='<div class="card"><div class="profile-hero">'+avatarMarkup(p,'')+'<div><h2 style="margin:0">'+esc(p.full_name||"عضو مستشارك")+'</h2><div class="muted">'+esc(accountTypeText(p.account_type))+(p.status==="approved"?" • حساب معتمد":"")+'</div><div class="muted small">'+esc(p.city||"")+'</div></div><div class="row" style="margin-top:9px">'+friendHtml+'</div></div>'+(p.bio?'<p>'+esc(p.bio)+'</p>':'<p class="muted">لا توجد نبذة تعريفية.</p>')+'<div class="muted small">عضو منذ '+new Date(p.created_at).toLocaleDateString("ar")+'</div></div>'+edit+'<div class="section-head"><h2>منشورات '+esc(p.full_name||"العضو")+'</h2><span class="muted small">'+rows.length+' منشور</span></div>'+list;
+ el.innerHTML='<div class="card"><div class="profile-hero">'+avatarMarkup(p,'')+'<div><h2 style="margin:0">'+esc(p.full_name||"عضو مستشارك")+'</h2><div class="muted">'+esc(accountTypeText(p.account_type))+(p.status==="approved"?" • حساب معتمد":"")+'</div><div class="muted small">'+esc(p.city||"")+'</div></div><div class="row" style="margin-top:9px">'+friendActionMarkup+'</div></div>'+(p.bio?'<p>'+esc(p.bio)+'</p>':'<p class="muted">لا توجد نبذة تعريفية.</p>')+'<div class="muted small">عضو منذ '+new Date(p.created_at).toLocaleDateString("ar")+'</div></div>'+edit+'<div class="section-head"><h2>منشورات '+esc(p.full_name||"العضو")+'</h2><span class="muted small">'+rows.length+' منشور</span></div>'+list;
 }
 function previewAvatar(){var f=$("profileAvatarFile").files[0];if(!f)return;if(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>3145728){$("profileAvatarFile").value="";showGlobal("اختر صورة JPG أو PNG أو WEBP لا تتجاوز 3 ميجابايت.","error");return;}$("avatarPreview").innerHTML='<img class="avatar" src="'+URL.createObjectURL(f)+'" alt="معاينة الصورة">';}
 async function saveMyProfile(e){
