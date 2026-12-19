@@ -400,15 +400,6 @@
     <form onsubmit="verifyPhoneLink(event)" style="margin-top:12px"><div class="form-grid"><div class="field"><label>رمز التوثيق</label><input id="linkPhoneOtp" inputmode="numeric" required></div></div><button class="btn" style="margin-top:10px">تأكيد وربط الرقم</button></form>
     <div id="phoneLinkNotice"></div>
   </div>
-  <div class="card" style="margin-top:14px">
-    <h3>استعادة كلمة المرور عبر البريد الإلكتروني</h3>
-    <p class="muted">أدخل البريد الإلكتروني المسجل في حسابك، وسنرسل إليه رابطاً آمناً لإعادة تعيين كلمة المرور. لا تحتاج إلى خدمة رسائل SMS.</p>
-    <form onsubmit="resetPasswordFromSettings(event)">
-      <div class="field"><label>البريد الإلكتروني المسجل</label><input id="recoveryEmail" type="email" required autocomplete="email" placeholder="name@example.com"></div>
-      <button class="btn light" style="margin-top:10px">إرسال رابط الاستعادة</button>
-    </form>
-    <div id="emailRecoveryNotice"></div>
-  </div>
 </section>
 <section class="panel" id="panel-staffMessages">
   <div class="section-head"><h2>صندوق الدعم والاستعلامات</h2><button class="btn light" onclick="loadStaffMessages()">تحديث</button></div>
@@ -797,21 +788,6 @@ async function submitAuth(e){
   }catch(err){notify(err.message||"تعذر إتمام العملية.","error");}
   finally{$("authSubmit").disabled=false;}
 }
-async function signInWithGoogle(){
-  if(!ready()){notify("تعذر الاتصال بخدمة الحسابات. حدّث الصفحة وحاول مجدداً.","error");return;}
-  const button=$("googleAuthButton");
-  if(button){button.disabled=true;button.textContent="جارٍ الانتقال إلى Google...";}
-  try{
-    const {error}=await sb.auth.signInWithOAuth({
-      provider:"google",
-      options:{redirectTo:location.origin+location.pathname}
-    });
-    if(error)throw error;
-  }catch(err){
-    notify(err.message||"تعذر بدء تسجيل الدخول بواسطة Google. تحقق من تفعيل مزود Google في Supabase.","error");
-    if(button){button.disabled=false;button.innerHTML='<span aria-hidden="true">G</span> المتابعة باستخدام حساب Google';}
-  }
-}
 async function logout(){if(ready())await sb.auth.signOut();currentUser=null;profile=null;isAdmin=false;isStaff=false;updateHeader();go("home");}
 function menuGo(panel){$("accountMenu")?.removeAttribute("open");if(panel==="profile"){openMyProfile();return;}if(!currentUser){openAuth("login");return;}if(panel==="staffMessages"&&!isStaff&&!isAdmin)return;go(panel);if(panel==="settings")renderSettingsAvatar();}
 function renderSettingsAvatar(){var el=$("settingsAvatarPreview");if(el)el.innerHTML=profile?avatarMarkup(profile,""):'<span class="avatar">👤</span>';var bio=$("settingsBio");if(bio)bio.value=profile?.bio||"";}
@@ -821,13 +797,6 @@ async function saveSettingsAvatar(e){e.preventDefault();if(!currentUser||!ready(
 async function changePassword(e){e.preventDefault();if(!currentUser)return;const p=$("newPassword").value,c=$("confirmPassword").value;if(p.length<8||p!==c){$("passwordNotice").innerHTML='<div class="notice error">تأكد من تطابق كلمتي المرور وأن تكون 8 أحرف على الأقل.</div>';return;}const {error}=await sb.auth.updateUser({password:p});$("passwordNotice").innerHTML=error?'<div class="notice error">'+esc(error.message)+'</div>':'<div class="notice success">تم تغيير كلمة المرور بنجاح.</div>';if(!error)e.target.reset();}
 async function sendPhoneLinkCode(e){e.preventDefault();const phone=$("linkPhone").value.trim();if(!/^\+[1-9]\d{7,14}$/.test(phone)){$("phoneLinkNotice").innerHTML='<div class="notice error">اكتب الرقم بالصيغة الدولية.</div>';return;}const {error}=await sb.auth.updateUser({phone});$("phoneLinkNotice").innerHTML=error?'<div class="notice error">'+esc(error.message)+'</div>':'<div class="notice success">أُرسل رمز التوثيق إذا كانت خدمة SMS مهيأة. أدخل الرمز لتأكيد الرقم.</div>';}
 async function verifyPhoneLink(e){e.preventDefault();const phone=$("linkPhone").value.trim(),token=$("linkPhoneOtp").value.trim();const {error}=await sb.auth.verifyOtp({phone,token,type:"phone_change"});$("phoneLinkNotice").innerHTML=error?'<div class="notice error">'+esc(error.message)+'</div>':'<div class="notice success">تم توثيق رقم الهاتف وربطه بحسابك.</div>';if(!error){const {error:profileError}=await sb.from("profiles").update({phone}).eq("id",currentUser.id);if(profileError)showGlobal("تم توثيق الرقم في تسجيل الدخول، لكن تعذر تحديث عرضه في الملف الشخصي: "+profileError.message,"warn");}}
-async function resetPasswordFromSettings(e){
-  e.preventDefault();
-  if(!ready()){$("emailRecoveryNotice").innerHTML='<div class="notice error">تعذر الاتصال بخدمة الحسابات. حدّث الصفحة وحاول مجدداً.</div>';return;}
-  const email=$("recoveryEmail").value.trim();
-  try{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;$("emailRecoveryNotice").innerHTML='<div class="notice success">إذا كان البريد مسجلاً، فستصلك رسالة استعادة. افتح الرابط من الجهاز نفسه، ثم أدخل كلمة المرور الجديدة في إعدادات الحساب.</div>';}
-  catch(err){$("emailRecoveryNotice").innerHTML='<div class="notice error">'+esc(err.message||"تعذر إرسال رابط الاستعادة.")+'</div>';}
-}
 async function loadProfile(){
   if(!currentUser||!ready())return;
   const {data,error}=await sb.from("profiles").select("*").eq("id",currentUser.id).maybeSingle();
