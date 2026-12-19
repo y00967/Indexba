@@ -415,7 +415,7 @@
   <div class="notice staff-only">يمكن للموظف الرد على استفسارات المستخدمين وطلبات الدعم وحل المشكلات. لا يملك صلاحيات إدارة الحسابات أو حذف الرسائل.</div>
   <div id="staffMessagesList" class="list"></div>
 </section>
-<section class="panel" id="panel-profile"><div class="section-head"><h2>الصفحة الشخصية</h2><button class="btn light" onclick="go('feed')">العودة للمنشورات</button></div><div class="card" style="margin-bottom:14px"><h3>البحث عن صديق</h3><form class="row" onsubmit="searchFriends(event)"><input id="friendSearchInput" type="search" maxlength="120" placeholder="ابحث بالاسم..." style="flex:1;min-width:180px"><button class="btn" type="submit">بحث</button><button class="btn light" type="button" onclick="loadFriendCenter()">تحديث</button></form><div id="friendSearchResults" class="list" style="margin-top:10px"></div></div><div class="grid" style="margin-bottom:14px"><div class="card"><h3>طلبات الصداقة الواردة</h3><div id="incomingFriendRequests" class="list"></div></div><div class="card"><h3>أصدقائي</h3><div id="myFriendsList" class="list"></div></div></div><div id="profilePageContent"><div class="empty">اختر حساباً لعرض صفحته الشخصية.</div></div></section>
+<section class="panel" id="panel-profile"><div class="section-head"><h2>الصفحة الشخصية</h2><button class="btn light" onclick="go('feed')">العودة للمنشورات</button></div><div class="card" style="margin-bottom:14px"><h3>البحث عن صديق</h3><form class="row" onsubmit="searchFriends(event)"><input id="friendSearchInput" type="search" maxlength="120" placeholder="ابحث بالاسم..." style="flex:1;min-width:180px"><button class="btn" type="submit">بحث</button><button class="btn light" type="button" onclick="loadFriendCenter()">تحديث</button></form><div id="friendSearchResults" class="list" style="margin-top:10px"></div></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:14px"><div class="card"><h3>طلبات الصداقة الواردة</h3><div id="incomingFriendRequests" class="list"></div></div><div class="card"><h3>طلبات الصداقة المرسلة</h3><div id="sentFriendRequests" class="list"></div></div><div class="card"><h3>أصدقائي</h3><div id="myFriendsList" class="list"></div></div></div><div id="profilePageContent"><div class="empty">اختر حساباً لعرض صفحته الشخصية.</div></div></section>
 <section class="panel" id="panel-announcements">
   <div class="section-head"><h2>الإعلانات والتعميمات</h2><button class="btn light" onclick="loadAnnouncements()">تحديث</button></div><div id="adminAnnouncementShortcut" class="card hidden" style="margin-bottom:12px"><strong>نافذة الإدارة للإعلانات والتعميمات</strong><p class="muted small">النشر والتعديل متاحان للإدارة فقط.</p><button class="btn light" onclick="openAnnouncementAdmin()">فتح نافذة النشر</button></div>
   <div id="announcementsList" class="list"><div class="empty">اضغط تحديث لعرض الإعلانات.</div></div>
@@ -886,20 +886,37 @@ async function friendActionsHtml(uid,own){
  if(data.sender_id===currentUser.id)return '<button class="btn light" type="button" disabled>تم إرسال طلب الصداقة</button>';
  return '<div class="row"><span class="badge pending">لديك طلب صداقة من هذا العضو</span><button class="btn" type="button" onclick="respondFriendRequest(\''+data.id+'\',\'accepted\')">قبول</button><button class="btn danger" type="button" onclick="respondFriendRequest(\''+data.id+'\',\'rejected\')">رفض</button></div>';
 }
+async function createFriendNotification(recipientId,kind,title,body,targetId){
+ if(!currentUser||!recipientId||recipientId===currentUser.id)return;
+ const {error}=await sb.from("notifications").insert({recipient_id:recipientId,actor_id:currentUser.id,kind,title,body:body||"",target_type:"friends",target_id:targetId||null});
+ if(error)console.warn("friend notification:",error.message);
+}
 async function sendFriendRequest(uid,button){
  if(!currentUser){openAuth("login");return;} if(uid===currentUser.id)return;
  if(button){button.disabled=true;button.textContent="جارٍ الإرسال...";}
- const {error}=await sb.from("friend_requests").insert({sender_id:currentUser.id,recipient_id:uid,status:"pending"});
- if(error){if(button){button.disabled=false;button.textContent="＋ طلب الصداقة";}showGlobal(error.code==="23505"?"يوجد طلب صداقة سابق بين الحسابين.":"تعذر إرسال طلب الصداقة: "+error.message,"error");return;}
- showGlobal("تم إرسال طلب الصداقة.","success");if(button){button.textContent="تم إرسال الطلب";button.classList.add("light");}
+ try{
+  const {error}=await sb.from("friend_requests").insert({sender_id:currentUser.id,recipient_id:uid,status:"pending"});
+  if(error)throw error;
+  await createFriendNotification(uid,"friend_request","طلب صداقة جديد",(profile&&profile.full_name||"عضو مستشارك")+" أرسل إليك طلب صداقة",null);
+  showGlobal("تم إرسال طلب الصداقة بنجاح.","success");
+  if(button){button.textContent="تم إرسال الطلب";button.classList.add("light");}
+  await loadFriendCenter();
+ }catch(error){
+  if(button){button.disabled=false;button.textContent="＋ طلب الصداقة";}
+  showGlobal(error.code==="23505"?"يوجد طلب صداقة سابق بين الحسابين.":"تعذر إرسال طلب الصداقة: "+(error.message||error),"error");
+ }
 }
 async function respondFriendRequest(id,status){
  if(!currentUser||!["accepted","rejected"].includes(status))return;
- const {error}=await sb.from("friend_requests").update({status,responded_at:new Date().toISOString()}).eq("id",id).eq("recipient_id",currentUser.id).eq("status","pending");
- if(error){showGlobal("تعذر تحديث طلب الصداقة: "+error.message,"error");return;}
- showGlobal(status==="accepted"?"تم قبول طلب الصداقة.":"تم رفض طلب الصداقة.","success");
- const uid=$("profilePageContent")?.dataset.openedUser;if(uid)await openUserProfile(uid);
- await loadFriendCenter();
+ try{
+  const {data,error}=await sb.from("friend_requests").update({status,responded_at:new Date().toISOString()}).eq("id",id).eq("recipient_id",currentUser.id).eq("status","pending").select("sender_id").maybeSingle();
+  if(error)throw error;
+  if(!data){showGlobal("لم يعد الطلب متاحاً؛ حدّث القائمة.","warn");await loadFriendCenter();return;}
+  await createFriendNotification(data.sender_id,status==="accepted"?"friend_request_accepted":"friend_request_rejected",status==="accepted"?"تم قبول طلب الصداقة":"تم رفض طلب الصداقة",(profile&&profile.full_name||"عضو مستشارك"),id);
+  showGlobal(status==="accepted"?"تم قبول طلب الصداقة.":"تم رفض طلب الصداقة.","success");
+  const uid=$("profilePageContent")?.dataset.openedUser;if(uid)await openUserProfile(uid);
+  await loadFriendCenter();
+ }catch(error){showGlobal("تعذر تحديث طلب الصداقة: "+(error.message||error),"error");}
 }
 async function searchFriends(e){
  if(e)e.preventDefault();
@@ -916,23 +933,41 @@ async function searchFriends(e){
  }catch(err){out.innerHTML="<div class=notice>تعذر البحث: "+esc(err.message||err)+"</div>";}
 }
 async function loadFriendCenter(){
- if(!currentUser||!ready())return;
- const incoming=$("incomingFriendRequests"),friends=$("myFriendsList");
- incoming.innerHTML="<div class=muted>جارٍ التحميل...</div>";friends.innerHTML="<div class=muted>جارٍ التحميل...</div>";
+ const incoming=$("incomingFriendRequests"),sent=$("sentFriendRequests"),friends=$("myFriendsList");
+ if(!incoming||!sent||!friends)return;
+ if(!currentUser||!ready()){
+  const msg="<div class=empty>سجّل الدخول لعرض طلبات الصداقة والأصدقاء.</div>";
+  incoming.innerHTML=msg;sent.innerHTML=msg;friends.innerHTML=msg;return;
+ }
+ incoming.innerHTML=sent.innerHTML=friends.innerHTML="<div class=muted>جارٍ التحميل...</div>";
  try{
-  const [a,b]=await Promise.all([sb.from("friend_requests").select("id,sender_id,recipient_id,status").eq("recipient_id",currentUser.id).eq("status","pending").limit(100),sb.from("friend_requests").select("sender_id,recipient_id,status").or("sender_id.eq."+currentUser.id+",recipient_id.eq."+currentUser.id).eq("status","accepted").limit(500)]);
-  if(a.error)throw a.error;if(b.error)throw b.error;
-  const ids=[...new Set([...(a.data||[]).map(x=>x.sender_id),...(b.data||[]).map(x=>x.sender_id===currentUser.id?x.recipient_id:x.sender_id)])];
-  const pr=ids.length?await sb.from("public_profiles").select("id,full_name,account_type").in("id",ids):{data:[],error:null};if(pr.error)throw pr.error;
+  const [a,b,c]=await Promise.all([
+   sb.from("friend_requests").select("id,sender_id,recipient_id,status").eq("recipient_id",currentUser.id).eq("status","pending").order("created_at",{ascending:false}).limit(100),
+   sb.from("friend_requests").select("id,sender_id,recipient_id,status").eq("sender_id",currentUser.id).eq("status","pending").order("created_at",{ascending:false}).limit(100),
+   sb.from("friend_requests").select("sender_id,recipient_id,status").or("sender_id.eq."+currentUser.id+",recipient_id.eq."+currentUser.id).eq("status","accepted").limit(500)
+  ]);
+  if(a.error)throw a.error;if(b.error)throw b.error;if(c.error)throw c.error;
+  const ids=[...new Set([...(a.data||[]).map(x=>x.sender_id),...(b.data||[]).map(x=>x.recipient_id),...(c.data||[]).map(x=>x.sender_id===currentUser.id?x.recipient_id:x.sender_id)])];
+  const pr=ids.length?await sb.from("public_profiles").select("id,full_name,account_type,city,avatar_path").in("id",ids):{data:[],error:null};
+  if(pr.error)throw pr.error;
   const people=Object.fromEntries((pr.data||[]).map(x=>[x.id,x]));
-  incoming.innerHTML="";
-  for(const x of a.data||[]){const p=people[x.sender_id]||{full_name:"عضو"};const box=document.createElement("div");box.className="list-item";const label=document.createElement("span");label.textContent=p.full_name;const yes=document.createElement("button");yes.className="btn";yes.textContent="قبول";yes.onclick=()=>respondFriendRequest(x.id,"accepted");const no=document.createElement("button");no.className="btn danger";no.textContent="رفض";no.onclick=()=>respondFriendRequest(x.id,"rejected");box.append(label,yes,no);incoming.append(box);}
-  if(!a.data?.length)incoming.innerHTML="<div class=empty>لا توجد طلبات واردة.</div>";
-  friends.innerHTML="";
-  const friendIds=[...new Set((b.data||[]).map(x=>x.sender_id===currentUser.id?x.recipient_id:x.sender_id))];
-  for(const id of friendIds){const p=people[id]||{full_name:"عضو"};const btn=document.createElement("button");btn.type="button";btn.className="profile-link list-item";btn.textContent=p.full_name;btn.onclick=()=>openUserProfile(id);friends.append(btn);}
-  if(!friendIds.length)friends.innerHTML="<div class=empty>لا توجد صداقات بعد.</div>";
- }catch(err){const msg="<div class=notice>تعذر تحميل الأصدقاء: "+esc(err.message||err)+"</div>";incoming.innerHTML=msg;friends.innerHTML=msg;}
+  const render=(rows,mode)=>{
+   if(!rows.length)return "<div class=empty>"+(mode==="incoming"?"لا توجد طلبات واردة.":mode==="sent"?"لا توجد طلبات مرسلة معلّقة.":"لا توجد صداقات بعد.")+"</div>";
+   return rows.map(x=>{
+    const uid=mode==="incoming"?x.sender_id:mode==="sent"?x.recipient_id:(x.sender_id===currentUser.id?x.recipient_id:x.sender_id);
+    const p=people[uid]||{full_name:"عضو مستشارك"};
+    const name='<button type="button" class="profile-link" onclick="openUserProfile(\''+uid+'\')">'+avatarMarkup(p,"small-avatar")+' '+esc(p.full_name||"عضو")+'</button>';
+    const actions=mode==="incoming"?'<div class="row"><button class="btn" onclick="respondFriendRequest(\''+x.id+'\',\'accepted\')">قبول</button><button class="btn danger" onclick="respondFriendRequest(\''+x.id+'\',\'rejected\')">رفض</button></div>':mode==="sent"?'<span class="badge pending">بانتظار الرد</span>':'<span class="badge approved">✓ صديق</span>';
+    return '<div class="list-item row between" style="gap:8px;flex-wrap:wrap">'+name+actions+'</div>';
+   }).join("");
+  };
+  incoming.innerHTML=render(a.data||[],"incoming");
+  sent.innerHTML=render(b.data||[],"sent");
+  friends.innerHTML=render(c.data||[],"friends");
+ }catch(err){
+  const msg="<div class=notice>تعذر تحميل بيانات الأصدقاء: "+esc(err.message||err)+"</div>";
+  incoming.innerHTML=sent.innerHTML=friends.innerHTML=msg;
+ }
 }
 async function openUserProfile(uid){
  go("profile");loadFriendCenter();var el=$("profilePageContent");el.innerHTML='<div class="empty">جارٍ تحميل الصفحة الشخصية...</div>';
@@ -2389,7 +2424,7 @@ async function refreshNotifications(){
   const actors=actorIds.length?await sb.from("public_profiles").select("id,full_name").in("id",actorIds):{data:[]};
   const actorNames=Object.fromEntries((actors.data||[]).map(a=>[a.id,a.full_name||"عضو"]));
   (dbNotices||[]).forEach(n=>{
-   const target=n.target_type==="feed"?"feed":n.target_type==="properties"?"properties":"chats";
+   const target=n.target_type==="feed"?"feed":n.target_type==="properties"?"properties":n.target_type==="friends"?"profile":"chats";
    const item=notificationItem("db-notif-"+n.id,n.title,(n.actor_id?actorNames[n.actor_id]||"عضو":"")+((n.actor_id&&n.body)?" • ":"")+(n.body||""),target,n.created_at);
    item.databaseId=n.id;item.readAt=n.read_at;item.targetId=n.target_id;
    items.push(item);
