@@ -2354,16 +2354,39 @@ async function installApp(){
     return;
   }
   if(deferredInstallPrompt){
-    deferredInstallPrompt.prompt();
-    const choice=await deferredInstallPrompt.userChoice;
-    if(choice?.outcome==="accepted"){
-      const button=$("installAppTop");
-      if(button)button.textContent="جارٍ تثبيت التطبيق...";
+    try{
+      deferredInstallPrompt.prompt();
+      const choice=await deferredInstallPrompt.userChoice;
+      if(choice?.outcome==="accepted"){
+        const button=$("installAppTop");
+        if(button)button.textContent="جارٍ تثبيت التطبيق...";
+      }
+    }catch(error){
+      console.warn("تعذر فتح نافذة التثبيت:",error);
+      alert("تعذر بدء التثبيت تلقائياً. افتح قائمة المتصفح واختر تثبيت التطبيق.");
+    }finally{
+      deferredInstallPrompt=null;
     }
-    deferredInstallPrompt=null;
     return;
   }
-  alert("لتثبيت مستشارك: افتح قائمة المتصفح (⋮) ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». إذا لم يظهر الخيار، افتح الموقع من متصفح Chrome وتأكد من اتصال الإنترنت.");
+  const ua=navigator.userAgent||"";
+  const isIOS=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const isAndroid=/Android/i.test(ua);
+  const isChrome=/Chrome|CriOS/i.test(ua);
+  let instructions;
+  if(isIOS){
+    instructions="لتثبيت مستشارك على iPhone أو iPad:\\n1. افتح الرابط في Safari.\\n2. اضغط زر المشاركة.\\n3. اختر «إضافة إلى الشاشة الرئيسية».\\n4. اضغط «إضافة».";
+  }else if(isAndroid){
+    instructions="لتثبيت مستشارك على Android:\\n1. افتح الموقع في Chrome.\\n2. اضغط قائمة ⋮ أعلى المتصفح.\\n3. اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».\\n4. أكّد التثبيت.";
+  }else{
+    instructions="لتثبيت مستشارك على جهازك:\\nافتح قائمة المتصفح ثم اختر «تثبيت مستشارك» أو «Install app».";
+  }
+  if(!window.isSecureContext){
+    instructions+="\\n\\nتأكد من فتح الرابط الرسمي عبر HTTPS.";
+  }else if(!isChrome&&!isIOS){
+    instructions+="\\n\\nإذا لم يظهر خيار التثبيت، جرّب Google Chrome أو Microsoft Edge.";
+  }
+  alert(instructions);
 }
 $("year").textContent=new Date().getFullYear();
 const notificationSeenKey=()=> "mstchrk_notifications_seen_"+(currentUser?.id||"guest");
