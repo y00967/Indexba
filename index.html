@@ -512,6 +512,20 @@
 </nav>
 <span class="small">تخضع الحسابات المهنية والمحتويات لمراجعة واعتماد الإدارة.</span></footer>
 
+<div class="modal-back" id="adminPasswordResetModal" role="dialog" aria-modal="true">
+ <div class="modal">
+  <div class="modal-head"><h2>إعادة تعيين كلمة المرور</h2><button class="icon-btn" type="button" onclick="closeAdminPasswordReset()">✕</button></div>
+  <p id="adminPasswordResetAccount" class="muted small"></p>
+  <div id="adminPasswordResetNotice"></div>
+  <form id="adminPasswordResetForm" onsubmit="submitAdminPasswordReset(event)">
+   <input id="adminPasswordResetUserId" type="hidden">
+   <div class="field"><label for="adminNewPassword">كلمة المرور الجديدة</label><input id="adminNewPassword" type="password" minlength="8" autocomplete="new-password" required></div>
+   <div class="field" style="margin-top:10px"><label for="adminConfirmPassword">تأكيد كلمة المرور</label><input id="adminConfirmPassword" type="password" minlength="8" autocomplete="new-password" required></div>
+   <div class="row" style="margin-top:14px"><button class="btn" id="adminPasswordResetSubmit" type="submit">حفظ كلمة المرور الجديدة</button><button class="btn light" type="button" onclick="closeAdminPasswordReset()">إلغاء</button></div>
+  </form>
+ </div>
+</div>
+
 <div class="modal-back" id="authModal" role="dialog" aria-modal="true">
  <div class="modal">
   <div class="modal-head"><h2 id="authTitle">تسجيل الدخول</h2><button class="icon-btn" onclick="closeModal()">✕</button></div>
@@ -527,8 +541,8 @@
    <div class="field"><label>كلمة المرور</label><input id="authPassword" type="password" required minlength="8" autocomplete="current-password"></div>
    <button class="btn" style="width:100%;margin-top:14px" id="authSubmit">دخول</button>
   </form>
-  <div class="auth-divider" style="display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--muted,#667085)"><span style="height:1px;background:var(--border,#ddd);flex:1"></span><span>أو</span><span style="height:1px;background:var(--border,#ddd);flex:1"></span></div>
-  <button type="button" class="btn light" id="googleAuthButton" style="width:100%" onclick="signInWithGoogle()"><span aria-hidden="true">G</span> المتابعة باستخدام حساب Google</button>
+  <div class="notice" style="margin-top:12px">نسيت كلمة المرور؟ أرسل طلب إعادة التعيين إلى إدارة مستشارك عبر واتساب.</div>
+  <button type="button" class="btn light" style="width:100%" onclick="requestPasswordResetWhatsApp()">طلب إعادة تعيين كلمة المرور عبر واتساب</button>
  </div>
 </div>
 
@@ -1356,6 +1370,51 @@ async function loadAdminData(){
 function adminStateBadge(condition,yes,no){
  return condition?'<span class="badge approved">'+yes+'</span>':'<span class="badge pending">'+no+'</span>';
 }
+function requestPasswordResetWhatsApp(){
+ const email=($("authEmail")?.value||"").trim();
+ const phone="967775530799";
+ const message="السلام عليكم، أطلب إعادة تعيين كلمة المرور لحسابي في منصة مستشارك.\nالبريد الإلكتروني: "+(email||"سأزوّدكم بالبريد عند التواصل")+"\nيرجى التحقق من ملكية الحساب وإرشادي لإعادة التعيين.";
+ const url="https://wa.me/"+phone+"?text="+encodeURIComponent(message);
+ window.open(url,"_blank","noopener,noreferrer");
+ $("authNotice").innerHTML='<div class="notice success">تم تجهيز طلب إعادة التعيين في واتساب. اضغط «إرسال» داخل واتساب لإرساله إلى إدارة مستشارك.</div>';
+}
+function openAdminPasswordReset(userId,userName){
+ if(!isAdmin){showGlobal("هذه العملية متاحة للإدارة فقط.","error");return;}
+ $("adminPasswordResetForm").reset();
+ $("adminPasswordResetUserId").value=userId;
+ $("adminPasswordResetAccount").textContent="الحساب المحدد: "+userName;
+ $("adminPasswordResetNotice").innerHTML="";
+ $("adminPasswordResetModal").classList.add("show");
+}
+function closeAdminPasswordReset(){$("adminPasswordResetModal")?.classList.remove("show");}
+async function submitAdminPasswordReset(event){
+ event.preventDefault();
+ if(!isAdmin||!currentUser){showGlobal("يلزم تسجيل الدخول بحساب الإدارة.","error");return;}
+ const userId=$("adminPasswordResetUserId").value;
+ const password=$("adminNewPassword").value;
+ const confirmation=$("adminConfirmPassword").value;
+ const notice=$("adminPasswordResetNotice"),button=$("adminPasswordResetSubmit");
+ if(password.length<8){notice.innerHTML='<div class="notice error">يجب ألا تقل كلمة المرور عن 8 أحرف.</div>';return;}
+ if(password!==confirmation){notice.innerHTML='<div class="notice error">كلمتا المرور غير متطابقتين.</div>';return;}
+ button.disabled=true;button.textContent="جارٍ تحديث كلمة المرور...";
+ try{
+  const {data:{session},error:sessionError}=await sb.auth.getSession();
+  if(sessionError||!session?.access_token)throw new Error("انتهت جلسة الإدارة. سجّل الدخول مجدداً.");
+  const response=await fetch(SUPABASE_URL+"/functions/v1/admin-reset-password",{
+   method:"POST",
+   headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":SUPABASE_ANON_KEY},
+   body:JSON.stringify({user_id:userId,new_password:password})
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.error||"تعذر تحديث كلمة المرور.");
+  notice.innerHTML='<div class="notice success">تمت إعادة تعيين كلمة مرور الحساب بنجاح. أبلغ صاحب الحساب بكلمة المرور عبر قناة آمنة.</div>';
+  $("adminPasswordResetForm").reset();
+  $("adminPasswordResetAccount").textContent="اكتملت إعادة التعيين.";
+ }catch(error){
+  notice.innerHTML='<div class="notice error">'+esc(error.message||"تعذر إعادة تعيين كلمة المرور.")+'</div>';
+ }finally{button.disabled=false;button.textContent="حفظ كلمة المرور الجديدة";}
+}
+
 function renderAdminUsers(){
  if(!isAdmin){const table=$("usersTable");if(table)table.innerHTML="";return;}
  const q=($("adminUserSearch")?.value||"").trim().toLowerCase();
@@ -1366,7 +1425,7 @@ function renderAdminUsers(){
   const approved=x.status==="approved";
   const activationCell=activated?adminStateBadge(true,"مفعّل","غير مفعّل"):adminStateBadge(false,"مفعّل","بانتظار التفعيل");
   const activationButton=activated?'<button class="btn light" disabled>مفعّل بالفعل</button>':'<button class="btn" data-id="'+x.id+'" onclick="activateAccount(this.dataset.id)">'+(approved?"تفعيل الآن":"اعتماد وتفعيل")+'</button>';
-  return '<tr><td><input type="checkbox" class="admin-user-check" value="'+x.id+'"></td><td>'+esc(x.full_name||"—")+'</td><td>'+esc(x.email||"—")+'</td><td>'+esc(accountTypeText(x.account_type))+'</td><td>'+activationCell+'</td><td>'+adminStateBadge(approved,"معتمد","غير معتمد")+'</td><td>'+adminStateBadge(stopped,"مغلقة","مفتوحة")+'</td><td>'+(stopped?'<button class="btn light" data-id="'+x.id+'" onclick="suspendUserAccount(this.dataset.id,false)">فتح الصفحة</button>':'<button class="btn danger" data-id="'+x.id+'" onclick="suspendUserAccount(this.dataset.id,true)">إغلاق الصفحة</button>')+' <button class="btn '+(approved?'danger':'light')+'" data-id="'+x.id+'" data-status="'+(approved?'pending':'approved')+'" onclick="changeUserStatus(this.dataset.id,this.dataset.status)">'+(approved?'عدم اعتماد':'اعتماد')+'</button> '+activationButton+' <button class="btn danger" data-id="'+x.id+'" onclick="deleteAccount(this.dataset.id)">حذف</button></td></tr>';
+  return '<tr><td><input type="checkbox" class="admin-user-check" value="'+x.id+'"></td><td>'+esc(x.full_name||"—")+'</td><td>'+esc(x.email||"—")+'</td><td>'+esc(accountTypeText(x.account_type))+'</td><td>'+activationCell+'</td><td>'+adminStateBadge(approved,"معتمد","غير معتمد")+'</td><td>'+adminStateBadge(stopped,"مغلقة","مفتوحة")+'</td><td>'+(stopped?'<button class="btn light" data-id="'+x.id+'" onclick="suspendUserAccount(this.dataset.id,false)">فتح الصفحة</button>':'<button class="btn danger" data-id="'+x.id+'" onclick="suspendUserAccount(this.dataset.id,true)">إغلاق الصفحة</button>')+' <button class="btn '+(approved?'danger':'light')+'" data-id="'+x.id+'" data-status="'+(approved?'pending':'approved')+'" onclick="changeUserStatus(this.dataset.id,this.dataset.status)">'+(approved?'عدم اعتماد':'اعتماد')+'</button> '+activationButton+' <button class="btn light" data-id="'+x.id+'" data-name="'+esc(x.full_name||x.email||"الحساب")+'" onclick="openAdminPasswordReset(this.dataset.id,this.dataset.name)">إعادة تعيين كلمة المرور</button> <button class="btn danger" data-id="'+x.id+'" onclick="deleteAccount(this.dataset.id)">حذف</button></td></tr>';
  }).join("");
  $("usersTable").innerHTML=rows.length?'<div class="muted small" style="margin:6px 0">حالة التفعيل ظاهرة في العمود الخامس. على الهاتف اسحب الجدول أفقياً لعرض جميع الأعمدة.</div><table><thead><tr><th><input type="checkbox" onchange="document.querySelectorAll(\'.admin-user-check\').forEach(x=>x.checked=this.checked)"></th><th>الاسم</th><th>البريد</th><th>النوع</th><th>حالة التفعيل</th><th>حالة الاعتماد</th><th>حالة الصفحة</th><th>الإجراء</th></tr></thead><tbody>'+body+'</tbody></table>':'<div class="empty">لا توجد حسابات مطابقة.</div>';
 }
