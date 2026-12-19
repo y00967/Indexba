@@ -899,6 +899,7 @@ async function respondFriendRequest(id,status){
  if(error){showGlobal("تعذر تحديث طلب الصداقة: "+error.message,"error");return;}
  showGlobal(status==="accepted"?"تم قبول طلب الصداقة.":"تم رفض طلب الصداقة.","success");
  const uid=$("profilePageContent")?.dataset.openedUser;if(uid)await openUserProfile(uid);
+ await loadFriendCenter();
 }
 async function searchFriends(e){
  if(e)e.preventDefault();
@@ -934,7 +935,7 @@ async function loadFriendCenter(){
  }catch(err){const msg="<div class=notice>تعذر تحميل الأصدقاء: "+esc(err.message||err)+"</div>";incoming.innerHTML=msg;friends.innerHTML=msg;}
 }
 async function openUserProfile(uid){
- go("profile");var el=$("profilePageContent");el.innerHTML='<div class="empty">جارٍ تحميل الصفحة الشخصية...</div>';
+ go("profile");loadFriendCenter();var el=$("profilePageContent");el.innerHTML='<div class="empty">جارٍ تحميل الصفحة الشخصية...</div>';
  var own=!!currentUser&&currentUser.id===uid,p=profile;el.dataset.openedUser=uid;
  try{
   // لا نعتمد على متغير profile وحده؛ فقد يفتح المستخدم الصفحة قبل اكتمال استعادة الجلسة.
