@@ -174,7 +174,6 @@
     <button class="btn ghost" id="loginTop" onclick="openAuth('login')">دخول</button>
     <button class="btn gold" id="registerTop" onclick="openAuth('register')">إنشاء حساب</button>
     <button class="btn light" id="installAppTop" type="button" onclick="installApp()">تثبيت التطبيق</button>
-    <button class="btn ghost" id="shareAppTop" type="button" onclick="shareApp()">مشاركة التطبيق</button>
     <details class="account-menu hidden" id="accountMenu"><summary>القائمة ☰</summary><div class="menu-pop">
       <button type="button" id="menuProfile" onclick="menuGo('profile')">الصفحة الشخصية</button>
       <button type="button" id="menuLegalTools" onclick="menuGo('legalTools')">الأدوات القانونية</button>
@@ -2282,21 +2281,6 @@ async function sendChatMessage(e){
 }
 
 
-async function shareApp(){
-  const shareData={title:"مستشارك",text:"منصة مستشارك اليمنية للخدمات القانونية والعقارية.",url:"https://indexba.vercel.app/"};
-  try{
-    if(navigator.share){await navigator.share(shareData);return;}
-    if(navigator.clipboard&&window.isSecureContext){
-      await navigator.clipboard.writeText(shareData.url);
-      alert("تم نسخ رابط مستشارك. يمكنك إرساله عبر واتساب أو أي تطبيق آخر.");
-      return;
-    }
-    window.prompt("انسخ رابط مستشارك وشاركه:",shareData.url);
-  }catch(error){
-    if(error&&error.name==="AbortError")return;
-    window.prompt("انسخ رابط مستشارك وشاركه:",shareData.url);
-  }
-}
 let deferredInstallPrompt=null;
 window.addEventListener("beforeinstallprompt",event=>{
   event.preventDefault();
