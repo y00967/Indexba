@@ -102,6 +102,65 @@
 #notificationBell{position:relative;white-space:nowrap;padding:5px 9px!important;font-size:12px!important;line-height:1.2;min-height:30px;border-radius:18px}
 #notificationCount{margin-inline-start:3px;font-size:10px!important;min-width:16px;padding:2px 5px!important;line-height:1.2}
 @media(max-width:560px){.notification-panel{top:66px;left:8px;width:calc(100vw - 16px)}}
+
+/* لوحة الإدارة: أزرار صغيرة وموحّدة */
+#panel-admin .tabs{
+ display:flex;flex-wrap:wrap;gap:7px;overflow:visible;
+ padding:10px;margin:12px 0 16px;
+ background:#f5f8fc;border:1px solid #e2eaf3;border-radius:14px;
+}
+#panel-admin .tab{
+ flex:0 1 auto;white-space:normal;
+ display:inline-flex;align-items:center;justify-content:center;
+ min-height:33px;padding:7px 11px;border-radius:9px;
+ font-size:12px;font-weight:750;line-height:1.35;
+ border:1px solid #dbe4ef;background:#fff;color:#28445f;
+ box-shadow:0 1px 2px rgba(15,35,60,.04);
+ transition:background .15s ease,border-color .15s ease,transform .15s ease;
+}
+#panel-admin .tab:hover{background:#edf4fb;border-color:#b9cadd;transform:translateY(-1px)}
+#panel-admin .tab.active{background:#173c5b;color:#fff;border-color:#173c5b;box-shadow:0 3px 9px rgba(23,60,91,.16)}
+#panel-admin .btn{
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;
+ min-height:29px;padding:6px 9px;border-radius:8px;
+ font-size:11.5px;line-height:1.25;font-weight:750;
+ box-shadow:0 1px 2px rgba(15,35,60,.06);
+ transition:filter .15s ease,transform .15s ease,box-shadow .15s ease;
+}
+#panel-admin .btn:hover:not(:disabled){filter:brightness(.97);transform:translateY(-1px);box-shadow:0 3px 8px rgba(15,35,60,.10)}
+#panel-admin .btn:active:not(:disabled){transform:translateY(0)}
+#panel-admin .section-head{margin:15px 0 10px;flex-wrap:wrap}
+#panel-admin .section-head h2{font-size:19px}
+#panel-admin .section-head h3{font-size:16px}
+#panel-admin .row.admin-action-toolbar{
+ display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+ padding:8px;margin:9px 0 12px;
+ background:#f8fafc;border:1px solid #e5ebf2;border-radius:11px;
+}
+#panel-admin .admin-action-toolbar .btn{min-height:28px;padding:5px 9px}
+#usersTable table{min-width:1040px}
+#usersTable th,#usersTable td{padding:8px 7px;font-size:12px;vertical-align:middle}
+#usersTable td:last-child{min-width:330px}
+#usersTable td:last-child .btn{margin:2px;white-space:nowrap}
+#panel-admin .table-wrap{border:1px solid #e5ebf2;border-radius:12px;background:#fff}
+#panel-admin .stats .stat{padding:12px;border-radius:12px}
+#panel-admin .stats .stat strong{font-size:21px}
+#panel-admin .list-item .btn{margin:4px 2px 0 0}
+#panel-admin .card form>.btn{margin-top:9px}
+.account-menu summary{padding:6px 10px;font-size:12px;border-radius:9px}
+.menu-pop{min-width:190px;padding:7px;gap:5px}
+.menu-pop button{padding:8px 10px;font-size:12px;border-radius:8px}
+@media(max-width:600px){
+ #panel-admin .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px}
+ #panel-admin .tab{width:100%;min-height:34px;padding:6px 7px;font-size:11px}
+ #panel-admin .row.admin-action-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #panel-admin .admin-action-toolbar .btn{width:100%;min-height:31px}
+ #panel-admin .section-head{align-items:flex-start}
+ #panel-admin .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #panel-admin .stats .stat{padding:10px}
+ #panel-admin .stats .stat strong{font-size:19px}
+ #usersTable td:last-child{min-width:320px}
+}
 </style>
 </head>
 <body>
@@ -450,7 +509,7 @@
     <button class="tab" onclick="adminTab('subscriptions',this);loadServiceAdmin()">الاشتراكات والمدفوعات</button>
   </div>
   <div id="admin-users" class="admin-sub">
-    <div class="section-head"><h3>إدارة الحسابات</h3></div><div class="field"><label>البحث عن حساب للتفعيل أو الإدارة</label><input id="adminUserSearch" placeholder="الاسم أو البريد أو نوع الحساب" oninput="renderAdminUsers()"></div><div class="row" style="margin:10px 0"><button class="btn light" onclick="bulkAdmin('approve')">اعتماد المحدد</button><button class="btn danger" onclick="bulkAdmin('unapprove')">عدم اعتماد المحدد</button><button class="btn" onclick="bulkAdmin('activate')">تفعيل المحدد</button><button class="btn danger" onclick="bulkAdmin('delete')">حذف المحدد</button></div><div id="usersTable" class="table-wrap"></div>
+    <div class="section-head"><h3>إدارة الحسابات</h3></div><div class="field"><label>البحث عن حساب للتفعيل أو الإدارة</label><input id="adminUserSearch" placeholder="الاسم أو البريد أو نوع الحساب" oninput="renderAdminUsers()"></div><div class="row admin-action-toolbar" aria-label="إجراءات الحسابات المحددة"><button class="btn light" onclick="bulkAdmin('approve')">اعتماد المحدد</button><button class="btn danger" onclick="bulkAdmin('unapprove')">عدم اعتماد المحدد</button><button class="btn" onclick="bulkAdmin('activate')">تفعيل المحدد</button><button class="btn danger" onclick="bulkAdmin('delete')">حذف المحدد</button></div><div id="usersTable" class="table-wrap"></div>
   </div>
   <div id="admin-applications" class="admin-sub hidden">
     <div class="section-head"><h3>طلبات المحامين والوسطاء</h3></div><div id="applicationsTable" class="list"></div>
