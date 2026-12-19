@@ -2298,7 +2298,7 @@ async function renderChatMessages(){
  const {data,error}=await sb.from("messages").select("id,sender_id,body,created_at").eq("conversation_id",activeConversationId).order("created_at",{ascending:true}).limit(300);
  const el=$("chatMessages");if(!el)return;
  if(error){el.innerHTML='<div class="notice error">تعذر تحميل الرسائل: '+esc(error.message)+'</div>';return;}
- el.innerHTML=data?.length?data.map(m=>'<div class="chat-bubble '+(m.sender_id===currentUser.id?'mine':'')+'"><div>'+esc(m.body).replace(/\\n/g,'<br>')+'</div><div class="chat-meta"><span>'+(m.sender_id===currentUser.id?"أنت":(isAdmin?"عضو المحادثة":"الطرف الآخر"))+'</span><span>'+new Date(m.created_at).toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})+'</span></div></div>').join(""):'<div class="empty" style="background:#ffffffd9;padding:12px;border-radius:12px">لا توجد رسائل بعد. اكتب أول رسالة.</div>';
+ el.innerHTML=data?.length?data.map(m=>'<div class="chat-bubble '+(m.sender_id===currentUser.id?'mine':'')+'"><div>'+esc(m.body).replace(/\n/g,'<br>')+'</div><div class="chat-meta"><span>'+(m.sender_id===currentUser.id?"أنت":(isAdmin?"عضو المحادثة":"الطرف الآخر"))+'</span><span>'+new Date(m.created_at).toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})+'</span></div></div>').join(""):'<div class="empty" style="background:#ffffffd9;padding:12px;border-radius:12px">لا توجد رسائل بعد. اكتب أول رسالة.</div>';
 el.scrollTop=el.scrollHeight;
 }
 async function sendChatMessage(e){
@@ -2375,16 +2375,16 @@ async function installApp(){
   const isChrome=/Chrome|CriOS/i.test(ua);
   let instructions;
   if(isIOS){
-    instructions="لتثبيت مستشارك على iPhone أو iPad:\\n1. افتح الرابط في Safari.\\n2. اضغط زر المشاركة.\\n3. اختر «إضافة إلى الشاشة الرئيسية».\\n4. اضغط «إضافة».";
+    instructions="لتثبيت مستشارك على iPhone أو iPad:\n1. افتح الرابط في Safari.\n2. اضغط زر المشاركة.\n3. اختر «إضافة إلى الشاشة الرئيسية».\n4. اضغط «إضافة».";
   }else if(isAndroid){
-    instructions="لتثبيت مستشارك على Android:\\n1. افتح الموقع في Chrome.\\n2. اضغط قائمة ⋮ أعلى المتصفح.\\n3. اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».\\n4. أكّد التثبيت.";
+    instructions="لتثبيت مستشارك على Android:\n1. افتح الموقع في Chrome.\n2. اضغط قائمة ⋮ أعلى المتصفح.\n3. اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».\n4. أكّد التثبيت.";
   }else{
-    instructions="لتثبيت مستشارك على جهازك:\\nافتح قائمة المتصفح ثم اختر «تثبيت مستشارك» أو «Install app».";
+    instructions="لتثبيت مستشارك على جهازك:\nافتح قائمة المتصفح ثم اختر «تثبيت مستشارك» أو «Install app».";
   }
   if(!window.isSecureContext){
-    instructions+="\\n\\nتأكد من فتح الرابط الرسمي عبر HTTPS.";
+    instructions+="\n\nتأكد من فتح الرابط الرسمي عبر HTTPS.";
   }else if(!isChrome&&!isIOS){
-    instructions+="\\n\\nإذا لم يظهر خيار التثبيت، جرّب Google Chrome أو Microsoft Edge.";
+    instructions+="\n\nإذا لم يظهر خيار التثبيت، جرّب Google Chrome أو Microsoft Edge.";
   }
   alert(instructions);
 }
