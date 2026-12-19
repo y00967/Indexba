@@ -946,7 +946,7 @@ async function loadFriendCenter(){
     const uid=mode==="incoming"?x.sender_id:mode==="sent"?x.recipient_id:(x.sender_id===currentUser.id?x.recipient_id:x.sender_id);
     const p=people[uid]||{full_name:"عضو مستشارك"};
     const name='<button type="button" class="profile-link" onclick="openUserProfile(\''+uid+'\')">'+avatarMarkup(p,"small-avatar")+' '+esc(p.full_name||"عضو")+'</button>';
-    const actions=mode==="incoming"?'<div class="row"><button class="btn" onclick="respondFriendRequest(\''+x.id+\',\'accepted\')">قبول</button><button class="btn danger" onclick="respondFriendRequest(\''+x.id+\',\'rejected\')">رفض</button></div>':mode==="sent"?'<div class="row"><span class="badge pending">بانتظار الرد</span><button class="btn light" type="button" onclick="cancelFriendRequest(\''+x.id+\')">إلغاء الطلب</button></div>':'<span class="badge approved">✓ صديق</span>';
+     const actions=mode==="incoming"?`<div class="row"><button class="btn" onclick="respondFriendRequest('${x.id}','accepted')">قبول</button><button class="btn danger" onclick="respondFriendRequest('${x.id}','rejected')">رفض</button></div>`:mode==="sent"?`<div class="row"><span class="badge pending">بانتظار الرد</span><button class="btn light" type="button" onclick="cancelFriendRequest('${x.id}')">إلغاء الطلب</button></div>`:'<span class="badge approved">✓ صديق</span>';
     return '<div class="list-item row between" style="gap:8px;flex-wrap:wrap">'+name+actions+'</div>';
    }).join("");
   };
