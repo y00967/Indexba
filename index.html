@@ -896,7 +896,7 @@ async function searchFriends(e){
  if(!term){out.innerHTML="<div class=notice>اكتب اسماً للبحث.</div>";return;}
  out.innerHTML="<div class=muted>جارٍ البحث...</div>";
  try{
-  const r=await sb.from("public_profiles").select("id,full_name,account_type,city,avatar_path").ilike("full_name","%"+term+"%").neq("id",currentUser.id).limit(30);
+  const r=await sb.from("friend_profiles").select("id,full_name,account_type,city,avatar_path").ilike("full_name","%"+term+"%").neq("id",currentUser.id).limit(30);
   if(r.error)throw r.error;
   out.innerHTML="";
   if(!r.data?.length){out.innerHTML="<div class=empty>لا توجد نتائج مطابقة.</div>";return;}
@@ -919,7 +919,7 @@ async function loadFriendCenter(){
   ]);
   if(a.error)throw a.error;if(b.error)throw b.error;if(c.error)throw c.error;
   const ids=[...new Set([...(a.data||[]).map(x=>x.sender_id),...(b.data||[]).map(x=>x.recipient_id),...(c.data||[]).map(x=>x.sender_id===currentUser.id?x.recipient_id:x.sender_id)])];
-  const pr=ids.length?await sb.from("public_profiles").select("id,full_name,account_type,city,avatar_path").in("id",ids):{data:[],error:null};
+  const pr=ids.length?await sb.from("friend_profiles").select("id,full_name,account_type,city,avatar_path").in("id",ids):{data:[],error:null};
   if(pr.error)throw pr.error;
   const people=Object.fromEntries((pr.data||[]).map(x=>[x.id,x]));
   const render=(rows,mode)=>{
@@ -952,7 +952,7 @@ async function openUserProfile(uid){
    if(p)profile=p;
   }
   if(!own){
-   var pr=await sb.from("public_profiles").select("id,full_name,account_type,status,created_at,avatar_path,bio,city").eq("id",uid).maybeSingle();
+   var pr=await sb.from("friend_profiles").select("id,full_name,account_type,status,created_at,avatar_path,bio,city").eq("id",uid).maybeSingle();
    if(pr.error){el.innerHTML='<div class="notice error">تعذر تحميل الصفحة الشخصية: '+esc(pr.error.message)+'</div>';return;}
    if(!pr.data){el.innerHTML='<div class="notice warn">تعذر العثور على الصفحة الشخصية.</div>';return;}
    p=pr.data;
