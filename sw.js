@@ -1,4 +1,4 @@
-const CACHE_NAME = "mstchrk-shell-v3";
+const CACHE_NAME = "mstchrk-shell-v4";
 const APP_SHELL = ["/", "/index.html", "/manifest.json", "/icon.svg", "/offline.html", "/download.html"];
 
 self.addEventListener("install", event => {
@@ -50,7 +50,7 @@ self.addEventListener("fetch", event => {
 
   // ملفات واجهة التطبيق الثابتة فقط؛ لا يتم تخزين استجابات واجهات البيانات.
   if (url.pathname === "/manifest.json" || url.pathname === "/icon.svg" ||
-      url.pathname === "/offline.html" || url.pathname === "/download.html" || /\\.(?:css|js|png|svg|webp|jpg|jpeg|woff2?)$/i.test(url.pathname)) {
+      url.pathname === "/offline.html" || url.pathname === "/download.html" || /\.(?:css|js|png|svg|webp|jpg|jpeg|woff2?)$/i.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       const cached = await cache.match(request);
