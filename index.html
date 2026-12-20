@@ -187,6 +187,22 @@
  #panel-admin .stats .stat strong{font-size:19px}
  #usersTable td:last-child{min-width:320px}
 }
+
+/* أدوات المحاضر: واجهة مدمجة وعصرية */
+.legal-quick-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 13px;padding:11px 13px;border:1px solid #dce6ef;border-radius:13px;background:linear-gradient(110deg,#f8fbff,#eef4f9)}
+.legal-quick-copy{display:flex;align-items:center;gap:10px;min-width:0}
+.legal-quick-copy>div{display:grid;gap:1px}
+.legal-quick-copy strong{font-size:13px;color:#173b59}
+.legal-quick-copy small{font-size:11px;color:#64748b}
+.legal-quick-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#173b59;color:#fff;font-size:17px;flex:none}
+.legal-quick-actions{display:flex;gap:7px;flex-wrap:wrap}
+.legal-tool-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:31px;padding:6px 10px;border-radius:9px;border:1px solid transparent;font-size:11.5px;font-weight:800;white-space:nowrap;transition:transform .15s ease,box-shadow .15s ease}
+.legal-tool-btn:hover{transform:translateY(-1px);box-shadow:0 3px 9px #142b4518}
+.legal-tool-write{background:#fff;color:#244b6b;border-color:#cbd9e6}
+.legal-tool-voice{background:#173f60;color:#fff;border-color:#173f60}
+.legal-tool-btn span{font-size:14px}
+@media(max-width:560px){.legal-quick-tools{align-items:flex-start;padding:10px}.legal-quick-copy{width:100%}.legal-quick-actions{width:100%}.legal-tool-btn{flex:1}}
+
 </style>
 </head>
 <body>
@@ -341,7 +357,14 @@
 </section>
 
 <section class="panel" id="panel-legalTools">
-  <div class="section-head"><h2>الأدوات القانونية</h2><span class="muted small">تحرير المذكرات وتحويل المستندات</span></div>
+  <div class="section-head"><h2>الأدوات القانونية</h2><span class="muted small">محررات قانونية وأدوات مساعدة</span></div>
+  <div class="legal-quick-tools no-print">
+    <div class="legal-quick-copy"><span class="legal-quick-icon">⚖️</span><div><strong>محضر جلسة</strong><small>أنشئ محضر الجلسة بالطريقة التي تناسبك</small></div></div>
+    <div class="legal-quick-actions">
+      <button type="button" class="legal-tool-btn legal-tool-write" onclick="openWrittenMinutes()"><span>✍️</span> كتابة محضر</button>
+      <button type="button" class="legal-tool-btn legal-tool-voice" onclick="go('workspace');showVoiceDocument('minutes')"><span>🎙️</span> محضر بالصوت</button>
+    </div>
+  </div>
   <div class="card">
     <div class="form-grid no-print">
       <div class="field"><label>عنوان المذكرة</label><input id="legalMemoTitle" maxlength="180" placeholder="مثال: مذكرة بدفاع المدعى عليه"></div>
@@ -1852,6 +1875,18 @@ function printVoiceDocument(){
 }
 /* مفكرة قانونية محلية مع فصل المفكرة حسب معرف المستخدم في المتصفح الحالي.
    ليست بديلاً عن التخزين السحابي أو النسخ الاحتياطي. */
+async function openWrittenMinutes(){
+ if(!currentUser||!["lawyer","judge"].includes(profile?.account_type)||profile?.status!=="approved"){showGlobal("إنشاء محضر الجلسة متاح للمحامي والقاضي المعتمدين فقط.","warn");return;}
+ if(!await requireLawyerOfficeAccess())return;
+ $("legalMemoTitle").value="محضر جلسة";
+ $("legalMemoDate").value=new Date().toISOString().slice(0,10);
+ $("legalMemoEditor").innerText="بسم الله الرحمن الرحيم\n\nمحضر جلسة\n\nاسم المحكمة: ................................\nالدائرة: ......................................\nرقم القضية: ..................................\nتاريخ الجلسة: ................................\n\nأطراف الدعوى:\n................................................................\n\nالحاضرون:\n................................................................\n\nوقائع وإجراءات الجلسة:\n................................................................\n\nطلبات الأطراف وأقوالهم:\n................................................................\n\nقرارات المحكمة:\n................................................................\n\nموعد الجلسة القادمة: ........................\n\nكاتب المحضر: ................................";
+ $("legalPrintTitle").textContent="محضر جلسة";
+ $("legalPrintDate").textContent=$("legalMemoDate").value;
+ go("legalTools");
+ $("legalMemoEditor").scrollIntoView({behavior:"smooth",block:"center"});
+ $("legalMemoEditor").focus();
+}
 function legalMemoNotice(msg,type="success"){$("legalMemoNotice").innerHTML='<div class="notice '+type+'">'+esc(msg)+'</div>';}
 async function saveLegalMemo(){
  if(!currentUser)return;const title=$("legalMemoTitle").value.trim()||"مذكرة قانونية",content=$("legalMemoEditor").innerText.trim(),date=$("legalMemoDate").value||null;if(!content){legalMemoNotice("اكتب نص المذكرة أولاً.","warn");return;}
