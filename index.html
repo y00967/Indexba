@@ -507,6 +507,14 @@
       <div class="card"><h3>📝 محرر المستندات</h3><p class="muted">اكتب مسودة قانونية واحفظها أو اطبعها.</p><button class="btn light" onclick="showEditor()">فتح المحرر</button></div><div class="card"><h3>🎙️ كتابة الحكم ومحضر الجلسة بالصوت</h3><p class="muted">إملاء مستمر بالضغط المطوّل ثم مراجعة النص وطباعته.</p><button class="btn light" onclick="showVoiceDocument('judgment')">كتابة الحكم بالصوت</button> <button class="btn light" onclick="showVoiceDocument('minutes')">كتابة محضر جلسة</button></div>
       <div class="card"><h3>📚 مكتبتي</h3><p class="muted">مساحة تنظيمية للروابط والمراجع القانونية.</p><button class="btn light" onclick="showLibrary()">فتح مكتبتي</button></div>
     </div>
+    <div id="judgeToolGrid" class="grid hidden">
+      <div class="card"><h3>⚖️ سجل القضايا</h3><p class="muted">تنظيم ملفات القضايا المسجلة في مساحة حسابك.</p><button class="btn light" onclick="showLawyerCases()">فتح سجل القضايا</button></div>
+      <div class="card"><h3>📅 جدول الجلسات</h3><p class="muted">تسجيل الجلسات وربطها بملفات القضايا.</p><button class="btn light" onclick="showLawyerHearings()">فتح دفتر الجلسات</button></div>
+      <div class="card"><h3>📝 محضر الجلسة</h3><p class="muted">إعداد مسودة محضر الجلسة كتابة أو بالإملاء الصوتي ومراجعتها.</p><button class="btn light" onclick="openWrittenMinutes()">كتابة محضر</button> <button class="btn light" onclick="showVoiceDocument('minutes')">محضر بالصوت</button></div>
+      <div class="card"><h3>⚖️ مسودة الحكم والقرار</h3><p class="muted">تحرير مسودة الحكم أو القرار ومراجعتها قبل اعتمادها.</p><button class="btn light" onclick="showEditor()">فتح محرر المستندات</button> <button class="btn light" onclick="showVoiceDocument('judgment')">إملاء الحكم</button></div>
+      <div class="card"><h3>📚 المراجع القانونية</h3><p class="muted">الوصول إلى المكتبة والمواد البحثية المتاحة في المنصة.</p><button class="btn light" onclick="showLibrary()">فتح المكتبة</button></div>
+      <div class="card"><h3>📒 المفكرة والمهام</h3><p class="muted">تنظيم الملاحظات ومتابعة الأعمال والمواعيد.</p><button class="btn light" onclick="showMemo()">المفكرة</button> <button class="btn light" onclick="showLawyerTasks()">المهام</button></div>
+    </div>
     <div id="workspaceTool" style="margin-top:14px"></div>
   </div>
   <div id="agentTools" class="hidden">
@@ -1515,7 +1523,8 @@ function prepareWorkspace(){
  $("professionalAccessPanel").classList.toggle("hidden",!approved||!professional||!activated);
  $("agentAccessPanel").classList.toggle("hidden",!approved||profile?.account_type!=="agent"||!activated);
  $("lawyerTools").classList.toggle("hidden",!approved||!entitled||!professional);
- $("lawyerToolGrid").classList.toggle("hidden",!entitled);
+ $("lawyerToolGrid").classList.toggle("hidden",!entitled||profile?.account_type==="judge");
+ $("judgeToolGrid").classList.toggle("hidden",!entitled||profile?.account_type!=="judge");
  $("agentTools").classList.toggle("hidden",!approved||!entitled||profile?.account_type!=="agent");
  $("agentPropertyFormArea").classList.toggle("hidden",!entitled);
  $("applicationArea").classList.toggle("hidden",!currentUser||!["lawyer","agent"].includes(profile?.account_type));
