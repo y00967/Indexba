@@ -2429,7 +2429,7 @@ async function loadConversations(adminView=false){
  const ids=mine.filter(c=>c.approval_status==="approved").map(c=>c.id);
  let messages=[];
  if(ids.length){
-  const result=await sb.from("messages").select("id,conversation_id,sender_id,body,created_at").in("conversation_id",ids).order("created_at",{ascending:false});
+  const result=await sb.from("messages").select("id,conversation_id,sender_id,body,attachment_path,created_at").in("conversation_id",ids).order("created_at",{ascending:false});
   if(result.error){target.innerHTML='<div class="notice error">تعذر تحميل معاينة الرسائل: '+esc(result.error.message)+'</div>';return;}
   messages=result.data||[];
  }
@@ -2669,7 +2669,7 @@ async function refreshNotifications(){
    (replies.data||[]).forEach(x=>items.push(notificationItem("user-reply-"+x.id+"-"+String(x.admin_reply).slice(0,40),"وصل رد من إدارة مستشارك",x.subject||"رد الإدارة","contact",x.created_at)));
    (convs.data||[]).filter(x=>x.approval_status!=="pending").forEach(x=>items.push(notificationItem("user-conversation-"+x.id+"-"+x.approval_status,"تحديث طلب التواصل",x.approval_status==="approved"?"وافقت الإدارة على التواصل":"تم رفض طلب التواصل","chats",x.last_message_at||x.created_at)));
    const ids=(convs.data||[]).filter(x=>x.approval_status==="approved").map(x=>x.id);
-   if(ids.length){const {data:msgs}=await sb.from("messages").select("id,conversation_id,sender_id,body,created_at").in("conversation_id",ids).neq("sender_id",currentUser.id).order("created_at",{ascending:false}).limit(100);(msgs||[]).forEach(m=>items.push(notificationItem("user-chat-message-"+m.id,"رسالة جديدة في المراسلات",(m.body||"").slice(0,100),"chats",m.created_at)));}
+   if(ids.length){const {data:msgs}=await sb.from("messages").select("id,conversation_id,sender_id,body,attachment_path,created_at").in("conversation_id",ids).neq("sender_id",currentUser.id).order("created_at",{ascending:false}).limit(100);(msgs||[]).forEach(m=>items.push(notificationItem("user-chat-message-"+m.id,"رسالة جديدة في المراسلات",(m.body||"").slice(0,100),"chats",m.created_at)));}
   }
   const {data:dbNotices,error:noticeError}=await sb.from("notifications").select("id,actor_id,kind,title,body,target_type,target_id,created_at,read_at").eq("recipient_id",currentUser.id).order("created_at",{ascending:false}).limit(100);
   if(noticeError)console.warn("database notifications:",noticeError.message);
