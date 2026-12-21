@@ -510,7 +510,7 @@
   <div class="chat-layout" style="margin-top:14px">
     <div class="card chat-list-card"><div class="conversation-list-head"><h3>المراسلات</h3><span class="muted small">رسائلك الخاصة</span></div><input id="chatSearch" class="chat-search" type="search" placeholder="ابحث عن شخص..." oninput="renderConversationRows()"><div id="conversationsList" class="list"></div></div>
     <div class="chat-shell">
-      <div class="chat-header"><button class="chat-back-btn" type="button" onclick="closeChatView()">رجوع إلى المراسلات</button><span class="chat-avatar">💬</span><div><strong id="activeChatTitle">اختر محادثة</strong><div class="small" style="opacity:.8">مراسلة مباشرة — مستشارك</div></div></div>
+      <div class="chat-header"><button class="chat-back-btn" type="button" onclick="closeChatView()">رجوع إلى المراسلات</button><span class="chat-avatar">💬</span><div><strong id="activeChatTitle">اختر محادثة</strong><div id="chatStatusText" class="small" style="opacity:.85">تظهر إمكانية المراسلة بعد موافقة الإدارة</div></div></div>
       <div id="chatMessages" class="chat-messages"><div class="empty">اختر محادثة من القائمة لبدء المراسلة.</div></div>
       <form id="chatReplyForm" class="chat-compose hidden" onsubmit="sendChatMessage(event)">
         <textarea id="chatReplyText" maxlength="10000" rows="1" placeholder="اكتب رسالتك هنا..." aria-label="نص الرسالة" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit();}" required></textarea>
@@ -2435,15 +2435,18 @@ async function loadConversations(adminView=false){
  renderConversationRows();
 }
 async function openConversation(id){
- const {data:conv,error}=await sb.from("conversations").select("id,subject,approval_status,request_message,client_id,client:profiles!conversations_client_id_fkey(full_name),professional:profiles!conversations_professional_id_fkey(full_name)").eq("id",id).single();
+ const {data:conv,error}=await sb.from("conversations").select("id,subject,approval_status,request_message,client_id,professional_id,client:profiles!conversations_client_id_fkey(full_name),professional:profiles!conversations_professional_id_fkey(full_name)").eq("id",id).single();
  if(error){showGlobal("تعذر فتح المحادثة: "+error.message,"error");return;}
- if(conv.approval_status!=="approved"&&!isAdmin){showGlobal(conv.approval_status==="rejected"?"تم رفض طلب التواصل.":"طلبك بانتظار موافقة الإدارة؛ لا يمكن إرسال رسائل قبل الموافقة.","warn");return;}
+ const isParticipant=!!currentUser&&(currentUser.id===conv.client_id||currentUser.id===conv.professional_id);
+ if(!isAdmin&&!isParticipant){showGlobal("هذه المحادثة ليست ضمن حسابك.","error");return;}
+ if(conv.approval_status!=="approved"&&!isAdmin){showGlobal(conv.approval_status==="rejected"?"تم رفض طلب التواصل.":"طلبك بانتظار موافقة الإدارة؛ ستظهر نافذة المراسلة فور اعتماد الطلب.","warn");return;}
  activeConversationId=id;
  renderConversationRows();
  $("main")?.querySelector(".chat-layout")?.classList.add("chat-open");
  const clientName=conv.client?.full_name||"العميل",professionalName=conv.professional?.full_name||"المحامي/الوسيط";
  const otherName=profile?.account_type==="client"?professionalName:(profile?.account_type==="lawyer"||profile?.account_type==="agent"?clientName:"");
  $("activeChatTitle").textContent=conv.subject+(isAdmin?" — العميل: "+clientName+" — المهني: "+professionalName:(otherName?" — "+otherName:""));
+ const chatStatus=$("chatStatusText");if(chatStatus)chatStatus.textContent=conv.approval_status==="approved"?"المراسلة مفعّلة — يمكنك إرسال واستقبال الرسائل":"طلب التواصل بانتظار موافقة الإدارة";
  $("chatReplyForm").classList.toggle("hidden",conv.approval_status!=="approved");
  if(conv.approval_status==="approved"&&currentUser.id===conv.client_id&&conv.request_message){
   const {count}=await sb.from("messages").select("id",{count:"exact",head:true}).eq("conversation_id",id);
@@ -2472,6 +2475,10 @@ async function sendChatMessage(e){
  e.preventDefault();if(!activeConversationId||!currentUser)return;
  const input=$("chatReplyText"),button=e.submitter||e.target.querySelector('button[type="submit"]');
  const body=input.value.trim();if(!body)return;
+ const {data:conversation,error:checkError}=await sb.from("conversations").select("client_id,professional_id,approval_status").eq("id",activeConversationId).maybeSingle();
+ if(checkError||!conversation){showGlobal("تعذر التحقق من صلاحية المحادثة. حدّث الصفحة ثم حاول مجدداً.","error");return;}
+ const participant=currentUser.id===conversation.client_id||currentUser.id===conversation.professional_id;
+ if(conversation.approval_status!=="approved"||(!isAdmin&&!participant)){showGlobal("لا يمكن إرسال الرسائل إلا بعد موافقة الإدارة ولأطراف المحادثة فقط.","warn");return;}
  if(button)button.disabled=true;
  try{
   const {error}=await sb.from("messages").insert({conversation_id:activeConversationId,sender_id:currentUser.id,body});
