@@ -2388,10 +2388,35 @@ async function createConversation(e){
  e.target.reset();showGlobal("تم إرسال طلب التواصل بنجاح إلى الإدارة، ورقم الطلب: "+conv.id.slice(0,8)+". ستتمكن من المراسلة بعد الموافقة فقط.","success");await loadConversations();await refreshNotifications();
 }
 async function loadContactRequests(){
- if(!isAdmin)return;const el=$("contactRequestsList");if(!el)return;el.innerHTML='<div class="empty">جارٍ تحميل الطلبات...</div>';
- const {data,error}=await sb.from("conversations").select("id,subject,request_message,created_at,client:profiles!conversations_client_id_fkey(full_name),professional:profiles!conversations_professional_id_fkey(full_name)").eq("approval_status","pending").order("created_at",{ascending:false}).limit(100);
- if(error){el.innerHTML='<div class="notice error">تعذر تحميل طلبات التواصل: '+esc(error.message)+'</div>';return;}
- el.innerHTML=data?.length?data.map(x=>'<article class="list-item"><h4>'+esc(x.subject)+'</h4><p>العميل: '+esc(x.client?.full_name||"—")+' • المحامي/الوسيط: '+esc(x.professional?.full_name||"—")+'</p><div class="notice">'+esc(x.request_message||"لا توجد رسالة مرفقة")+'</div><div class="row"><button class="btn" onclick="reviewContactRequest(\''+x.id+'\',\'approved\')">الموافقة على التواصل</button><button class="btn danger" onclick="reviewContactRequest(\''+x.id+'\',\'rejected\')">رفض الطلب</button></div></article>').join(""):'<div class="empty">لا توجد طلبات معلقة.</div>';
+ if(!isAdmin){return;}
+ const el=$("contactRequestsList");if(!el)return;
+ el.innerHTML='<div class="empty">جارٍ تحميل طلبات التواصل...</div>';
+ try{
+  // تحميل الطلبات أولاً دون علاقات متداخلة حتى لا يؤدي تعذر ربط أسماء الملفات إلى إخفائها.
+  const {data:requests,error}=await sb.from("conversations")
+   .select("id,client_id,professional_id,subject,request_message,approval_status,created_at")
+   .order("created_at",{ascending:false}).limit(100);
+  if(error)throw error;
+  const rows=requests||[];
+  if(!rows.length){el.innerHTML='<div class="empty">لا توجد طلبات تواصل مسجلة حتى الآن.</div>';return;}
+  const profileIds=[...new Set(rows.flatMap(x=>[x.client_id,x.professional_id]).filter(Boolean))];
+  const {data:people,error:peopleError}=await sb.from("profiles").select("id,full_name,account_type").in("id",profileIds);
+  if(peopleError)console.warn("contact request profiles:",peopleError.message);
+  const peopleById=new Map((people||[]).map(p=>[p.id,p]));
+  const pending=rows.filter(x=>x.approval_status==="pending").length;
+  el.innerHTML='<div class="notice '+(pending?'warn':'success')+'">طلبات بانتظار المراجعة: '+pending+' • إجمالي الطلبات المعروضة: '+rows.length+'</div>'+
+   rows.map(x=>{
+    const client=peopleById.get(x.client_id),professional=peopleById.get(x.professional_id);
+    const status=x.approval_status||"pending";
+    const statusLabel=status==="pending"?"بانتظار موافقة الإدارة":status==="approved"?"تمت الموافقة":status==="rejected"?"مرفوض":"غير محدد";
+    const statusClass=status==="approved"?"approved":status==="rejected"?"rejected":"pending";
+    const actions=status==="pending"?'<div class="row"><button class="btn" onclick="reviewContactRequest(\''+x.id+'\',\'approved\')">الموافقة على التواصل</button><button class="btn danger" onclick="reviewContactRequest(\''+x.id+'\',\'rejected\')">رفض الطلب</button></div>':'';
+    return '<article class="list-item"><div class="row between"><h4>'+esc(x.subject||"طلب تواصل")+'</h4><span class="badge '+statusClass+'">'+statusLabel+'</span></div><p>العميل: '+esc(client?.full_name||"حساب العميل")+' • المحامي/الوسيط: '+esc(professional?.full_name||"الحساب المهني")+'</p><div class="notice">'+esc(x.request_message||"لا توجد رسالة مرفقة")+'</div><div class="muted small">تاريخ الطلب: '+new Date(x.created_at).toLocaleString("ar")+'</div>'+actions+'</article>';
+   }).join("");
+ }catch(error){
+  console.error("loadContactRequests:",error);
+  el.innerHTML='<div class="notice error">تعذر تحميل طلبات التواصل من قاعدة البيانات: '+esc(error.message||"خطأ غير معروف")+'</div>';
+ }
 }
 async function reviewContactRequest(id,status){
  if(!isAdmin)return;const label=status==="approved"?"الموافقة على التواصل":"رفض الطلب";if(!confirm("هل تريد "+label+"؟"))return;
