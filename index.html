@@ -228,6 +228,8 @@
  .chat-back-btn{display:inline-flex;align-items:center;white-space:nowrap}
  .chat-header{flex-wrap:wrap}
 }
+
+.mini-delete{display:inline-flex;align-items:center;justify-content:center;border:1px solid #f0c8c8;background:#fff7f7;color:#a33b3b;border-radius:8px;padding:4px 9px;font-size:11px;font-weight:700;line-height:1.4;cursor:pointer}.mini-delete:hover{background:#fceaea;border-color:#dca4a4}
 </style>
 </head>
 <body>
@@ -1059,7 +1061,7 @@ async function openUserProfile(uid){
  var edit="";
  if(own){edit='<div class="card" style="margin-top:16px"><h3>تعديل بياناتك الشخصية</h3><form onsubmit="saveMyProfile(event)"><div class="field"><label>الصورة الشخصية (JPG أو PNG أو WEBP، حتى 3 ميجابايت)</label><input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewAvatar()"><div id="avatarPreview">'+avatarMarkup(p,'')+'</div></div><div class="field"><label>الاسم الظاهر</label><input id="myProfileName" maxlength="120" required value="'+esc(p.full_name||'')+'"></div><div class="field"><label>المدينة</label><input id="myProfileCity" maxlength="100" value="'+esc(p.city||'')+'"></div><div class="field"><label>نبذة تعريفية</label><textarea id="myProfileBio" maxlength="700">'+esc(p.bio||'')+'</textarea><button type="button" class="btn light" onclick="startVoiceInput(&quot;myProfileBio&quot;)">🎙️ ابدأ / أوقف الإملاء</button></div><button class="btn" type="submit">حفظ التعديلات</button></form></div>';}
  var friendActionMarkup=await friendActionsHtml(uid,own);
- var rows=q.data||[],list=q.error?'<div class="notice error">تعذر تحميل المنشورات: '+esc(q.error.message)+'</div>':rows.length?rows.map(function(a){var im=(a.image_paths||[]).map(function(x){return sb.storage.from("article-images").getPublicUrl(x).data.publicUrl;});return '<article class="list-item profile-post"><div class="muted small">'+new Date(a.created_at).toLocaleDateString("ar")+'</div><h3>'+esc(a.title||"منشور")+'</h3><div class="feed-post">'+esc(a.content||"")+'</div>'+(im.length?'<div class="post-gallery">'+im.map(function(u){return '<img src="'+esc(u)+'" alt="صورة المنشور" onclick="openImageViewer(\''+esc(u)+'\')">';}).join("")+'</div>':'')+'</article>';}).join(""):'<div class="empty">لم ينشر هذا الحساب أي منشورات بعد.</div>';
+ var rows=q.data||[],list=q.error?'<div class="notice error">تعذر تحميل المنشورات: '+esc(q.error.message)+'</div>':rows.length?rows.map(function(a){var im=(a.image_paths||[]).map(function(x){return sb.storage.from("article-images").getPublicUrl(x).data.publicUrl;});return '<article class="list-item profile-post"><div class="row between"><div class="muted small">'+new Date(a.created_at).toLocaleString("ar-YE")+'</div>'+(own?'<button class="mini-delete" type="button" onclick="deleteArticle(\\''+a.id+'\\')">حذف</button>':"")+'</div><h3>'+esc(a.title||"منشور")+'</h3><div class="feed-post">'+esc(a.content||"")+'</div>'+(im.length?'<div class="post-gallery">'+im.map(function(u){return '<img src="'+esc(u)+'" alt="صورة المنشور" onclick="openImageViewer(\''+esc(u)+'\')">';}).join("")+'</div>':'')+'</article>';}).join(""):'<div class="empty">لم ينشر هذا الحساب أي منشورات بعد.</div>';
  el.innerHTML='<div class="card"><div class="profile-hero">'+avatarMarkup(p,'')+'<div><h2 style="margin:0">'+esc(p.full_name||"عضو مستشارك")+'</h2><div class="muted">'+esc(accountTypeText(p.account_type))+(p.status==="approved"?" • حساب معتمد":"")+'</div><div class="muted small">'+esc(p.city||"")+'</div></div><div class="row" style="margin-top:9px">'+friendActionMarkup+'</div></div>'+(p.bio?'<p>'+esc(p.bio)+'</p>':'<p class="muted">لا توجد نبذة تعريفية.</p>')+'<div class="muted small">عضو منذ '+new Date(p.created_at).toLocaleDateString("ar")+'</div></div>'+edit+'<div class="section-head"><h2>منشورات '+esc(p.full_name||"العضو")+'</h2><span class="muted small">'+rows.length+' منشور</span></div>'+list;
 }
 function previewAvatar(){var f=$("profileAvatarFile").files[0];if(!f)return;if(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>3145728){$("profileAvatarFile").value="";showGlobal("اختر صورة JPG أو PNG أو WEBP لا تتجاوز 3 ميجابايت.","error");return;}$("avatarPreview").innerHTML='<img class="avatar" src="'+URL.createObjectURL(f)+'" alt="معاينة الصورة">';}
@@ -1124,6 +1126,10 @@ async function submitPropertyRequest(e){
   e.preventDefault();
   if(!currentUser){openAuth("login");return;}
   if(!ready())return;
+  const propertyTitle=$("requestPropertyTitle").value.trim(),propertyCity=$("requestPropertyCity").value.trim(),propertyType=$("requestPropertyType").value,transactionType=$("requestTransactionType").value,propertyPrice=$("requestPropertyPrice").value;
+  const duplicateCheck=await sb.rpc("is_duplicate_property",{p_title:propertyTitle,p_city:propertyCity,p_property_type:propertyType,p_transaction_type:transactionType,p_price:propertyPrice?Number(propertyPrice):null});
+  if(duplicateCheck.error){showGlobal("تعذر فحص تكرار العقار. لم يتم إرسال الطلب: "+duplicateCheck.error.message,"error");return;}
+  if(duplicateCheck.data===true){$("propertyRequestNotice").innerHTML='<div class="notice error">تم اكتشاف عقار مشابه منشور أو قيد المراجعة في نفس المنطقة وبنفس النوع والغرض. منع النظام تكرار الإعلان. إذا كان عقاراً مختلفاً، أضف بيانات مميزة أو تواصل مع الإدارة للمراجعة.</div>';return;}
   const files=Array.from($("requestPropertyImages").files||[]);
   const videoFiles=Array.from($("requestPropertyVideos")?.files||[]);
   if(files.length>7){showGlobal("الحد الأقصى 7 صور.","error");return;}
@@ -1149,8 +1155,8 @@ async function submitPropertyRequest(e){
     }
     const price=$("requestPropertyPrice").value;
     const {error}=await sb.from("property_submissions").insert({
-      user_id:currentUser.id,title:$("requestPropertyTitle").value.trim(),city:$("requestPropertyCity").value.trim(),
-      property_type:$("requestPropertyType").value,transaction_type:$("requestTransactionType").value,
+      user_id:currentUser.id,title:propertyTitle,city:propertyCity,
+      property_type:propertyType,transaction_type:transactionType,
       price:price?Number(price):null,description:$("requestPropertyDescription").value.trim(),image_paths:paths,video_paths:videoPaths,status:"pending"
     });
     if(error)throw error;
@@ -1230,7 +1236,7 @@ async function loadPropertySubmissions(){
     const gallery=signedImages.some(Boolean)?'<div class="post-gallery property-gallery" oncontextmenu="return false">'+signedImages.filter(Boolean).map(url=>'<img src="'+esc(url)+'" alt="صورة العقار" draggable="false" loading="lazy" oncontextmenu="return false" ondragstart="return false" onclick="openImageViewer(this.src)">').join("")+'</div>':'<div class="muted small">لم ترفق صور لهذا العقار.</div>';
     const rows=comments.filter(x=>x.property_id===p.id);
     const commentsHtml=rows.length?rows.map(x=>'<div class="comment-item"><strong>'+esc(names[x.user_id]||"عضو")+'</strong><div>'+esc(x.comment)+'</div><span class="muted small">'+new Date(x.created_at).toLocaleString("ar")+'</span></div>').join(""):'<div class="muted small">لا توجد تعليقات معتمدة بعد.</div>';
-    return {type:p.transaction_type,html:'<article class="card" id="property-'+p.id+'"><span class="badge published">معتمد من الإدارة</span><h3 style="margin-top:8px">'+esc(p.title)+'</h3><p class="muted">'+esc(p.city)+' • '+esc(p.property_type)+' • '+(p.transaction_type==="rent"?"إيجار":"بيع")+'</p><p>'+esc(p.description||"")+'</p><strong>'+(p.price?Number(p.price).toLocaleString("ar")+" ر.ي":"السعر عند التواصل")+'</strong>'+gallery+videoGallery+'<div class="comment-list">'+commentsHtml+'</div>'+(currentUser?'<form onsubmit="submitPropertyComment(event,\''+p.id+'\')"><div class="field"><label>أضف تعليقاً على العقار أو صوره</label><textarea name="comment" maxlength="1000" required placeholder="اكتب تعليقك..."></textarea></div><button class="btn light" style="margin-top:8px">إرسال التعليق للمراجعة</button></form>':'<div class="notice">سجّل الدخول لإضافة تعليق.</div>')+'</article>'};
+    return {type:p.transaction_type,html:'<article class="card" id="property-'+p.id+'"><div class="row between"><span class="badge published">معتمد من الإدارة</span><span class="muted small">نُشر في '+new Date(p.created_at).toLocaleString("ar-YE")+'</span></div><h3 style="margin-top:8px">'+esc(p.title)+'</h3><p class="muted">'+esc(p.city)+' • '+esc(p.property_type)+' • '+(p.transaction_type==="rent"?"إيجار":"بيع")+'</p><p>'+esc(p.description||"")+'</p><strong>'+(p.price?Number(p.price).toLocaleString("ar")+" ر.ي":"السعر عند التواصل")+'</strong>'+gallery+videoGallery+'<div class="comment-list">'+commentsHtml+'</div>'+(currentUser&&currentUser.id===p.user_id?'<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="mini-delete" type="button" onclick="deletePropertySubmission(\''+p.id+'\')">حذف العقار</button></div>':"")+(currentUser?'<form onsubmit="submitPropertyComment(event,\''+p.id+'\')"><div class="field"><label>أضف تعليقاً على العقار أو صوره</label><textarea name="comment" maxlength="1000" required placeholder="اكتب تعليقك..."></textarea></div><button class="btn light" style="margin-top:8px">إرسال التعليق للمراجعة</button></form>':'<div class="notice">سجّل الدخول لإضافة تعليق.</div>')+'</article>'};
   }));
   saleEl.innerHTML=cards.filter(x=>x.type!=="rent").map(x=>x.html).join("")||'<div class="empty">لا توجد عقارات للبيع حالياً.</div>';
   rentEl.innerHTML=cards.filter(x=>x.type==="rent").map(x=>x.html).join("")||'<div class="empty">لا توجد عقارات للإيجار حالياً.</div>';
@@ -1336,6 +1342,31 @@ async function publishSocialPost(e){
   }finally{btn.disabled=false;btn.textContent="نشر المنشور";}
 }
 
+async function deleteArticle(id){
+ if(!currentUser||!ready())return;
+ if(!confirm("هل تريد حذف هذا المنشور نهائياً؟"))return;
+ const {data:row,error:readError}=await sb.from("articles").select("id,author_id,image_paths").eq("id",id).maybeSingle();
+ if(readError||!row){showGlobal("تعذر العثور على المنشور أو لا تملك صلاحية حذفه.","error");return;}
+ if(row.author_id!==currentUser.id&&!isAdmin){showGlobal("يمكنك حذف منشوراتك فقط.","error");return;}
+ const {error}=await sb.from("articles").delete().eq("id",id);
+ if(error){showGlobal("تعذر حذف المنشور: "+error.message,"error");return;}
+ if(row.image_paths?.length)await sb.storage.from("article-images").remove(row.image_paths);
+ showGlobal("تم حذف المنشور.","success");await loadArticles();
+ if($("profilePanel")?.classList.contains("active")&&currentUser.id===row.author_id)await loadUserProfile(currentUser.id,true);
+}
+async function deletePropertySubmission(id){
+ if(!currentUser||!ready())return;
+ if(!confirm("هل تريد حذف إعلان العقار نهائياً؟"))return;
+ const {data:row,error:readError}=await sb.from("property_submissions").select("id,user_id,image_paths,video_paths").eq("id",id).maybeSingle();
+ if(readError||!row){showGlobal("تعذر العثور على العقار أو لا تملك صلاحية حذفه.","error");return;}
+ if(row.user_id!==currentUser.id&&!isAdmin){showGlobal("يمكنك حذف عقاراتك فقط.","error");return;}
+ const {error}=await sb.from("property_submissions").delete().eq("id",id);
+ if(error){showGlobal("تعذر حذف العقار: "+error.message,"error");return;}
+ if(row.image_paths?.length)await sb.storage.from("property-images").remove(row.image_paths);
+ if(row.video_paths?.length)await sb.storage.from("property-videos").remove(row.video_paths);
+ showGlobal("تم حذف إعلان العقار.","success");await loadPropertySubmissions();
+}
+
 async function loadHomePublic(){
   const postsEl=$("homePublicPosts"),accountsEl=$("homePublicAccounts");
   if(!postsEl||!accountsEl||!ready())return;
@@ -1393,7 +1424,7 @@ async function loadArticles(){
     const commentsHtml=articleComments.map(x=>`<div class="comment-item"><div class="muted small">${esc(x.user_id===a.author_id?"صاحب المنشور":"مستخدم")} • ${new Date(x.created_at).toLocaleString("ar")}</div><div>${esc(x.content)}</div></div>`).join("");
     const commentForm=currentUser?`<form class="row" style="margin-top:9px" onsubmit="addArticleComment(event,'${a.id}')"><input aria-label="اكتب تعليقاً" name="comment" maxlength="2000" required placeholder="اكتب تعليقاً..." style="flex:1;min-width:160px"><button class="btn light" type="submit">تعليق</button></form>`:'<div class="muted small">سجّل الدخول لإضافة تعليق.</div>';
     return `<article class="list-item" id="post-${a.id}">
-      <div class="row between">${authorHtml}<span class="muted small">${new Date(a.created_at).toLocaleString("ar")}</span></div><div style="margin-top:8px"><span class="badge published">${esc(a.category||"منشور")}</span></div>
+      <div class="row between">${authorHtml}<div class="row" style="gap:7px;align-items:center"><span class="muted small">${new Date(a.created_at).toLocaleString("ar-YE")}</span>${currentUser&&currentUser.id===a.author_id?'<button class="mini-delete" type="button" onclick="deleteArticle(\\''+a.id+'\\')">حذف</button>':""}</div></div><div style="margin-top:8px"><span class="badge published">${esc(a.category||"منشور")}</span></div>
       <h3>${esc(a.title||"منشور")}</h3><div class="feed-post">${esc(a.content||"")}</div>${gallery}
       <div class="post-actions"><button class="post-action ${liked?"liked":""}" onclick="toggleArticleLike('${a.id}')">${liked?"♥ أعجبني":"♡ إعجاب"} · ${articleLikes.length}</button><span class="muted small">${articleComments.length} تعليق</span></div>
       <div class="comment-list">${commentsHtml||'<div class="muted small">لا توجد تعليقات بعد.</div>'}</div>${commentForm}
