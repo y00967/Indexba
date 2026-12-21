@@ -81,6 +81,9 @@
 .property-gallery{position:relative;user-select:none;-webkit-user-select:none}
 .property-gallery:after{content:"مستشارك • صورة محمية بعلامة مائية";position:absolute;right:10px;bottom:12px;padding:3px 9px;border-radius:6px;background:#142b45b8;color:#fff;font-size:11px;font-weight:700;pointer-events:none}
 .property-gallery img{user-select:none;-webkit-user-drag:none}
+.property-search-card{border:1px solid #d8e4ef;background:linear-gradient(145deg,#fff,#f6f9fc)}
+.property-search-grid{display:grid;grid-template-columns:1.1fr .8fr 1.2fr;gap:10px;margin-top:14px}
+@media(max-width:650px){.property-search-grid{grid-template-columns:1fr}.property-search-card{padding:14px}}
 .post-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
 .post-action{border:1px solid var(--line);background:#f8fafc;color:var(--navy);border-radius:9px;padding:7px 12px;font-weight:700}
 .post-action.liked{background:#fff0f1;color:#b42318;border-color:#fecdd3}
@@ -346,6 +349,16 @@
     <p class="muted small">إخفاء المحتوى بين وسيطين يكون متبادلاً: عند حجب وسيط، لا تظهر منشوراته وعقاراته لك، ولا تظهر منشوراتك وعقاراتك له.</p>
     <div class="row"><select id="agentBlockSelect" aria-label="اختر وسيطاً لحجبه" style="flex:1;min-width:180px"><option value="">جارٍ تحميل الوسطاء...</option></select><button class="btn danger" type="button" onclick="addAgentContentBlock()">حجب الوسيط</button></div>
     <div id="agentBlocksList" class="list" style="margin-top:10px"></div>
+  </div>
+  <div class="card property-search-card" style="margin:14px 0">
+    <div class="row between"><div><h3 style="margin:0">🔎 ابحث عن عقار في اليمن</h3><p class="muted small" style="margin:4px 0 0">اختر المحافظة ونوع العرض للوصول إلى العقارات المنشورة فيها.</p></div><span class="badge">بحث عقاري</span></div>
+    <div class="property-search-grid">
+      <div class="field"><label for="propertySearchGovernorate">المحافظة</label><select id="propertySearchGovernorate"><option value="">كل المحافظات</option><option>أمانة العاصمة</option><option>صنعاء</option><option>عدن</option><option>تعز</option><option>إب</option><option>الحديدة</option><option>حضرموت</option><option>مأرب</option><option>ذمار</option><option>عمران</option><option>صعدة</option><option>حجة</option><option>شبوة</option><option>لحج</option><option>أبين</option><option>الضالع</option><option>البيضاء</option><option>الجوف</option><option>المحويت</option><option>ريمة</option><option>سقطرى</option><option>المهرة</option></select></div>
+      <div class="field"><label for="propertySearchTransaction">الغرض</label><select id="propertySearchTransaction"><option value="">بيع وإيجار</option><option value="sale">للبيع</option><option value="rent">للإيجار</option></select></div>
+      <div class="field"><label for="propertySearchText">كلمة بحث (اختياري)</label><input id="propertySearchText" type="search" maxlength="100" placeholder="اسم العقار أو المنطقة..."></div>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="btn" type="button" onclick="loadPropertySubmissions()">بحث عن عقار</button><button class="btn light" type="button" onclick="resetPropertySearch()">عرض كل العقارات</button></div>
+    <div id="propertySearchSummary" class="muted small" style="margin-top:9px" aria-live="polite">اختر المحافظة ثم اضغط بحث.</div>
   </div>
   <div class="section-head"><h3>عقارات للبيع</h3><button class="btn light" onclick="loadPropertySubmissions()">تحديث</button></div>
   <div id="propertySaleList" class="list"><div class="empty">جارٍ تحميل عقارات البيع...</div></div>
@@ -1227,14 +1240,33 @@ async function removeAgentContentBlock(otherId){
   await loadAgentBlockSettings();await loadPropertySubmissions();await loadArticles();
 }
 
+function normalizePropertySearchText(value){
+  return String(value||"").toLocaleLowerCase("ar").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").trim();
+}
+function resetPropertySearch(){
+  if($("propertySearchGovernorate"))$("propertySearchGovernorate").value="";
+  if($("propertySearchTransaction"))$("propertySearchTransaction").value="";
+  if($("propertySearchText"))$("propertySearchText").value="";
+  loadPropertySubmissions();
+}
 async function loadPropertySubmissions(){
   const saleEl=$("propertySaleList"),rentEl=$("propertyRentList");if(!saleEl||!rentEl||!ready())return;
-  saleEl.innerHTML='<div class="empty">جارٍ تحميل عقارات البيع...</div>';
-  rentEl.innerHTML='<div class="empty">جارٍ تحميل عقارات الإيجار...</div>';
+  saleEl.innerHTML='<div class="empty">جارٍ البحث عن العقارات...</div>';
+  rentEl.innerHTML='<div class="empty">جارٍ البحث عن العقارات...</div>';
+  const summary=$("propertySearchSummary");
+  const governorate=$("propertySearchGovernorate")?.value||"";
+  const transaction=$("propertySearchTransaction")?.value||"";
+  const keyword=normalizePropertySearchText($("propertySearchText")?.value||"");
+  if(summary)summary.textContent="جارٍ البحث في العقارات المنشورة...";
   loadAgentBlockSettings();
-  const {data,error}=await sb.from("property_submissions").select("id,user_id,title,city,property_type,transaction_type,price,description,image_paths,video_paths,created_at").eq("status","published").order("created_at",{ascending:false}).limit(100);
-  if(error){const msg='<div class="notice error">تعذر تحميل العقارات: '+esc(error.message)+'</div>';saleEl.innerHTML=msg;rentEl.innerHTML=msg;return;}
-  if(!data?.length){saleEl.innerHTML='<div class="empty">لا توجد عقارات للبيع حالياً.</div>';rentEl.innerHTML='<div class="empty">لا توجد عقارات للإيجار حالياً.</div>';return;}
+  let propertyQuery=sb.from("property_submissions").select("id,user_id,title,city,property_type,transaction_type,price,description,image_paths,video_paths,created_at").eq("status","published").order("created_at",{ascending:false}).limit(200);
+  if(governorate)propertyQuery=propertyQuery.ilike("city","%"+governorate+"%");
+  if(transaction)propertyQuery=propertyQuery.eq("transaction_type",transaction);
+  const {data:rawData,error}=await propertyQuery;
+  if(error){const msg='<div class="notice error">تعذر تحميل العقارات: '+esc(error.message)+'</div>';saleEl.innerHTML=msg;rentEl.innerHTML=msg;if(summary)summary.textContent="تعذر إتمام البحث.";return;}
+  const data=(rawData||[]).filter(p=>!keyword||normalizePropertySearchText([p.title,p.city,p.description,p.property_type].join(" ")).includes(keyword));
+  if(summary)summary.textContent="نتائج البحث: "+data.length+" عقار"+(governorate?" في "+governorate:" في جميع المحافظات")+(transaction?(transaction==="rent"?" — للإيجار":" — للبيع"):" — بيع وإيجار")+".";
+  if(!data.length){const place=governorate?" في "+esc(governorate):"";saleEl.innerHTML='<div class="empty">لا توجد عقارات للبيع مطابقة لبحثك'+place+'.</div>';rentEl.innerHTML='<div class="empty">لا توجد عقارات للإيجار مطابقة لبحثك'+place+'.</div>';return;}
   const ids=data.map(x=>x.id);
   const commentsResult=await sb.from("property_comments").select("id,property_id,user_id,comment,created_at").in("property_id",ids).eq("status","published").order("created_at",{ascending:true});
   const comments=commentsResult.data||[];
