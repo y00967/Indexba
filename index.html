@@ -203,6 +203,31 @@
 .legal-tool-btn span{font-size:14px}
 @media(max-width:560px){.legal-quick-tools{align-items:flex-start;padding:10px}.legal-quick-copy{width:100%}.legal-quick-actions{width:100%}.legal-tool-btn{flex:1}}
 
+
+/* تنظيم صندوق المراسلات */
+.conversation-list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.conversation-list-head h3{margin:0}
+.chat-search{width:100%;margin:2px 0 12px;padding:9px 12px;border-radius:11px;background:#f8fafc}
+.conversation-person{width:100%;min-width:0;display:flex;align-items:center;gap:10px;padding:11px 9px;border:1px solid #e5eaf0;border-radius:12px;background:#fff;text-align:right;color:var(--text);transition:background .15s,border-color .15s}
+.conversation-person:hover,.conversation-person.active{background:#edf5fb;border-color:#b9d0e3}
+.conversation-person:disabled{opacity:.72;cursor:default}
+.conversation-avatar{width:43px;height:43px;flex:0 0 43px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#dbe8f3,#b9cddd);color:#173b59;font-weight:800;font-size:17px}
+.conversation-person-info{flex:1;min-width:0}
+.conversation-person-info strong,.conversation-preview{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conversation-person-info strong{font-size:14px;color:#142b45}
+.conversation-preview{font-size:12px;color:#64748b;margin-top:2px;max-width:100%}
+.conversation-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.conversation-side time{font-size:10px;color:#8491a0;white-space:nowrap}
+.chat-back-btn{display:none;border:1px solid #ffffff55;background:#ffffff18;color:#fff;border-radius:8px;padding:6px 9px;font-size:11px;font-weight:700}
+@media(max-width:760px){
+ .chat-layout{display:block}
+ .chat-list-card{display:block}
+ .chat-shell{display:none;margin-top:0;min-height:65vh}
+ .chat-layout.chat-open .chat-list-card{display:none}
+ .chat-layout.chat-open .chat-shell{display:flex}
+ .chat-back-btn{display:inline-flex;align-items:center;white-space:nowrap}
+ .chat-header{flex-wrap:wrap}
+}
 </style>
 </head>
 <body>
@@ -481,9 +506,9 @@
     </form>
   </div>
   <div class="chat-layout" style="margin-top:14px">
-    <div class="card chat-list-card"><h3>المحادثات</h3><div id="conversationsList" class="list"></div></div>
+    <div class="card chat-list-card"><div class="conversation-list-head"><h3>المراسلات</h3><span class="muted small">رسائلك الخاصة</span></div><input id="chatSearch" class="chat-search" type="search" placeholder="ابحث عن شخص..." oninput="renderConversationRows()"><div id="conversationsList" class="list"></div></div>
     <div class="chat-shell">
-      <div class="chat-header"><span class="chat-avatar">💬</span><div><strong id="activeChatTitle">اختر محادثة</strong><div class="small" style="opacity:.8">مراسلة مباشرة — مستشارك</div></div></div>
+      <div class="chat-header"><button class="chat-back-btn" type="button" onclick="closeChatView()">رجوع إلى المراسلات</button><span class="chat-avatar">💬</span><div><strong id="activeChatTitle">اختر محادثة</strong><div class="small" style="opacity:.8">مراسلة مباشرة — مستشارك</div></div></div>
       <div id="chatMessages" class="chat-messages"><div class="empty">اختر محادثة من القائمة لبدء المراسلة.</div></div>
       <form id="chatReplyForm" class="chat-compose hidden" onsubmit="sendChatMessage(event)">
         <textarea id="chatReplyText" maxlength="10000" rows="1" placeholder="اكتب رسالتك هنا..." aria-label="نص الرسالة" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit();}" required></textarea>
@@ -2322,28 +2347,65 @@ async function reviewContactRequest(id,status){
  if(error){showGlobal("تعذر تحديث طلب التواصل: "+error.message,"error");return;}
  showGlobal(status==="approved"?"تمت الموافقة. أصبح بإمكان الطرفين المراسلة.":"تم رفض طلب التواصل.","success");await loadContactRequests();await loadConversations(true);
 }
+let conversationsCache=[];
+function renderConversationRows(){
+ const target=$("conversationsList");if(!target)return;
+ const q=($("chatSearch")?.value||"").trim().toLowerCase();
+ const rows=conversationsCache.filter(c=>(c.personName+" "+c.preview).toLowerCase().includes(q));
+ target.innerHTML=rows.length?rows.map(c=>{
+  const badge=c.approval_status==="approved"?"":'<span class="badge '+(c.approval_status==="rejected"?"rejected":"pending")+'">'+(c.approval_status==="rejected"?"مرفوض":"بانتظار الموافقة")+'</span>';
+  const action=c.approval_status==="approved"?"openConversation('"+c.id+"')":"";
+  return '<button class="conversation-person '+(activeConversationId===c.id?"active":"")+'" type="button" '+(action?'onclick="'+action+'"':'disabled')+'><span class="conversation-avatar">'+esc((c.personName||"م").trim().charAt(0))+'</span><span class="conversation-person-info"><strong>'+esc(c.personName)+'</strong><span class="conversation-preview">'+esc(c.preview)+'</span></span><span class="conversation-side">'+badge+'<time>'+esc(c.timeLabel)+'</time></span></button>';
+ }).join(""):'<div class="empty">'+(q?"لا توجد نتائج مطابقة.":"لا توجد مراسلات حتى الآن.")+'</div>';
+}
 async function loadConversations(adminView=false){
  if(!currentUser)return;
  if(profile?.account_type==="judge")renderJudgeContactPanel();
  $("newChatCard")?.classList.toggle("hidden",!profile||profile.account_type!=="client");
  if(profile?.account_type==="client")await loadChatRecipients();
- const {data,error}=await sb.from("conversations").select("id,subject,client_id,professional_id,last_message_at,approval_status,client:profiles!conversations_client_id_fkey(full_name),professional:profiles!conversations_professional_id_fkey(full_name)").order("last_message_at",{ascending:false}).limit(100);
+ const {data,error}=await sb.from("conversations").select("id,subject,client_id,professional_id,last_message_at,created_at,request_message,approval_status,client:profiles!conversations_client_id_fkey(full_name),professional:profiles!conversations_professional_id_fkey(full_name)").order("last_message_at",{ascending:false}).limit(100);
  const target=adminView?$("adminConversationsList"):$("conversationsList");if(!target)return;
  if(error){target.innerHTML='<div class="notice error">تعذر تحميل المحادثات: '+esc(error.message)+'</div>';return;}
  const rows=data||[];
- target.innerHTML=rows.length?rows.map(c=>{
-  const other=c.client_id===currentUser.id?(c.professional?.full_name||"المحامي/الوسيط"):(c.client?.full_name||"العميل");
-  const participants=adminView?("العميل: "+(c.client?.full_name||"—")+" • المهني: "+(c.professional?.full_name||"—")):other;
-  const approved=c.approval_status==="approved";
-  const action=adminView?"go('chats');openConversation('"+c.id+"')":(approved?"openConversation('"+c.id+"')":"");
-  return '<button class="list-item" style="text-align:right;width:100%" '+(action?'onclick="'+action+'"':'disabled')+'><strong>'+esc(c.subject)+'</strong> <span class="badge '+(approved?'approved':c.approval_status==='rejected'?'rejected':'pending')+'">'+(approved?'موافق عليه':c.approval_status==='rejected'?'مرفوض':'بانتظار موافقة الإدارة')+'</span><div class="muted small">'+esc(participants)+' • '+new Date(c.last_message_at).toLocaleString("ar")+'</div></button>';
- }).join(""):'<div class="empty">لا توجد محادثات حتى الآن.</div>';
+ if(adminView){
+  target.innerHTML=rows.length?rows.map(c=>{
+   const participants="العميل: "+(c.client?.full_name||"—")+" • المهني: "+(c.professional?.full_name||"—");
+   const approved=c.approval_status==="approved";
+   const action="go('chats');openConversation('"+c.id+"')";
+   return '<button class="list-item" style="text-align:right;width:100%" onclick="'+action+'"><strong>'+esc(c.subject)+'</strong> <span class="badge '+(approved?"approved":c.approval_status==="rejected"?"rejected":"pending")+'">'+(approved?"موافق عليه":c.approval_status==="rejected"?"مرفوض":"بانتظار موافقة الإدارة")+'</span><div class="muted small">'+esc(participants)+'</div></button>';
+  }).join(""):'<div class="empty">لا توجد محادثات.</div>';
+  return;
+ }
+ const mine=rows.filter(c=>c.client_id===currentUser.id||c.professional_id===currentUser.id);
+ if(!mine.length){conversationsCache=[];renderConversationRows();return;}
+ const ids=mine.filter(c=>c.approval_status==="approved").map(c=>c.id);
+ let messages=[];
+ if(ids.length){
+  const result=await sb.from("messages").select("id,conversation_id,sender_id,body,created_at").in("conversation_id",ids).order("created_at",{ascending:false});
+  if(result.error){target.innerHTML='<div class="notice error">تعذر تحميل معاينة الرسائل: '+esc(result.error.message)+'</div>';return;}
+  messages=result.data||[];
+ }
+ const lastBy={};messages.forEach(m=>{if(!lastBy[m.conversation_id])lastBy[m.conversation_id]=m;});
+ const grouped=new Map();
+ mine.forEach(c=>{
+  const isClient=c.client_id===currentUser.id;
+  const personName=isClient?(c.professional?.full_name||"المحامي أو الوسيط"):(c.client?.full_name||"العميل");
+  const last=lastBy[c.id];
+  const preview=last?((last.sender_id===currentUser.id?"أنت: ":"")+last.body):(c.request_message||c.subject||"لا توجد رسائل بعد");
+  const stamp=last?.created_at||c.last_message_at||c.created_at;
+  const item={...c,personName,preview,timeLabel:stamp?new Date(stamp).toLocaleString("ar-YE",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):""};
+  const old=grouped.get(isClient?c.professional_id:c.client_id);
+  if(!old||(c.approval_status==="approved"&&old.approval_status!=="approved")||new Date(stamp||0)>new Date(old.sortStamp||0))item.sortStamp=stamp,grouped.set(isClient?c.professional_id:c.client_id,item);
+ });
+ conversationsCache=Array.from(grouped.values()).sort((a,b)=>new Date(b.sortStamp||0)-new Date(a.sortStamp||0));
+ renderConversationRows();
 }
 async function openConversation(id){
  const {data:conv,error}=await sb.from("conversations").select("id,subject,approval_status,request_message,client_id,client:profiles!conversations_client_id_fkey(full_name),professional:profiles!conversations_professional_id_fkey(full_name)").eq("id",id).single();
  if(error){showGlobal("تعذر فتح المحادثة: "+error.message,"error");return;}
  if(conv.approval_status!=="approved"&&!isAdmin){showGlobal(conv.approval_status==="rejected"?"تم رفض طلب التواصل.":"طلبك بانتظار موافقة الإدارة؛ لا يمكن إرسال رسائل قبل الموافقة.","warn");return;}
  activeConversationId=id;
+ $("main")?.querySelector(".chat-layout")?.classList.add("chat-open");
  const clientName=conv.client?.full_name||"العميل",professionalName=conv.professional?.full_name||"المحامي/الوسيط";
  const otherName=profile?.account_type==="client"?professionalName:(profile?.account_type==="lawyer"||profile?.account_type==="agent"?clientName:"");
  $("activeChatTitle").textContent=conv.subject+(isAdmin?" — العميل: "+clientName+" — المهني: "+professionalName:(otherName?" — "+otherName:""));
@@ -2357,6 +2419,11 @@ async function openConversation(id){
  chatRealtimeChannel=sb.channel("chat-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"conversation_id=eq."+id},()=>renderChatMessages()).subscribe((status)=>{
    if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Chat realtime status:",status);
  });
+}
+function closeChatView(){
+ $("main")?.querySelector(".chat-layout")?.classList.remove("chat-open");
+ activeConversationId=null;
+ if(chatRealtimeChannel){sb.removeChannel(chatRealtimeChannel);chatRealtimeChannel=null;}
 }
 async function renderChatMessages(){
  if(!activeConversationId)return;
