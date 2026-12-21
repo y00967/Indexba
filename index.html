@@ -2702,7 +2702,7 @@ function renderNotifications(){
  el.innerHTML=currentNotifications.length?currentNotifications.map(x=>{const isRead=!!x.readAt||seen.has(x.id);return `<button type="button" class="list-item" style="display:block;width:100%;text-align:right;border:0;background:${isRead?"#fff":"#f0f7ff"}" onclick="openNotification(${JSON.stringify(x.target)},${JSON.stringify(x.id)})"><strong>${isRead?"":"● "}${esc(x.title)}</strong><div>${esc(x.detail||"")}</div><div class="muted small">${new Date(x.createdAt).toLocaleString("ar")}</div></button>`;}).join(""):'<div class="empty">لا توجد تنبيهات أو رسائل جديدة حالياً.</div>';
 }
 async function toggleNotifications(){const p=$("notificationPanel");if(!p)return;const opening=p.classList.contains("hidden");p.classList.toggle("hidden");if(opening){const seen=getSeenNotifications();currentNotifications.forEach(x=>seen.add(x.id));saveSeenNotifications(seen);const ids=currentNotifications.filter(x=>x.databaseId&&!x.readAt).map(x=>x.databaseId);if(ids.length){const now=new Date().toISOString();await sb.from("notifications").update({read_at:now}).in("id",ids);currentNotifications.forEach(x=>{if(x.databaseId&&ids.includes(x.databaseId))x.readAt=now;});}renderNotifications();const c=$("notificationCount");if(c){c.textContent="0";c.classList.add("hidden");}}}
-async function openNotification(target,id){
+async async function openNotification(target,id){
  const seen=getSeenNotifications();seen.add(id);saveSeenNotifications(seen);
  const item=currentNotifications.find(x=>x.id===id);
  if(item?.databaseId){const now=new Date().toISOString();await sb.from("notifications").update({read_at:now}).eq("id",item.databaseId);item.readAt=now;}
