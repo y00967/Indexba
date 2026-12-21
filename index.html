@@ -2371,7 +2371,7 @@ function startChatWith(professionalId,professionalName){
 }
 async function loadChatRecipients(){
  const el=$("chatRecipient");if(!el||!currentUser)return;
- const {data,error}=await sb.from("profiles").select("id,full_name,account_type").in("account_type",["lawyer","agent"]).eq("status","approved").order("full_name");
+ const {data,error}=await sb.from("profiles").select("id,full_name,account_type").in("account_type",["lawyer","agent"]).eq("status","approved").not("activated_at","is",null).or("service_access_enabled.is.null,service_access_enabled.eq.true").order("full_name");
  if(error){el.innerHTML='<option value="">تعذر تحميل القائمة</option>';showGlobal("تعذر تحميل المحامين والوسطاء: "+error.message,"error");return;}
  el.innerHTML='<option value="">اختر المحامي أو الوسيط</option>'+(data||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.full_name)+' — '+(x.account_type==="lawyer"?"محامٍ":"وسيط عقاري")+'</option>').join("");
 }
@@ -2637,7 +2637,7 @@ const notificationSeenKey=()=> "mstchrk_notifications_seen_"+(currentUser?.id||"
 function getSeenNotifications(){try{return new Set(JSON.parse(localStorage.getItem(notificationSeenKey())||"[]"));}catch(_){return new Set();}}
 function saveSeenNotifications(set){try{localStorage.setItem(notificationSeenKey(),JSON.stringify(Array.from(set).slice(-500)));}catch(_){}}
 let currentNotifications=[];
-function notificationItem(id,title,detail,target,createdAt){return {id:String(id),title,detail,target,createdAt:createdAt||new Date().toISOString()};}
+function notificationItem(id,title,detail,target,createdAt,targetId){return {id:String(id),title,detail,target,targetId:targetId||null,createdAt:createdAt||new Date().toISOString()};}
 async function refreshNotifications(){
  if(!ready()||!currentUser)return;
  const items=[];
@@ -2655,7 +2655,7 @@ async function refreshNotifications(){
    (comments.data||[]).forEach(x=>items.push(notificationItem("admin-comment-"+x.id,"تعليق عقاري بانتظار الموافقة",(x.comment||"").slice(0,100),"propertyRequests",x.created_at)));
    (apps.data||[]).forEach(x=>items.push(notificationItem("admin-application-"+x.id,"طلب اعتماد مهني جديد",x.license_number||"طلب اعتماد","applications",x.created_at)));
    (contact.data||[]).forEach(x=>items.push(notificationItem("admin-contact-"+x.id,"رسالة أو طلب جديد للإدارة",x.subject||"رسالة تواصل","messages",x.created_at)));
-   (convs.data||[]).forEach(x=>items.push(notificationItem("admin-conversation-"+x.id,"طلب موافقة على التواصل",x.subject||"طلب تواصل","contactRequests",x.created_at)));
+   (convs.data||[]).forEach(x=>items.push(notificationItem("admin-conversation-"+x.id,"طلب موافقة على التواصل",x.subject||"طلب تواصل","contactRequests",x.created_at,x.id)));
    (pubs.data||[]).forEach(x=>items.push(notificationItem("admin-publication-"+x.id,"كتاب أو بحث بانتظار المراجعة",x.title||"مادة علمية","publications",x.created_at)));
   }else{
    const [props,comments,apps,replies,convs]=await Promise.all([
@@ -2669,9 +2669,9 @@ async function refreshNotifications(){
    (comments.data||[]).forEach(x=>items.push(notificationItem("user-comment-"+x.id+"-"+x.status,"تحديث تعليقك على العقار: "+(x.status==="published"?"تمت الموافقة":"تم الرفض"),(x.comment||"").slice(0,100),"properties",x.reviewed_at||x.created_at)));
    (apps.data||[]).forEach(x=>items.push(notificationItem("user-application-"+x.id+"-"+x.application_status,"تحديث طلب الاعتماد",x.application_status==="approved"?"تم اعتماد طلبك": "تم تحديث حالة طلبك","workspace",x.created_at)));
    (replies.data||[]).forEach(x=>items.push(notificationItem("user-reply-"+x.id+"-"+String(x.admin_reply).slice(0,40),"وصل رد من إدارة مستشارك",x.subject||"رد الإدارة","contact",x.created_at)));
-   (convs.data||[]).filter(x=>x.approval_status!=="pending").forEach(x=>items.push(notificationItem("user-conversation-"+x.id+"-"+x.approval_status,"تحديث طلب التواصل",x.approval_status==="approved"?"وافقت الإدارة على التواصل":"تم رفض طلب التواصل","chats",x.last_message_at||x.created_at)));
+   (convs.data||[]).filter(x=>x.approval_status!=="pending").forEach(x=>items.push(notificationItem("user-conversation-"+x.id+"-"+x.approval_status,"تحديث طلب التواصل",x.approval_status==="approved"?"وافقت الإدارة على التواصل":"تم رفض طلب التواصل","chats",x.last_message_at||x.created_at,x.id)));
    const ids=(convs.data||[]).filter(x=>x.approval_status==="approved").map(x=>x.id);
-   if(ids.length){const {data:msgs}=await sb.from("messages").select("id,conversation_id,sender_id,body,attachment_path,created_at").in("conversation_id",ids).neq("sender_id",currentUser.id).order("created_at",{ascending:false}).limit(100);(msgs||[]).forEach(m=>items.push(notificationItem("user-chat-message-"+m.id,"رسالة جديدة في المراسلات",(m.body||"").slice(0,100),"chats",m.created_at)));}
+   if(ids.length){const {data:msgs}=await sb.from("messages").select("id,conversation_id,sender_id,body,attachment_path,created_at").in("conversation_id",ids).neq("sender_id",currentUser.id).order("created_at",{ascending:false}).limit(100);(msgs||[]).forEach(m=>items.push(notificationItem("user-chat-message-"+m.id,"رسالة جديدة في المراسلات",(m.body||"").slice(0,100),"chats",m.created_at,m.conversation_id)));}
   }
   const {data:dbNotices,error:noticeError}=await sb.from("notifications").select("id,actor_id,kind,title,body,target_type,target_id,created_at,read_at").eq("recipient_id",currentUser.id).order("created_at",{ascending:false}).limit(100);
   if(noticeError)console.warn("database notifications:",noticeError.message);
@@ -2708,7 +2708,8 @@ async function openNotification(target,id){
   const btn=Array.from(document.querySelectorAll("#panel-admin button")).find(x=>(x.getAttribute("onclick")||"").includes("adminTab('"+target+"'"));
   if(btn)adminTab(target,btn);
  }else go(target);
- if(item?.targetId){setTimeout(()=>{const prefix=target==="feed"?"post-":target==="properties"?"property-":"";document.getElementById(prefix+item.targetId)?.scrollIntoView({behavior:"smooth",block:"center"});},250);}
+ if(target==="chats"&&item?.targetId&&item.id.startsWith("user-conversation-")){setTimeout(()=>openConversation(item.targetId),180);}
+ if(item?.targetId&&target!=="chats"){setTimeout(()=>{const prefix=target==="feed"?"post-":target==="properties"?"property-":"";document.getElementById(prefix+item.targetId)?.scrollIntoView({behavior:"smooth",block:"center"});},250);}
 }
 let notificationTimer=null,notificationRealtimeChannel=null;
 async function enableBrowserNotifications(){
