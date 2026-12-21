@@ -2243,6 +2243,9 @@ function subscribeChatInbox(){
     if($("panel-chats")?.classList.contains("active"))loadConversations();
     if(isAdmin&&$("admin-chats")&&!$("admin-chats").classList.contains("hidden"))loadConversations(true);
   })
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},()=>{
+    if($("panel-chats")?.classList.contains("active"))loadConversations();
+  })
   .subscribe(status=>{
     if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Chat inbox realtime status:",status);
   });
@@ -2395,7 +2398,7 @@ async function loadConversations(adminView=false){
   const stamp=last?.created_at||c.last_message_at||c.created_at;
   const item={...c,personName,preview,timeLabel:stamp?new Date(stamp).toLocaleString("ar-YE",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):""};
   const old=grouped.get(isClient?c.professional_id:c.client_id);
-  if(!old||(c.approval_status==="approved"&&old.approval_status!=="approved")||new Date(stamp||0)>new Date(old.sortStamp||0))item.sortStamp=stamp,grouped.set(isClient?c.professional_id:c.client_id,item);
+  if(!old||(c.approval_status==="approved"&&old.approval_status!=="approved")||(c.approval_status===old.approval_status&&new Date(stamp||0)>new Date(old.sortStamp||0))){item.sortStamp=stamp;grouped.set(isClient?c.professional_id:c.client_id,item);}
  });
  conversationsCache=Array.from(grouped.values()).sort((a,b)=>new Date(b.sortStamp||0)-new Date(a.sortStamp||0));
  renderConversationRows();
@@ -2405,6 +2408,7 @@ async function openConversation(id){
  if(error){showGlobal("تعذر فتح المحادثة: "+error.message,"error");return;}
  if(conv.approval_status!=="approved"&&!isAdmin){showGlobal(conv.approval_status==="rejected"?"تم رفض طلب التواصل.":"طلبك بانتظار موافقة الإدارة؛ لا يمكن إرسال رسائل قبل الموافقة.","warn");return;}
  activeConversationId=id;
+ renderConversationRows();
  $("main")?.querySelector(".chat-layout")?.classList.add("chat-open");
  const clientName=conv.client?.full_name||"العميل",professionalName=conv.professional?.full_name||"المحامي/الوسيط";
  const otherName=profile?.account_type==="client"?professionalName:(profile?.account_type==="lawyer"||profile?.account_type==="agent"?clientName:"");
