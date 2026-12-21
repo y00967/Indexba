@@ -2436,7 +2436,7 @@ async function loadConversations(adminView=false){
 }
 async function openConversation(id){
  if(!currentUser){showGlobal("سجّل الدخول أولاً لفتح المراسلة.","warn");return;}
- const layout=$("main")?.querySelector(".chat-layout");
+ const layout=$("panel-chats")?.querySelector(".chat-layout");
  const titleEl=$("activeChatTitle"),statusEl=$("chatStatusText"),formEl=$("chatReplyForm"),messagesEl=$("chatMessages");
  if(!layout||!titleEl||!messagesEl){showGlobal("تعذر العثور على نافذة المراسلة. حدّث الصفحة ثم حاول مجدداً.","error");return;}
  try{
@@ -2482,7 +2482,7 @@ async function openConversation(id){
  }
 }
 function closeChatView(){
- $("main")?.querySelector(".chat-layout")?.classList.remove("chat-open");
+ $("panel-chats")?.querySelector(".chat-layout")?.classList.remove("chat-open");
  activeConversationId=null;
  if(chatRealtimeChannel){sb.removeChannel(chatRealtimeChannel);chatRealtimeChannel=null;}
 }
