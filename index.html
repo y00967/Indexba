@@ -1785,6 +1785,7 @@ function adminTab(name,btn){
   document.querySelectorAll(".admin-sub").forEach(x=>x.classList.add("hidden"));
   $("admin-"+name).classList.remove("hidden");
   if(name==="chats")loadConversations(true);
+  if(name==="contactRequests")loadContactRequests();
   if(name==="staff")loadStaffManagement();
   btn.parentElement.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));btn.classList.add("active");
   if(name==="publications")loadPendingPublications();
@@ -2391,8 +2392,9 @@ async function loadContactRequests(){
 }
 async function reviewContactRequest(id,status){
  if(!isAdmin)return;const label=status==="approved"?"الموافقة على التواصل":"رفض الطلب";if(!confirm("هل تريد "+label+"؟"))return;
- const {error}=await sb.from("conversations").update({approval_status:status}).eq("id",id).eq("approval_status","pending");
+ const {data:updated,error}=await sb.from("conversations").update({approval_status:status}).eq("id",id).eq("approval_status","pending").select("id").maybeSingle();
  if(error){showGlobal("تعذر تحديث طلب التواصل: "+error.message,"error");return;}
+ if(!updated){showGlobal("لم يتم تحديث الطلب؛ ربما تمت مراجعته مسبقاً. حدّث القائمة.","warn");await loadContactRequests();return;}
  showGlobal(status==="approved"?"تمت الموافقة. أصبح بإمكان الطرفين المراسلة.":"تم رفض طلب التواصل.","success");await loadContactRequests();await loadConversations(true);
 }
 let conversationsCache=[];
