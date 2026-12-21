@@ -332,7 +332,7 @@
     <form id="propertyRequestForm" class="hidden" onsubmit="submitPropertyRequest(event)" style="margin-top:12px">
       <div class="form-grid">
         <div class="field"><label>عنوان العقار</label><input id="requestPropertyTitle" required maxlength="180"></div>
-        <div class="field"><label>المدينة / المنطقة</label><input id="requestPropertyCity" required maxlength="120"></div>
+        <div class="field"><label>المحافظة / المدينة / المنطقة</label><input id="requestPropertyCity" required maxlength="120" placeholder="مثال: صنعاء - حدة، أو عدن - المنصورة"></div>
         <div class="field"><label>نوع العقار</label><select id="requestPropertyType"><option>سكني</option><option>تجاري</option><option>أرض</option><option>مزرعة</option><option>أخرى</option></select></div>
         <div class="field"><label>نوع العملية</label><select id="requestTransactionType"><option value="sale">بيع</option><option value="rent">إيجار</option></select></div>
         <div class="field"><label>السعر بالريال اليمني (اختياري)</label><input id="requestPropertyPrice" type="number" min="0"></div>
@@ -576,7 +576,7 @@
     <div id="agentPropertyFormArea"><div class="card"><h3>إضافة عقار</h3><p class="muted">يُرسل العقار للمراجعة، ولا يظهر للعامة قبل نشره واعتماده.</p>
       <form id="propertyForm" onsubmit="submitProperty(event)"><div class="form-grid">
         <div class="field"><label>عنوان العقار</label><input id="propertyTitle" required maxlength="180"></div>
-        <div class="field"><label>المدينة</label><input id="propertyCity" required maxlength="100"></div>
+        <div class="field"><label>المحافظة / المدينة / المنطقة</label><input id="propertyCity" required maxlength="100" placeholder="مثال: صنعاء - حدة، أو عدن - المنصورة"></div>
         <div class="field"><label>نوع العقار</label><select id="propertyType"><option>سكني</option><option>تجاري</option><option>أرض</option><option>مزرعة</option><option>أخرى</option></select></div>
         <div class="field"><label>نوع العملية</label><select id="transactionType"><option value="sale">بيع</option><option value="rent">إيجار</option></select></div>
         <div class="field"><label>السعر</label><input id="propertyPrice" type="number" min="0"></div>
