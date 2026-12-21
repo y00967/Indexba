@@ -1352,7 +1352,7 @@ async function deleteArticle(id){
  if(error){showGlobal("تعذر حذف المنشور: "+error.message,"error");return;}
  if(row.image_paths?.length)await sb.storage.from("article-images").remove(row.image_paths);
  showGlobal("تم حذف المنشور.","success");await loadArticles();
- if($("profilePanel")?.classList.contains("active")&&currentUser.id===row.author_id)await loadUserProfile(currentUser.id,true);
+ if($("profilePanel")?.classList.contains("active")&&currentUser.id===row.author_id)await openUserProfile(currentUser.id);
 }
 async function deletePropertySubmission(id){
  if(!currentUser||!ready())return;
