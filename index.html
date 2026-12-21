@@ -2435,28 +2435,51 @@ async function loadConversations(adminView=false){
  renderConversationRows();
 }
 async function openConversation(id){
- const {data:conv,error}=await sb.from("conversations").select("id,subject,approval_status,request_message,client_id,professional_id,client:profiles!conversations_client_id_fkey(full_name),professional:profiles!conversations_professional_id_fkey(full_name)").eq("id",id).single();
- if(error){showGlobal("تعذر فتح المحادثة: "+error.message,"error");return;}
- const isParticipant=!!currentUser&&(currentUser.id===conv.client_id||currentUser.id===conv.professional_id);
- if(!isAdmin&&!isParticipant){showGlobal("هذه المحادثة ليست ضمن حسابك.","error");return;}
- if(conv.approval_status!=="approved"&&!isAdmin){showGlobal(conv.approval_status==="rejected"?"تم رفض طلب التواصل.":"طلبك بانتظار موافقة الإدارة؛ ستظهر نافذة المراسلة فور اعتماد الطلب.","warn");return;}
- activeConversationId=id;
- renderConversationRows();
- $("main")?.querySelector(".chat-layout")?.classList.add("chat-open");
- const clientName=conv.client?.full_name||"العميل",professionalName=conv.professional?.full_name||"المحامي/الوسيط";
- const otherName=profile?.account_type==="client"?professionalName:(profile?.account_type==="lawyer"||profile?.account_type==="agent"?clientName:"");
- $("activeChatTitle").textContent=conv.subject+(isAdmin?" — العميل: "+clientName+" — المهني: "+professionalName:(otherName?" — "+otherName:""));
- const chatStatus=$("chatStatusText");if(chatStatus)chatStatus.textContent=conv.approval_status==="approved"?"المراسلة مفعّلة — يمكنك إرسال واستقبال الرسائل":"طلب التواصل بانتظار موافقة الإدارة";
- $("chatReplyForm").classList.toggle("hidden",conv.approval_status!=="approved");
- if(conv.approval_status==="approved"&&currentUser.id===conv.client_id&&conv.request_message){
-  const {count}=await sb.from("messages").select("id",{count:"exact",head:true}).eq("conversation_id",id);
-  if(!count){const {error:initialError}=await sb.from("messages").insert({conversation_id:id,sender_id:currentUser.id,body:conv.request_message});if(!initialError)await sb.from("conversations").update({request_message:null}).eq("id",id);}
+ if(!currentUser){showGlobal("سجّل الدخول أولاً لفتح المراسلة.","warn");return;}
+ const layout=$("main")?.querySelector(".chat-layout");
+ const titleEl=$("activeChatTitle"),statusEl=$("chatStatusText"),formEl=$("chatReplyForm"),messagesEl=$("chatMessages");
+ if(!layout||!titleEl||!messagesEl){showGlobal("تعذر العثور على نافذة المراسلة. حدّث الصفحة ثم حاول مجدداً.","error");return;}
+ try{
+  const {data:conv,error}=await sb.from("conversations")
+   .select("id,subject,approval_status,request_message,client_id,professional_id")
+   .eq("id",id).maybeSingle();
+  if(error)throw error;
+  if(!conv){showGlobal("لم يتم العثور على هذه المحادثة أو لا تملك صلاحية الوصول إليها.","error");return;}
+  const isParticipant=currentUser.id===conv.client_id||currentUser.id===conv.professional_id;
+  if(!isAdmin&&!isParticipant){showGlobal("هذه المحادثة ليست ضمن حسابك.","error");return;}
+  if(conv.approval_status!=="approved"&&!isAdmin){
+   showGlobal(conv.approval_status==="rejected"?"تم رفض طلب التواصل.":"طلب التواصل بانتظار موافقة الإدارة.","warn");return;
+  }
+  activeConversationId=id;
+  layout.classList.add("chat-open");
+  titleEl.textContent=conv.subject||"محادثة مستشارك";
+  if(statusEl)statusEl.textContent=conv.approval_status==="approved"?"المراسلة مفعّلة — يمكنك إرسال واستقبال الرسائل":"طلب التواصل بانتظار موافقة الإدارة";
+  if(formEl)formEl.classList.toggle("hidden",conv.approval_status!=="approved");
+  messagesEl.innerHTML='<div class="empty">جارٍ تحميل الرسائل...</div>';
+  renderConversationRows();
+  // أسماء الأطراف معلومات إضافية؛ لا نجعل فشل جلبها يمنع فتح نافذة المحادثة.
+  const {data:people}=await sb.from("profiles").select("id,full_name").in("id",[conv.client_id,conv.professional_id]);
+  const names=new Map((people||[]).map(p=>[p.id,p.full_name]));
+  const clientName=names.get(conv.client_id)||"العميل";
+  const professionalName=names.get(conv.professional_id)||"المحامي/الوسيط";
+  const otherName=currentUser.id===conv.client_id?professionalName:clientName;
+  titleEl.textContent=(conv.subject||"محادثة مستشارك")+(isAdmin?" — العميل: "+clientName+" — المهني: "+professionalName:" — "+otherName);
+  if(conv.approval_status==="approved"&&currentUser.id===conv.client_id&&conv.request_message){
+   const {count}=await sb.from("messages").select("id",{count:"exact",head:true}).eq("conversation_id",id);
+   if(!count){
+    const {error:initialError}=await sb.from("messages").insert({conversation_id:id,sender_id:currentUser.id,body:conv.request_message});
+    if(!initialError)await sb.from("conversations").update({request_message:null}).eq("id",id);
+   }
+  }
+  await renderChatMessages();
+  if(chatRealtimeChannel)sb.removeChannel(chatRealtimeChannel);
+  chatRealtimeChannel=sb.channel("chat-"+id)
+   .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"conversation_id=eq."+id},()=>renderChatMessages())
+   .subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Chat realtime status:",status);});
+ }catch(err){
+  console.error("openConversation failed:",err);
+  showGlobal("تعذر فتح نافذة المراسلة: "+(err?.message||"خطأ غير معروف"),"error");
  }
- await renderChatMessages();
- if(chatRealtimeChannel)sb.removeChannel(chatRealtimeChannel);
- chatRealtimeChannel=sb.channel("chat-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"conversation_id=eq."+id},()=>renderChatMessages()).subscribe((status)=>{
-   if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Chat realtime status:",status);
- });
 }
 function closeChatView(){
  $("main")?.querySelector(".chat-layout")?.classList.remove("chat-open");
