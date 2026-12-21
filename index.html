@@ -2376,13 +2376,16 @@ async function loadChatRecipients(){
  el.innerHTML='<option value="">اختر المحامي أو الوسيط</option>'+(data||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.full_name)+' — '+(x.account_type==="lawyer"?"محامٍ":"وسيط عقاري")+'</option>').join("");
 }
 async function createConversation(e){
- e.preventDefault();if(!currentUser||!profile)return;
- if(!["client","lawyer","judge","agent"].includes(profile.account_type)){showGlobal("يلزم تسجيل الدخول بحساب معتمد لطلب التواصل.","warn");return;}
- const professionalId=$("chatRecipient").value,subject=$("chatSubject").value.trim(),body=$("chatFirstMessage").value.trim();
- if(!professionalId||!subject||!body)return;
+ e.preventDefault();
+ if(!currentUser||!profile){showGlobal("سجّل الدخول أولاً لإرسال طلب التواصل.","warn");return;}
+ if(profile.account_type!=="client"){showGlobal("طلب التواصل من هذه الصفحة متاح لحساب العميل فقط. يمكن للقاضي استخدام نموذج طلب التواصل المخصص له.","warn");return;}
+ const professionalId=$("chatRecipient")?.value,subject=$("chatSubject")?.value.trim(),body=$("chatFirstMessage")?.value.trim();
+ if(!professionalId||!subject||!body){showGlobal("أكمل اختيار المحامي أو الوسيط وموضوع الطلب والرسالة قبل الإرسال.","warn");return;}
+ const {data:professional,error:professionalError}=await sb.from("profiles").select("id,account_type,status,activated_at,service_access_enabled").eq("id",professionalId).maybeSingle();
+ if(professionalError||!professional||!["lawyer","agent"].includes(professional.account_type)||professional.status!=="approved"||!professional.activated_at||professional.service_access_enabled===false){showGlobal("الحساب المهني المختار غير معتمد أو غير مفعّل لاستقبال طلبات التواصل. حدّث قائمة المحامين والوسطاء.","error");await loadChatRecipients();return;}
  const {data:conv,error}=await sb.from("conversations").insert({client_id:currentUser.id,professional_id:professionalId,subject,created_by:currentUser.id,approval_status:"pending",request_message:body}).select("id").single();
- if(error){showGlobal("تعذر إرسال طلب الموافقة: "+error.message,"error");return;}
- e.target.reset();showGlobal("تم إرسال طلب التواصل إلى الإدارة. ستتمكن من المراسلة بعد الموافقة فقط.","success");await loadConversations();
+ if(error){showGlobal("لم يصل طلب التواصل إلى الإدارة. سبب قاعدة البيانات: "+error.message,"error");return;}
+ e.target.reset();showGlobal("تم إرسال طلب التواصل بنجاح إلى الإدارة، ورقم الطلب: "+conv.id.slice(0,8)+". ستتمكن من المراسلة بعد الموافقة فقط.","success");await loadConversations();await refreshNotifications();
 }
 async function loadContactRequests(){
  if(!isAdmin)return;const el=$("contactRequestsList");if(!el)return;el.innerHTML='<div class="empty">جارٍ تحميل الطلبات...</div>';
@@ -2679,7 +2682,8 @@ async function refreshNotifications(){
   const actors=actorIds.length?await sb.from("public_profiles").select("id,full_name").in("id",actorIds):{data:[]};
   const actorNames=Object.fromEntries((actors.data||[]).map(a=>[a.id,a.full_name||"عضو"]));
   (dbNotices||[]).forEach(n=>{
-   const target=n.target_type==="feed"?"feed":n.target_type==="properties"?"properties":n.target_type==="friends"?"profile":"chats";
+   const targetMap={feed:"feed",article:"feed",properties:"properties",property:"properties",friends:"profile",profile:"profile",lawyers:"lawyers",library:"library",announcements:"announcements",contact:"contact",workspace:"workspace",chats:"chats",conversation:"chats"};
+   const target=targetMap[String(n.target_type||"").toLowerCase()]||"home";
    const item=notificationItem("db-notif-"+n.id,n.title,(n.actor_id?actorNames[n.actor_id]||"عضو":"")+((n.actor_id&&n.body)?" • ":"")+(n.body||""),target,n.created_at);
    item.databaseId=n.id;item.readAt=n.read_at;item.targetId=n.target_id;
    items.push(item);
