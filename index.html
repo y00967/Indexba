@@ -122,6 +122,15 @@
 .chat-compose textarea{direction:rtl;text-align:right;line-height:1.6}
 .chat-send-btn{cursor:pointer}
 .chat-send-btn:hover{background:#0d766b}
+.chat-attachment-tools{display:flex;align-items:center;gap:6px;flex:none}
+.chat-image-btn{width:42px;height:42px;border:0;border-radius:50%;background:#e2e8f0;color:#173b59;font-size:20px}
+.chat-image-preview{position:absolute;bottom:76px;right:14px;background:#fff;padding:5px;border-radius:10px;box-shadow:0 4px 16px #0003;z-index:4}
+.chat-image-preview img{width:76px;height:76px;object-fit:cover;border-radius:7px;display:block}
+.chat-image-preview button{position:absolute;top:-7px;left:-7px;width:23px;height:23px;border:0;border-radius:50%;background:#b42318;color:#fff;font-weight:800}
+.chat-compose{position:relative}
+.chat-bubble .chat-attachment{display:block;max-width:min(100%,300px);max-height:260px;object-fit:contain;border-radius:9px;margin:3px 0;cursor:zoom-in}
+@media(max-width:560px){.chat-compose{gap:5px;padding:7px}.chat-image-btn,.chat-voice-btn{width:38px;height:38px;flex-basis:38px}.chat-send-btn{width:40px;height:40px;flex-basis:40px}}
+
 
 .notification-panel{position:fixed;z-index:10020;top:72px;left:12px;width:min(440px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px #102a4330;padding:14px;direction:rtl}
 .notification-panel .list-item{cursor:pointer}
@@ -512,8 +521,13 @@
     <div class="chat-shell">
       <div class="chat-header"><button class="chat-back-btn" type="button" onclick="closeChatView()">رجوع إلى المراسلات</button><span class="chat-avatar">💬</span><div><strong id="activeChatTitle">اختر محادثة</strong><div id="chatStatusText" class="small" style="opacity:.85">تظهر إمكانية المراسلة بعد موافقة الإدارة</div></div></div>
       <div id="chatMessages" class="chat-messages"><div class="empty">اختر محادثة من القائمة لبدء المراسلة.</div></div>
-      <form id="chatReplyForm" class="chat-compose hidden" onsubmit="sendChatMessage(event)">
-        <textarea id="chatReplyText" maxlength="10000" rows="1" placeholder="اكتب رسالتك هنا..." aria-label="نص الرسالة" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit();}" required></textarea>
+      <form id="chatReplyForm" class="chat-compose hidden" onsubmit="sendChatMessage(event)" enctype="multipart/form-data">
+        <div class="chat-attachment-tools">
+          <input id="chatImageInput" type="file" accept="image/jpeg,image/png,image/webp" hidden onchange="previewChatImage(event)">
+          <button class="chat-image-btn" type="button" onclick="document.getElementById('chatImageInput').click()" title="إرفاق صورة" aria-label="إرفاق صورة">📷</button>
+          <div id="chatImagePreview" class="chat-image-preview hidden"><img id="chatImagePreviewImg" alt="معاينة الصورة"><button type="button" onclick="clearChatImage()" aria-label="إزالة الصورة">×</button></div>
+        </div>
+        <textarea id="chatReplyText" maxlength="10000" rows="1" placeholder="اكتب رسالتك هنا..." aria-label="نص الرسالة" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit();}"></textarea>
         <button class="chat-voice-btn" type="button" onclick="startVoiceInput('chatReplyText')" aria-label="إملاء صوتي" title="اكتب بالصوت">🎙️</button>
         <button class="chat-send-btn" type="submit" aria-label="إرسال الرسالة" title="إرسال الرسالة">➤</button>
       </form>
@@ -2425,7 +2439,7 @@ async function loadConversations(adminView=false){
   const isClient=c.client_id===currentUser.id;
   const personName=isClient?(c.professional?.full_name||"المحامي أو الوسيط"):(c.client?.full_name||"العميل");
   const last=lastBy[c.id];
-  const preview=last?((last.sender_id===currentUser.id?"أنت: ":"")+last.body):(c.request_message||c.subject||"لا توجد رسائل بعد");
+  const preview=last?((last.sender_id===currentUser.id?"أنت: ":"")+(last.attachment_path?"📷 صورة":(last.body||"رسالة"))):(c.request_message||c.subject||"لا توجد رسائل بعد");
   const stamp=last?.created_at||c.last_message_at||c.created_at;
   const item={...c,personName,preview,timeLabel:stamp?new Date(stamp).toLocaleString("ar-YE",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):""};
   const old=grouped.get(isClient?c.professional_id:c.client_id);
@@ -2486,31 +2500,62 @@ function closeChatView(){
  activeConversationId=null;
  if(chatRealtimeChannel){sb.removeChannel(chatRealtimeChannel);chatRealtimeChannel=null;}
 }
+function previewChatImage(event){
+ const file=event.target.files?.[0],wrap=$("chatImagePreview"),img=$("chatImagePreviewImg");
+ if(!file){clearChatImage();return;}
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)){event.target.value="";showGlobal("اختر صورة بصيغة JPG أو PNG أو WebP.","warn");return;}
+ if(file.size>5*1024*1024){event.target.value="";showGlobal("حجم الصورة يجب ألا يتجاوز 5 ميجابايت.","warn");return;}
+ img.src=URL.createObjectURL(file);wrap.classList.remove("hidden");
+}
+function clearChatImage(){
+ const input=$("chatImageInput"),wrap=$("chatImagePreview"),img=$("chatImagePreviewImg");
+ if(input)input.value="";if(img){if(img.src.startsWith("blob:"))URL.revokeObjectURL(img.src);img.removeAttribute("src");}
+ wrap?.classList.add("hidden");
+}
 async function renderChatMessages(){
  if(!activeConversationId)return;
- const {data,error}=await sb.from("messages").select("id,sender_id,body,created_at").eq("conversation_id",activeConversationId).order("created_at",{ascending:true}).limit(300);
+ const {data,error}=await sb.from("messages").select("id,sender_id,body,attachment_path,created_at").eq("conversation_id",activeConversationId).order("created_at",{ascending:true}).limit(300);
  const el=$("chatMessages");if(!el)return;
  if(error){el.innerHTML='<div class="notice error">تعذر تحميل الرسائل: '+esc(error.message)+'</div>';return;}
- el.innerHTML=data?.length?data.map(m=>'<div class="chat-bubble '+(m.sender_id===currentUser.id?'mine':'')+'"><div>'+esc(m.body).replace(/\n/g,'<br>')+'</div><div class="chat-meta"><span>'+(m.sender_id===currentUser.id?"أنت":(isAdmin?"عضو المحادثة":"الطرف الآخر"))+'</span><span>'+new Date(m.created_at).toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})+'</span></div></div>').join(""):'<div class="empty" style="background:#ffffffd9;padding:12px;border-radius:12px">لا توجد رسائل بعد. اكتب أول رسالة.</div>';
-el.scrollTop=el.scrollHeight;
+ const rows=await Promise.all((data||[]).map(async m=>{
+  let attachment="";
+  if(m.attachment_path){
+   const {data:signed,error:signedError}=await sb.storage.from("chat-images").createSignedUrl(m.attachment_path,3600);
+   if(!signedError&&signed?.signedUrl)attachment='<img class="chat-attachment" src="'+esc(signed.signedUrl)+'" alt="صورة مرفقة" onclick="openImageViewer(this.src)">';
+   else attachment='<div class="small muted">تعذر عرض الصورة المرفقة.</div>';
+  }
+  return '<div class="chat-bubble '+(m.sender_id===currentUser.id?'mine':'')+'">'+(m.body?'<div>'+esc(m.body).replace(/\n/g,'<br>')+'</div>':'')+attachment+'<div class="chat-meta"><span>'+(m.sender_id===currentUser.id?"أنت":(isAdmin?"عضو المحادثة":"الطرف الآخر"))+'</span><span>'+new Date(m.created_at).toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})+'</span></div></div>';
+ }));
+ el.innerHTML=rows.length?rows.join(""):'<div class="empty" style="background:#ffffffd9;padding:12px;border-radius:12px">لا توجد رسائل بعد. اكتب أول رسالة أو أرسل صورة.</div>';
+ el.scrollTop=el.scrollHeight;
 }
 async function sendChatMessage(e){
  e.preventDefault();if(!activeConversationId||!currentUser)return;
- const input=$("chatReplyText"),button=e.submitter||e.target.querySelector('button[type="submit"]');
- const body=input.value.trim();if(!body)return;
+ const input=$("chatReplyText"),fileInput=$("chatImageInput"),button=e.submitter||e.target.querySelector('button[type="submit"]');
+ const body=input.value.trim(),file=fileInput.files?.[0];if(!body&&!file)return;
+ if(file&&(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)){showGlobal("الصورة غير مدعومة أو يتجاوز حجمها 5 ميجابايت.","warn");return;}
  const {data:conversation,error:checkError}=await sb.from("conversations").select("client_id,professional_id,approval_status").eq("id",activeConversationId).maybeSingle();
  if(checkError||!conversation){showGlobal("تعذر التحقق من صلاحية المحادثة. حدّث الصفحة ثم حاول مجدداً.","error");return;}
  const participant=currentUser.id===conversation.client_id||currentUser.id===conversation.professional_id;
  if(conversation.approval_status!=="approved"||(!isAdmin&&!participant)){showGlobal("لا يمكن إرسال الرسائل إلا بعد موافقة الإدارة ولأطراف المحادثة فقط.","warn");return;}
  if(button)button.disabled=true;
+ let uploadedPath=null;
  try{
-  const {error}=await sb.from("messages").insert({conversation_id:activeConversationId,sender_id:currentUser.id,body});
-  if(error){showGlobal("تعذر إرسال الرسالة: "+error.message,"error");return;}
-  input.value="";await renderChatMessages();
+  if(file){
+   const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+   uploadedPath=activeConversationId+"/"+currentUser.id+"/"+crypto.randomUUID()+"."+ext;
+   const {error:uploadError}=await sb.storage.from("chat-images").upload(uploadedPath,file,{contentType:file.type,upsert:false});
+   if(uploadError)throw uploadError;
+  }
+  const {error}=await sb.from("messages").insert({conversation_id:activeConversationId,sender_id:currentUser.id,body,attachment_path:uploadedPath,attachment_mime_type:file?.type||null});
+  if(error)throw error;
+  input.value="";clearChatImage();await renderChatMessages();
   if(isAdmin&&$("admin-chats")&&!$("admin-chats").classList.contains("hidden"))await loadConversations(true);
   else await loadConversations();
- }catch(err){showGlobal("حدث خطأ أثناء الإرسال: "+(err.message||"تحقق من الاتصال ثم أعد المحاولة."),"error");}
- finally{if(button)button.disabled=false;}
+ }catch(err){
+  if(uploadedPath)await sb.storage.from("chat-images").remove([uploadedPath]);
+  showGlobal("تعذر إرسال الرسالة أو الصورة: "+(err.message||"تحقق من الاتصال ثم أعد المحاولة."),"error");
+ }finally{if(button)button.disabled=false;}
 }
 
 
