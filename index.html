@@ -1486,7 +1486,7 @@ async function loadPublicLibrary(){
   const cards=await Promise.all(data.map(async x=>{
     let url=null;if(x.file_path){const signed=await sb.storage.from("research-library").createSignedUrl(x.file_path,3600);if(!signed.error)url=signed.data.signedUrl;}
     const abstract=(x.content||"").replace(/^المؤلف:.*?\n\nالملخص:\n/s,"");
-    return '<article class="card"><span class="badge published">'+(x.publication_type==="book"?"كتاب معتمد":"بحث معتمد")+'</span><h3 style="margin-top:9px">'+esc(x.title)+'</h3><p class="muted">المؤلف: '+esc(map[x.author_id]||"عضو مستشارك")+' • '+esc(x.category||"دراسات عامة")+'</p><p>'+esc(abstract.slice(0,700))+'</p><div class="row"><button class="btn" '+(!url?'disabled':'')+' onclick="window.open(\''+esc(url||"")+'\',\'_blank\',\'noopener\')">قراءة / تنزيل PDF</button><button class="btn light" onclick="printPublication(\''+esc(x.id)+'\')">طباعة بيانات البحث</button></div></article>';
+    return '<article class="card"><span class="badge published">'+(x.publication_type==="book"?"كتاب معتمد":"بحث معتمد")+'</span><h3 style="margin-top:9px">'+esc(x.title)+'</h3><p class="muted">المؤلف: '+esc(map[x.author_id]||"عضو مستشارك")+' • '+esc(x.category||"دراسات عامة")+'</p><p>'+esc(abstract.slice(0,700))+'</p><div class="row"><button class="btn" '+(!url?'disabled':'')+' onclick="window.open(\''+esc(url||'')+'\',\'_blank\',\'noopener\')">قراءة / تنزيل PDF</button><button class="btn light" onclick="printPublication(\''+esc(x.id)+'\')">طباعة بيانات البحث</button></div></article>';
   }));
   el.innerHTML=cards.join("");
 }
@@ -1504,7 +1504,7 @@ async function loadPendingPublications(){
   const rows=await Promise.all(data.map(async x=>{
     const signed=await sb.storage.from("research-library").createSignedUrl(x.file_path,1800);
     const author=(await sb.from("public_profiles").select("full_name").eq("id",x.author_id).maybeSingle()).data?.full_name||"عضو";
-    return '<div class="list-item"><span class="badge pending">قيد المراجعة</span><h3>'+esc(x.title)+'</h3><p class="muted">'+esc(author)+' • '+esc(x.publication_type==="book"?"كتاب":"بحث")+' • '+esc(x.category||"")+'</p><p>'+esc((x.content||"").slice(0,900))+'</p><div class="row"><button class="btn light" '+(signed.error?'disabled':'')+' onclick="window.open(\''+esc(signed.data?.signedUrl||"")+'\',\'_blank\',\'noopener\')">معاينة PDF</button><button class="btn" onclick="reviewPublication(\''+x.id+'\',\'published\')">اعتماد ونشر</button><button class="btn danger" onclick="reviewPublication(\''+x.id+'\',\'rejected\')">رفض</button></div></div>';
+    return '<div class="list-item"><span class="badge pending">قيد المراجعة</span><h3>'+esc(x.title)+'</h3><p class="muted">'+esc(author)+' • '+esc(x.publication_type==="book"?"كتاب":"بحث")+' • '+esc(x.category||"")+'</p><p>'+esc((x.content||"").slice(0,900))+'</p><div class="row"><button class="btn light" '+(signed.error?'disabled':'')+' onclick="window.open(\''+esc(signed.data?.signedUrl||'')+'\',\'_blank\',\'noopener\')">معاينة PDF</button><button class="btn" onclick="reviewPublication(\''+x.id+'\',\'published\')">اعتماد ونشر</button><button class="btn danger" onclick="reviewPublication(\''+x.id+'\',\'rejected\')">رفض</button></div></div>';
   }));
   el.innerHTML=rows.join("");
 }
