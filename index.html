@@ -141,6 +141,20 @@
 #notificationCount{margin-inline-start:3px;font-size:10px!important;min-width:16px;padding:2px 5px!important;line-height:1.2}
 @media(max-width:560px){.notification-panel{top:66px;left:8px;width:calc(100vw - 16px)}}
 
+/* اختصارات الحسابات في لوحة الإدارة */
+.admin-account-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 18px}
+.admin-account-shortcut{display:flex;align-items:center;gap:11px;min-width:0;padding:13px 15px;border:1px solid #dce6ef;border-radius:14px;background:linear-gradient(135deg,#fff,#f5f9fc);color:#173b59;text-align:right;box-shadow:0 5px 16px rgba(20,43,69,.06);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.admin-account-shortcut:hover{transform:translateY(-2px);box-shadow:0 9px 22px rgba(20,43,69,.11);border-color:#b7cadd}
+.admin-account-shortcut .shortcut-icon{width:39px;height:39px;display:grid;place-items:center;border-radius:12px;font-size:22px;font-weight:900;flex:none}
+.admin-account-shortcut.active-accounts .shortcut-icon{background:#e5f6ee;color:#16845b}
+.admin-account-shortcut.inactive-accounts .shortcut-icon{background:#fff3df;color:#a66a13}
+.admin-account-shortcut .shortcut-copy{display:grid;gap:1px;flex:1;min-width:0}
+.admin-account-shortcut .shortcut-copy strong{font-size:13px}
+.admin-account-shortcut .shortcut-copy small{font-size:10.5px;color:#64748b}
+.admin-account-shortcut .shortcut-count{min-width:30px;height:28px;padding:3px 8px;display:grid;place-items:center;border-radius:9px;background:#eaf1f8;color:#173b59;font-size:12px;font-weight:800}
+.admin-accounts-modal{width:min(680px,100%)}
+.admin-accounts-modal .list{max-height:62vh;overflow:auto;padding:1px 3px}
+@media(max-width:560px){.admin-account-shortcuts{grid-template-columns:1fr;gap:8px}.admin-account-shortcut{padding:10px 12px}.admin-account-shortcut .shortcut-icon{width:34px;height:34px}}
 /* لوحة الإدارة: أزرار صغيرة وموحّدة */
 #panel-admin .tabs{
  display:flex;flex-wrap:wrap;gap:7px;overflow:visible;
@@ -600,6 +614,14 @@
   <div class="section-head"><h2>لوحة الإدارة</h2><button class="btn light" onclick="loadAdminData()">تحديث البيانات</button></div>
   <div class="notice warn">تظهر هذه اللوحة لحسابات الإدارة فقط. صلاحيات التعديل الفعلية يحددها Supabase RLS.</div>
   <div class="stats" id="adminStats"></div>
+  <div class="admin-account-shortcuts">
+    <button class="admin-account-shortcut active-accounts" type="button" onclick="openAdminAccountsModal('active')">
+      <span class="shortcut-icon">✓</span><span class="shortcut-copy"><strong>الحسابات المفعّلة</strong><small>عرض الحسابات التي تم تفعيلها</small></span><span class="shortcut-count" id="activeAccountsCount">0</span>
+    </button>
+    <button class="admin-account-shortcut inactive-accounts" type="button" onclick="openAdminAccountsModal('inactive')">
+      <span class="shortcut-icon">◷</span><span class="shortcut-copy"><strong>الحسابات غير المفعّلة</strong><small>عرض الحسابات التي لم يتم تفعيلها</small></span><span class="shortcut-count" id="inactiveAccountsCount">0</span>
+    </button>
+  </div>
   <div class="tabs">
     <button class="tab active" onclick="adminTab('users',this)">الحسابات</button>
     <button class="tab" onclick="adminTab('applications',this)">طلبات الاعتماد</button>
@@ -675,6 +697,14 @@
 <a href="/legal-research-yemen.html">المكتبة والأبحاث القانونية</a>
 </nav>
 <span class="small">تخضع الحسابات المهنية والمحتويات لمراجعة واعتماد الإدارة.</span></footer>
+
+<div class="modal-back" id="adminAccountsModal" role="dialog" aria-modal="true" onclick="if(event.target===this)closeAdminAccountsModal()">
+ <div class="modal admin-accounts-modal">
+  <div class="modal-head"><h2 id="adminAccountsModalTitle">الحسابات المفعّلة</h2><button class="icon-btn" type="button" onclick="closeAdminAccountsModal()">✕</button></div>
+  <div class="row between" style="margin:8px 0 12px"><span id="adminAccountsModalCount" class="muted small">0 حساب</span><button class="btn light" type="button" onclick="refreshAdminAccountsModal()">تحديث القائمة</button></div>
+  <div id="adminAccountsModalList" class="list"><div class="empty">جارٍ تحميل الحسابات...</div></div>
+ </div>
+</div>
 
 <div class="modal-back" id="adminPasswordResetModal" role="dialog" aria-modal="true">
  <div class="modal">
@@ -1685,9 +1715,40 @@ async function loadAdminData(){
     renderAdminUsers();
   }
   const users=adminUsersCache,apps=a.data||[],msgs=m.data||[];
+  renderAdminAccountShortcutCounts();
   $("adminStats").innerHTML=[["الحسابات",users.length],["طلبات المحامين",apps.length],["رسائل التواصل",msgs.length],["العقارات",p.data?.length||0]].map(x=>`<div class="card stat"><span class="muted small">${x[0]}</span><strong>${x[1]}</strong></div>`).join("");
   await renderLawyerApplications(apps,a.error);
   $("messagesList").innerHTML=m.error?`<div class="notice error">${esc(m.error.message)}</div>`:msgs.length?msgs.map(x=>`<div class="list-item"><h4>${esc(x.subject)}</h4><p>${esc(x.message)}</p><div class="muted small">الحالة: ${esc(x.status)} • ${new Date(x.created_at).toLocaleString("ar")}</div><button class="btn light" onclick="replyMessage('${x.id}')">تحديث الحالة / الرد</button></div>`).join(""):'<div class="empty">لا توجد رسائل.</div>';
+}
+function renderAdminAccountShortcutCounts(){
+ const active=adminUsersCache.filter(x=>!!x.activated_at).length;
+ const inactive=adminUsersCache.filter(x=>!x.activated_at).length;
+ if($("activeAccountsCount"))$("activeAccountsCount").textContent=String(active);
+ if($("inactiveAccountsCount"))$("inactiveAccountsCount").textContent=String(inactive);
+}
+function openAdminAccountsModal(kind){
+ if(!isAdmin){showGlobal("عرض الحسابات متاح للمدير الرئيسي فقط.","error");return;}
+ window.adminAccountsModalKind=kind==="inactive"?"inactive":"active";
+ renderAdminAccountsModal();
+ $("adminAccountsModal").classList.add("show");
+}
+function closeAdminAccountsModal(){$("adminAccountsModal")?.classList.remove("show");}
+async function refreshAdminAccountsModal(){
+ if(!isAdmin)return;
+ await loadAdminData();
+ renderAdminAccountsModal();
+}
+function renderAdminAccountsModal(){
+ const kind=window.adminAccountsModalKind==="inactive"?"inactive":"active";
+ const active=kind==="active";
+ const rows=adminUsersCache.filter(x=>active?!!x.activated_at:!x.activated_at);
+ $("adminAccountsModalTitle").textContent=active?"الحسابات المفعّلة":"الحسابات غير المفعّلة";
+ $("adminAccountsModalCount").textContent=rows.length+" حساب";
+ $("adminAccountsModalList").innerHTML=rows.length?rows.map(x=>{
+  const status=x.status==="suspended"?"موقوف":x.status==="approved"?"معتمد":x.status==="rejected"?"مرفوض":"قيد المراجعة";
+  const activated=!!x.activated_at;
+  return '<article class="list-item"><div class="row between"><strong>'+esc(x.full_name||"عضو دون اسم")+'</strong><span class="badge '+(activated?"approved":"pending")+'">'+(activated?"مفعّل":"غير مفعّل")+'</span></div><div class="muted small">'+esc(x.email||"لا يوجد بريد")+'</div><div class="muted small">'+esc(accountTypeText(x.account_type))+' • حالة الحساب: '+status+'</div><div class="muted small">تاريخ التسجيل: '+(x.created_at?new Date(x.created_at).toLocaleDateString("ar-YE"):"غير محدد")+'</div></article>';
+ }).join(""):'<div class="empty">'+(active?"لا توجد حسابات مفعّلة حالياً.":"لا توجد حسابات بانتظار التفعيل.")+'</div>';
 }
 function adminStateBadge(condition,yes,no){
  return condition?'<span class="badge approved">'+yes+'</span>':'<span class="badge pending">'+no+'</span>';
