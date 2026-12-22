@@ -2670,14 +2670,14 @@ async function openConversation(id){
   if(!conv){showGlobal("لم يتم العثور على هذه المحادثة أو لا تملك صلاحية الوصول إليها.","error");return;}
   const isParticipant=currentUser.id===conv.client_id||currentUser.id===conv.professional_id;
   if(!isAdmin&&!isParticipant&&!(isStaff&&canStaffViewMessages)){showGlobal("هذه المحادثة ليست ضمن حسابك أو صلاحية الموظف لا تسمح بقراءتها.","error");return;}
-  if(conv.approval_status!=="approved"&&!isAdmin){
+  if(conv.approval_status!=="approved"&&!isAdmin&&!(isStaff&&canStaffViewMessages)){
    showGlobal(conv.approval_status==="rejected"?"تم رفض طلب التواصل.":"طلب التواصل بانتظار موافقة الإدارة.","warn");return;
   }
   activeConversationId=id;
   layout.classList.add("chat-open");
   titleEl.textContent=conv.subject||"محادثة مستشارك";
-  if(statusEl)statusEl.textContent=conv.approval_status==="approved"?"المراسلة مفعّلة — يمكنك إرسال واستقبال الرسائل":"طلب التواصل بانتظار موافقة الإدارة";
-  if(formEl)formEl.classList.toggle("hidden",conv.approval_status!=="approved");
+  if(statusEl)statusEl.textContent=conv.approval_status==="approved"?"المراسلة مفعّلة — يمكنك إرسال واستقبال الرسائل":"طلب التواصل بانتظار موافقة الإدارة — للقراءة الإدارية";
+  if(formEl)formEl.classList.toggle("hidden",conv.approval_status!=="approved"||(!isAdmin&&!isStaff));
   messagesEl.innerHTML='<div class="empty">جارٍ تحميل الرسائل...</div>';
   renderConversationRows();
   // أسماء الأطراف معلومات إضافية؛ لا نجعل فشل جلبها يمنع فتح نافذة المحادثة.
@@ -2686,7 +2686,7 @@ async function openConversation(id){
   const clientName=names.get(conv.client_id)||"العميل";
   const professionalName=names.get(conv.professional_id)||"المحامي/الوسيط";
   const otherName=currentUser.id===conv.client_id?professionalName:clientName;
-  titleEl.textContent=(conv.subject||"محادثة مستشارك")+(isAdmin?" — العميل: "+clientName+" — المهني: "+professionalName:" — "+otherName);
+  titleEl.textContent=(conv.subject||"محادثة مستشارك")+((isAdmin||(isStaff&&canStaffViewMessages))?" — العميل: "+clientName+" — المهني: "+professionalName:" — "+otherName);
   if(conv.approval_status==="approved"&&currentUser.id===conv.client_id&&conv.request_message){
    const {count}=await sb.from("messages").select("id",{count:"exact",head:true}).eq("conversation_id",id);
    if(!count){
