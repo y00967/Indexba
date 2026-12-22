@@ -980,6 +980,8 @@ function updateHeader(){
   }
 }
 function accountTypeText(t){return ({lawyer:"محامٍ",agent:"وسيط عقاري",client:"عميل",judge:"قاضٍ"})[t]||"عضو";}
+function hasSubscriberPostAccess(){return !!isAdmin||!!(currentUser&&profile&&profile.status==="approved"&&profile.activated_at&&profile.service_access_enabled!==false);}
+function subscriberPostLockMarkup(){return '<div class="subscriber-post-lock"><strong>هذا المنشور متاح للمشتركين فقط</strong><p>تواصل مع إدارة مستشارك لتفعيل صلاحية الاطلاع على المنشورات.</p><button class="btn light" type="button" onclick="requestContact(\'طلب تفعيل اشتراك الاطلاع على المنشورات\')">طلب الاشتراك من الإدارة</button></div>';}
 function avatarMarkup(p,small){var u=p&&p.avatar_path?sb.storage.from("profile-avatars").getPublicUrl(p.avatar_path).data.publicUrl:null;return u?'<img class="avatar '+(small||'')+'" src="'+esc(u)+'" alt="الصورة الشخصية">':'<span class="avatar '+(small||'')+'">'+esc((p&&p.full_name||"م").trim().charAt(0)||"م")+'</span>';}
 async function friendActionsHtml(uid,own){
  if(!currentUser||own)return "";
