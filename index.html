@@ -2461,6 +2461,27 @@ async function reviewJudgeAccessRequest(id,status){
  showGlobal(status==="approved"?"تمت الموافقة على طلب القاضي.":"تم رفض طلب القاضي.","success");
  await loadJudgeAccessRequests();
 }
+async function requestProfileConversation(professionalId,professionalName,button){
+ if(!currentUser){openAuth("login");return;}
+ if(profile?.account_type!=="client"){showGlobal("طلب المراسلة المباشر متاح لحساب العميل.","warn");return;}
+ if(button){button.disabled=true;button.textContent="جارٍ إرسال الطلب...";}
+ try{
+  const {data:professional,error:professionalError}=await sb.from("profiles").select("id,account_type,status,activated_at,service_access_enabled").eq("id",professionalId).maybeSingle();
+  if(professionalError||!professional||!["lawyer","agent"].includes(professional.account_type)||professional.status!=="approved"||!professional.activated_at||professional.service_access_enabled===false)throw new Error("الحساب المهني غير معتمد أو غير مفعّل لاستقبال الطلبات.");
+  const {data:existing,error:existingError}=await sb.from("conversations").select("id,approval_status").eq("client_id",currentUser.id).eq("professional_id",professionalId).order("created_at",{ascending:false}).limit(1).maybeSingle();
+  if(existingError)throw existingError;
+  if(existing?.approval_status==="pending"){showGlobal("طلبك السابق لا يزال بانتظار موافقة الإدارة.","warn");return;}
+  if(existing?.approval_status==="approved"){showGlobal("لديك محادثة مع هذا الحساب. افتح قسم المراسلات.","info");go("chats");await loadConversations();return;}
+  const {error}=await sb.from("conversations").insert({client_id:currentUser.id,professional_id:professionalId,created_by:currentUser.id,subject:"طلب المراسلة مع "+professionalName,approval_status:"pending",request_message:"طلب مراسلة من الصفحة الشخصية للحساب المهني."});
+  if(error)throw error;
+  showGlobal("تم إرسال طلب الموافقة إلى الإدارة. ستظهر المحادثة بعد اعتماد الطلب.","success");
+  await refreshNotifications();
+  if(button){button.textContent="تم إرسال الطلب";button.disabled=true;}
+ }catch(error){
+  if(button){button.disabled=false;button.textContent="طلب موافقة الإدارة على المراسلة";}
+  showGlobal("تعذر إرسال طلب المراسلة: "+(error.message||error),"error");
+ }
+}
 function startChatWith(professionalId,professionalName){
  if(!currentUser){showGlobal("سجّل الدخول أولاً لطلب التواصل.","warn");openAuth("login");return;}
  if(!profile||!["client","lawyer","judge","agent"].includes(profile.account_type)){showGlobal("يلزم تسجيل الدخول بحساب معتمد لطلب التواصل.","warn");return;}
