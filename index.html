@@ -978,6 +978,7 @@ function updateHeader(){
   $("menuLegalTools").classList.toggle("hidden",isStaff&&!isAdmin);
   $("menuSettings").classList.toggle("hidden",isStaff&&!isAdmin);
   $("menuStaffMessages").classList.toggle("hidden",!isStaff&&!isAdmin);
+  $("staffConversationAccess")?.classList.toggle("hidden",!canStaffViewMessages);
   const approvalPending=!!currentUser&&!isAdmin&&!isStaff&&profile?.status!=="approved";
   const activationPending=false;
   document.querySelectorAll("#mainTabs .tab").forEach(t=>{
@@ -1990,7 +1991,7 @@ async function addStaffMember(){
 async function toggleStaffMember(uid,active){
  if(!isAdmin)return;const {error}=await sb.from("admin_staff").update({active}).eq("user_id",uid);if(error){showGlobal("تعذر تحديث صلاحية الموظف: "+error.message,"error");return;}await loadStaffManagement();
 }
-function openStaffConversations(){if(!isStaff||!canStaffViewMessages){showGlobal("ليس لديك تفويض لقراءة مراسلات الأعضاء.","error");return;}go("chats");loadConversations(true);}
+function openStaffConversations(){if(!isStaff||!canStaffViewMessages){showGlobal("ليس لديك تفويض لقراءة مراسلات الأعضاء.","error");return;}go("chats");loadConversations();}
 async function loadStaffMessages(){
  if(!isStaff&&!isAdmin)return;const el=$("staffMessagesList");if(!el)return;el.innerHTML='<div class="empty">جارٍ تحميل الرسائل...</div>';
  const {data,error}=await sb.from("contact_messages").select("id,subject,message,status,admin_reply,created_at,user_id").order("created_at",{ascending:false}).limit(150);
