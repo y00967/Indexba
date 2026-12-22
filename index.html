@@ -1492,6 +1492,7 @@ async function loadArticles(){
   }
   const comments=commentsResult.data||[],likes=likesResult.data||[];
   $("feedList").innerHTML=data.map(a=>{
+    if(!hasSubscriberPostAccess())return '<article class="list-item" id="post-'+a.id+'"><h3>'+esc(a.title||"منشور")+'</h3>'+subscriberPostLockMarkup()+'</article>';
     const articleComments=comments.filter(x=>x.article_id===a.id);
     const articleLikes=likes.filter(x=>x.article_id===a.id);
     const liked=!!currentUser&&articleLikes.some(x=>x.user_id===currentUser.id);
