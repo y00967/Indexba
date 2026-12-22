@@ -1488,6 +1488,7 @@ async function loadHomePublic(){
 async function loadArticles(){
   renderPostComposer();
   if(!ready()){$("feedList").innerHTML='<div class="empty">تعذر الاتصال بقاعدة البيانات.</div>';return;}
+  if(!hasSubscriberPostAccess()){$("feedList").innerHTML=subscriberPostLockMarkup();return;}
   const {data,error}=await sb.from("articles").select("id,author_id,title,content,category,publication_type,status,image_paths,created_at").eq("status","published").order("created_at",{ascending:false}).limit(100);
   if(error){$("feedList").innerHTML=`<div class="empty">${esc(error.message)}</div>`;return;}
   if(!data?.length){$("feedList").innerHTML='<div class="empty">لا توجد منشورات منشورة حالياً. كن أول من ينشر.</div>';return;}
