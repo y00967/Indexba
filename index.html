@@ -839,7 +839,7 @@ function go(name){
   if(name==="admin"&&isAdmin)loadAdminData();
   if(name==="staffMessages"&&isStaff)loadStaffMessages();
   if(name==="legalTools"&&currentUser){loadLegalMemos();}
-  if(name==="chats"){if(isStaff&&!isAdmin){showGlobal("صلاحية الموظف لا تشمل المحادثات المباشرة.","warn");go("staffMessages");return;}loadConversations();subscribeChatInbox();}
+  if(name==="chats"){if(isStaff&&!isAdmin&&!canStaffViewMessages){showGlobal("صلاحية الموظف لا تشمل المحادثات المباشرة.","warn");go("staffMessages");return;}loadConversations();subscribeChatInbox();}
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function openAuth(mode){setAuthMode(mode);$("authModal").classList.add("show");}
@@ -2617,7 +2617,7 @@ function renderConversationRows(){
 async function loadConversations(adminView=false){
  if(!currentUser)return;
  if(profile?.account_type==="judge")renderJudgeContactPanel();
- $("newChatCard")?.classList.toggle("hidden",!profile||profile.account_type!=="client");
+ $("newChatCard")?.classList.toggle("hidden",!profile||profile.account_type!=="client"||isStaff);
  if(profile?.account_type==="client")await loadChatRecipients();
  const {data,error}=await sb.from("conversations").select("id,subject,client_id,professional_id,last_message_at,created_at,request_message,approval_status,client:profiles!conversations_client_id_fkey(full_name),professional:profiles!conversations_professional_id_fkey(full_name)").order("last_message_at",{ascending:false}).limit(100);
  const staffView=!adminView&&isStaff&&canStaffViewMessages;
