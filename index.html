@@ -702,6 +702,12 @@
 </nav>
 <span class="small">تخضع الحسابات المهنية والمحتويات لمراجعة واعتماد الإدارة.</span></footer>
 
+<div class="modal-back" id="messageStaffHiringModal" role="dialog" aria-modal="true" onclick="if(event.target===this)closeMessageStaffHiring()">
+ <div class="modal"><div class="modal-head"><h2>توظيف موظف للمراسلات</h2><button class="icon-btn" type="button" onclick="closeMessageStaffHiring()">✕</button></div>
+ <p class="muted small">اختر حساباً معتمداً ومفعّلاً لمنحه صلاحية قراءة محادثات الأعضاء وإرسال الردود نيابة عن الإدارة. لن يحصل على صلاحيات الإدارة.</p>
+ <div id="messageStaffHiringList" class="list" style="max-height:55vh;overflow:auto"><div class="empty">جارٍ التحميل...</div></div>
+ <div id="messageStaffHiringNotice"></div><div class="row" style="margin-top:12px"><button class="btn gold" type="button" onclick="hireSelectedMessageStaff()">توظيف الموظف المحدد</button><button class="btn light" type="button" onclick="closeMessageStaffHiring()">إغلاق</button></div></div>
+</div>
 <div class="modal-back" id="adminAccountsModal" role="dialog" aria-modal="true" onclick="if(event.target===this)closeAdminAccountsModal()">
  <div class="modal admin-accounts-modal">
   <div class="modal-head"><h2 id="adminAccountsModalTitle">الحسابات المفعّلة</h2><button class="icon-btn" type="button" onclick="closeAdminAccountsModal()">✕</button></div>
@@ -1935,8 +1941,46 @@ async function loadStaffManagement(){
  ]);
  const staffRows=staff.data||[],profiles=users.data||[],byId=new Map(profiles.map(p=>[p.id,p]));
  $("staffUserSelect").innerHTML='<option value="">اختر حساباً مسجلاً</option>'+profiles.filter(p=>!staffRows.some(x=>x.user_id===p.id)).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.full_name||"عضو")+' — '+esc(p.phone||"دون هاتف")+' — '+esc(accountTypeText(p.account_type))+'</option>').join("");
- $("staffMembersList").innerHTML=staff.error?'<div class="notice error">'+esc(staff.error.message)+'</div>':staffRows.length?staffRows.map(x=>{const p=byId.get(x.user_id)||{};return '<div class="list-item row between"><div><strong>'+esc(p.full_name||"حساب موظف")+'</strong><div class="muted small">'+esc(p.phone||"")+' • '+(x.active?"نشط":"موقوف")+'</div></div><button class="btn '+(x.active?"danger":"light")+'" onclick="toggleStaffMember(\''+x.user_id+'\','+(!x.active)+')">'+(x.active?"إيقاف الصلاحية":"إعادة التفعيل")+'</button></div>';}).join(""):'<div class="empty">لا يوجد موظفون معينون.</div>';
+ $("staffMembersList").innerHTML=staff.error?'<div class="notice error">'+esc(staff.error.message)+'</div>':staffRows.length?staffRows.map(x=>{const p=byId.get(x.user_id)||{};return '<div class="list-item row between"><div><strong>'+esc(p.full_name||"حساب موظف")+'</strong><div class="muted small">'+esc(p.phone||"")+' • '+(x.active?"نشط":"موقوف")+' • '+(x.can_view_messages?"مصرّح له بالمراسلات":"دعم فقط")+'</div></div><div class="row"><button class="btn light" onclick="grantStaffMessageAccess(\''+x.user_id+'\')">'+(x.can_view_messages?"تحديث صلاحية المراسلات":"توظيف للمراسلات")+'</button><button class="btn '+(x.active?"danger":"light")+'" onclick="toggleStaffMember(\''+x.user_id+'\','+(!x.active)+')">'+(x.active?"إيقاف الصلاحية":"إعادة التفعيل")+'</button></div></div>';}).join(""):'<div class="empty">لا يوجد موظفون معينون.</div>';
  if(users.error)$("staffAdminNotice").innerHTML='<div class="notice error">'+esc(users.error.message)+'</div>';
+}
+function openMessageStaffHiring(){
+ if(!isAdmin)return;
+ const modal=$("messageStaffHiringModal"),list=$("messageStaffHiringList");
+ if(!modal||!list)return;
+ $("messageStaffHiringNotice").innerHTML="";
+ list.innerHTML='<div class="empty">جارٍ تحميل الحسابات المشتركة...</div>';
+ modal.classList.add("show");
+ Promise.all([
+  sb.from("profiles").select("id,full_name,email,phone,account_type,status,activated_at").order("full_name").limit(500),
+  sb.from("admin_staff").select("user_id,active,can_view_messages")
+ ]).then(([users,staff])=>{
+  if(users.error||staff.error){list.innerHTML='<div class="notice error">تعذر تحميل الحسابات: '+esc(users.error?.message||staff.error?.message)+'</div>';return;}
+  const assigned=new Map((staff.data||[]).map(x=>[x.user_id,x]));
+  const rows=(users.data||[]).filter(x=>x.id!==currentUser.id);
+  list.innerHTML=rows.length?rows.map(x=>{
+   const s=assigned.get(x.id),eligible=x.status==="approved"&&!!x.activated_at;
+   return '<label class="list-item" style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="radio" name="messageStaffCandidate" value="'+esc(x.id)+'" style="width:auto" '+(!eligible?'disabled':'')+'><span style="flex:1"><strong>'+esc(x.full_name||"عضو دون اسم")+'</strong><span class="muted small" style="display:block">'+esc(x.email||x.phone||"دون بيانات اتصال")+' • '+esc(accountTypeText(x.account_type))+' • '+(eligible?"معتمد ومفعّل":"غير معتمد أو غير مفعّل")+(s?.can_view_messages?" • موظف مراسلات حالياً":"")+(s&&!s.active?" • صلاحية موقوفة":"")+'</span></span></label>';
+  }).join(""):'<div class="empty">لا توجد حسابات مسجلة.</div>';
+ });
+}
+function closeMessageStaffHiring(){$("messageStaffHiringModal")?.classList.remove("show");}
+async function hireSelectedMessageStaff(){
+ if(!isAdmin)return;
+ const uid=document.querySelector('input[name="messageStaffCandidate"]:checked')?.value;
+ if(!uid){showGlobal("اختر حساب الموظف أولاً.","warn");return;}
+ const {data:user,error:readError}=await sb.from("profiles").select("id,status,activated_at").eq("id",uid).maybeSingle();
+ if(readError||!user||user.status!=="approved"||!user.activated_at){showGlobal("لا يمكن توظيف حساب غير معتمد أو غير مفعّل.","error");return;}
+ const {error}=await sb.from("admin_staff").upsert({user_id:uid,created_by:currentUser.id,active:true,can_view_messages:true},{onConflict:"user_id"});
+ if(error){showGlobal("تعذر توظيف الموظف: "+error.message,"error");return;}
+ $("messageStaffHiringNotice").innerHTML='<div class="notice success">تم توظيف الموظف ومنحه صلاحية قراءة المراسلات والرد نيابة عن الإدارة دون صلاحيات الإدارة.</div>';
+ await loadStaffManagement();
+}
+async function grantStaffMessageAccess(uid){
+ if(!isAdmin)return;
+ const {error}=await sb.from("admin_staff").update({active:true,can_view_messages:true}).eq("user_id",uid);
+ if(error){showGlobal("تعذر منح صلاحية المراسلات: "+error.message,"error");return;}
+ await loadStaffManagement();showGlobal("تم تفعيل صلاحية قراءة المراسلات والرد.","success");
 }
 async function addStaffMember(){
  if(!isAdmin)return;const uid=$("staffUserSelect").value;if(!uid){$("staffAdminNotice").innerHTML='<div class="notice warn">اختر حساباً أولاً.</div>';return;}
