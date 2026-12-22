@@ -495,7 +495,7 @@
 </section>
 <section class="panel" id="panel-staffMessages">
   <div class="section-head"><h2>صندوق الدعم والاستعلامات</h2><button class="btn light" onclick="loadStaffMessages()">تحديث</button></div>
-  <div class="notice staff-only">يمكن للموظف الرد على استفسارات المستخدمين وطلبات الدعم وحل المشكلات. لا يملك صلاحيات إدارة الحسابات أو حذف الرسائل.</div>
+  <div class="notice staff-only">يمكن للموظف الرد على استفسارات المستخدمين. موظف المراسلات المعيّن من الإدارة يستطيع أيضاً قراءة محادثات الأعضاء وإرسال الردود نيابة عن الإدارة، دون صلاحيات إدارة الحسابات.</div><div id="staffConversationAccess" class="card" style="margin:12px 0"><strong>مراسلات الأعضاء</strong><p class="muted small">تظهر هذه الخدمة للموظف الذي منحته الإدارة صلاحية المراسلات.</p><button class="btn light" type="button" onclick="openStaffConversations()">فتح المراسلات المباشرة</button></div>
   <div id="staffMessagesList" class="list"></div>
 </section>
 <section class="panel" id="panel-profile"><div class="section-head"><h2>الصفحة الشخصية</h2><button class="btn light" onclick="go('feed')">العودة للمنشورات</button></div><div class="card" style="margin-bottom:14px"><h3>البحث عن صديق</h3><form class="row" onsubmit="searchFriends(event)"><input id="friendSearchInput" type="search" maxlength="120" placeholder="ابحث بالاسم..." style="flex:1;min-width:180px"><button class="btn" type="submit">بحث</button><button class="btn light" type="button" onclick="loadFriendCenter()">تحديث</button></form><div id="friendSearchResults" class="list" style="margin-top:10px"></div></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:14px"><div class="card"><h3>طلبات الصداقة الواردة</h3><div id="incomingFriendRequests" class="list"></div></div><div class="card"><h3>طلبات الصداقة المرسلة</h3><div id="sentFriendRequests" class="list"></div></div><div class="card"><h3>أصدقائي</h3><div id="myFriendsList" class="list"></div></div></div><div id="profilePageContent"><div class="empty">اختر حساباً لعرض صفحته الشخصية.</div></div></section>
@@ -684,7 +684,7 @@
 <div class="card" style="margin-top:14px"><h3>إعداد اشتراك الوسيط العقاري</h3><p class="muted">حدد قيمة اشتراك الوسيط ومدة التجديد وتعليمات الدفع.</p><form onsubmit="saveAgentServiceCatalog(event)"><div class="form-grid"><div class="field"><label>السعر (ريال يمني)</label><input id="agentServicePrice" type="number" min="1" step="1" required></div><div class="field"><label>مدة الاشتراك بالأيام</label><input id="agentServiceDuration" type="number" min="1" max="3650" value="30" required></div><div class="field full"><label>تعليمات الدفع</label><textarea id="agentServiceInstructions" required maxlength="2000"></textarea></div></div><button class="btn" style="margin-top:10px">حفظ إعدادات اشتراك الوسيط</button></form><div id="agentServiceAdminNotice"></div></div><div class="section-head"><h3>طلبات الاشتراك</h3><button class="btn light" onclick="loadServiceAdmin()">تحديث</button></div><div id="subscriptionRequestsList" class="list">جارٍ التحميل...</div>
 </div>
 <div id="admin-staff" class="admin-sub hidden">
-    <div class="card"><h3>تعيين موظف للدعم والرد على الرسائل</h3><p class="muted">اختر حساباً مسجلاً مسبقاً في المنصة. لا تنشئ هذه الوظيفة حسابات دخول، وتمنح الموظف صلاحية الرد على طلبات الدعم فقط دون صلاحيات الإدارة.</p>
+    <div class="card"><h3>تعيين موظف للدعم والرد على الرسائل</h3><p class="muted">اختر حساباً مسجلاً مسبقاً في المنصة. لا تنشئ هذه الوظيفة حسابات دخول، وتمنح الموظف صلاحية الرد على طلبات الدعم فقط دون صلاحيات الإدارة.</p><button class="btn gold" type="button" onclick="openMessageStaffHiring()">توظيف موظف لقراءة المراسلات والرد نيابة عن الإدارة</button>
       <div class="form-grid"><div class="field"><label>الحساب المراد تعيينه</label><select id="staffUserSelect"><option value="">جارٍ تحميل الحسابات...</option></select></div><div class="field" style="justify-content:end"><button class="btn" type="button" onclick="addStaffMember()">تعيين الموظف</button></div></div>
       <div id="staffAdminNotice"></div>
     </div>
@@ -782,7 +782,7 @@
 */
 const SUPABASE_URL = "https://vcficgzaqothvluxfugp.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_eCSo8W0Bg4KlhCv4mlmVyQ_lHqHQHgG";
-let sb = null, currentUser = null, profile = null, isAdmin = false, isStaff = false, authMode = "login", activeVoiceRecognition = null;
+let sb = null, currentUser = null, profile = null, isAdmin = false, isStaff = false, canStaffViewMessages = false, authMode = "login", activeVoiceRecognition = null;
 let lawyersCache = [], propertiesCache = [];
 let holdVoiceRecognition=null,holdVoiceActive=false,holdVoiceFinal="";
 let adminUsersCache=[];
@@ -953,9 +953,9 @@ async function loadProfile(){
     profile.post_subscription_active=(accessResult.data||[]).some(x=>{const paid=x.paid_until?new Date(x.paid_until).getTime()>now:false;const trial=x.trial_started_at&&durations[x.service_key]>0?new Date(x.trial_started_at).getTime()+durations[x.service_key]*86400000>now:false;return paid||trial;});
    }
   }
-  const {data:staffData,error:staffError}=await sb.from("admin_staff").select("user_id").eq("user_id",currentUser.id).eq("active",true).maybeSingle();
-  // الموظف النشط يحصل على صندوق الدعم فقط؛ لا تُمنح له صلاحيات الإدارة أو المحادثات الخاصة.
+  const {data:staffData,error:staffError}=await sb.from("admin_staff").select("user_id,active,can_view_messages").eq("user_id",currentUser.id).eq("active",true).maybeSingle();
   isStaff=!isAdmin&&!staffError&&!!staffData;
+  canStaffViewMessages=!!(isStaff&&staffData?.can_view_messages);
   updateHeader();
 }
 function updateHeader(){
@@ -1930,7 +1930,7 @@ async function reviewLawyer(appId,userId,status){
 async function loadStaffManagement(){
  if(!isAdmin)return;
  const [staff,users]=await Promise.all([
-  sb.from("admin_staff").select("user_id,active,created_at").order("created_at",{ascending:false}),
+  sb.from("admin_staff").select("user_id,active,can_view_messages,created_at").order("created_at",{ascending:false}),
   sb.from("profiles").select("id,full_name,phone,account_type").order("full_name").limit(500)
  ]);
  const staffRows=staff.data||[],profiles=users.data||[],byId=new Map(profiles.map(p=>[p.id,p]));
@@ -1946,6 +1946,7 @@ async function addStaffMember(){
 async function toggleStaffMember(uid,active){
  if(!isAdmin)return;const {error}=await sb.from("admin_staff").update({active}).eq("user_id",uid);if(error){showGlobal("تعذر تحديث صلاحية الموظف: "+error.message,"error");return;}await loadStaffManagement();
 }
+function openStaffConversations(){if(!isStaff||!canStaffViewMessages){showGlobal("ليس لديك تفويض لقراءة مراسلات الأعضاء.","error");return;}go("chats");loadConversations(true);}
 async function loadStaffMessages(){
  if(!isStaff&&!isAdmin)return;const el=$("staffMessagesList");if(!el)return;el.innerHTML='<div class="empty">جارٍ تحميل الرسائل...</div>';
  const {data,error}=await sb.from("contact_messages").select("id,subject,message,status,admin_reply,created_at,user_id").order("created_at",{ascending:false}).limit(150);
@@ -2574,10 +2575,11 @@ async function loadConversations(adminView=false){
  $("newChatCard")?.classList.toggle("hidden",!profile||profile.account_type!=="client");
  if(profile?.account_type==="client")await loadChatRecipients();
  const {data,error}=await sb.from("conversations").select("id,subject,client_id,professional_id,last_message_at,created_at,request_message,approval_status,client:profiles!conversations_client_id_fkey(full_name),professional:profiles!conversations_professional_id_fkey(full_name)").order("last_message_at",{ascending:false}).limit(100);
+ const staffView=!adminView&&isStaff&&canStaffViewMessages;
  const target=adminView?$("adminConversationsList"):$("conversationsList");if(!target)return;
  if(error){target.innerHTML='<div class="notice error">تعذر تحميل المحادثات: '+esc(error.message)+'</div>';return;}
  const rows=data||[];
- if(adminView){
+ if(adminView||staffView){
   target.innerHTML=rows.length?rows.map(c=>{
    const participants="العميل: "+(c.client?.full_name||"—")+" • المهني: "+(c.professional?.full_name||"—");
    const approved=c.approval_status==="approved";
@@ -2622,7 +2624,7 @@ async function openConversation(id){
   if(error)throw error;
   if(!conv){showGlobal("لم يتم العثور على هذه المحادثة أو لا تملك صلاحية الوصول إليها.","error");return;}
   const isParticipant=currentUser.id===conv.client_id||currentUser.id===conv.professional_id;
-  if(!isAdmin&&!isParticipant){showGlobal("هذه المحادثة ليست ضمن حسابك.","error");return;}
+  if(!isAdmin&&!isParticipant&&!(isStaff&&canStaffViewMessages)){showGlobal("هذه المحادثة ليست ضمن حسابك أو صلاحية الموظف لا تسمح بقراءتها.","error");return;}
   if(conv.approval_status!=="approved"&&!isAdmin){
    showGlobal(conv.approval_status==="rejected"?"تم رفض طلب التواصل.":"طلب التواصل بانتظار موافقة الإدارة.","warn");return;
   }
@@ -2699,7 +2701,7 @@ async function sendChatMessage(e){
  const {data:conversation,error:checkError}=await sb.from("conversations").select("client_id,professional_id,approval_status").eq("id",activeConversationId).maybeSingle();
  if(checkError||!conversation){showGlobal("تعذر التحقق من صلاحية المحادثة. حدّث الصفحة ثم حاول مجدداً.","error");return;}
  const participant=currentUser.id===conversation.client_id||currentUser.id===conversation.professional_id;
- if(conversation.approval_status!=="approved"||(!isAdmin&&!participant)){showGlobal("لا يمكن إرسال الرسائل إلا بعد موافقة الإدارة ولأطراف المحادثة فقط.","warn");return;}
+ if(conversation.approval_status!=="approved"||(!isAdmin&&!participant&&!(isStaff&&canStaffViewMessages))){showGlobal("لا يمكن إرسال الرسائل إلا بعد موافقة الإدارة أو بتفويض موظف المراسلات.","warn");return;}
  if(button)button.disabled=true;
  let uploadedPath=null;
  try{
