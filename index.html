@@ -82,6 +82,7 @@
 .property-gallery:after{content:"مستشارك • صورة محمية بعلامة مائية";position:absolute;right:10px;bottom:12px;padding:3px 9px;border-radius:6px;background:#142b45b8;color:#fff;font-size:11px;font-weight:700;pointer-events:none}
 .property-gallery img{user-select:none;-webkit-user-drag:none}
 .property-search-card{border:1px solid #d8e4ef;background:linear-gradient(145deg,#fff,#f6f9fc)}
+.property-market-entry{grid-template-columns:repeat(2,minmax(0,1fr))}.property-market-button{width:100%;text-align:right;cursor:pointer;transition:transform .18s ease,border-color .18s ease}.property-market-button:hover{transform:translateY(-2px);border-color:#9bb7d0}.property-market-button h3{margin:5px 0}.property-market-button strong{color:var(--blue)}@media(max-width:560px){.property-market-entry{grid-template-columns:1fr}}
 .property-search-grid{display:grid;grid-template-columns:1.1fr .8fr 1.2fr;gap:10px;margin-top:14px}
 @media(max-width:650px){.property-search-grid{grid-template-columns:1fr}.property-search-card{padding:14px}}
 .post-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
@@ -343,6 +344,15 @@
 
 <section class="panel" id="panel-properties">
   <div class="section-head"><h2>العقارات المنشورة</h2><button class="btn light" onclick="loadProperties()">تحديث</button></div>
+  <div class="grid property-market-entry" style="margin:14px 0">
+    <button type="button" class="card property-market-button" onclick="openPropertyMarket('sale')"><span class="feature-icon">🏠</span><h3>بيع العقارات</h3><p class="muted small">تصفح البيوت والفلل والأراضي المعروضة للبيع.</p><strong>عرض عقارات البيع ←</strong></button>
+    <button type="button" class="card property-market-button" onclick="openPropertyMarket('rent')"><span class="feature-icon">🔑</span><h3>تأجير العقارات</h3><p class="muted small">تصفح الشقق والفلل والأراضي المعروضة للإيجار.</p><strong>عرض عقارات الإيجار ←</strong></button>
+  </div>
+  <div id="propertyMarketView" class="card hidden" style="margin:14px 0">
+    <div class="row between"><div><h3 id="propertyMarketTitle">العقارات</h3><p class="muted small" id="propertyMarketHint">حدد نوع العقار لعرض النتائج.</p></div><button class="btn light" type="button" onclick="closePropertyMarket()">رجوع</button></div>
+    <div class="field" style="max-width:360px;margin-top:10px"><label for="propertySearchType">فرز حسب نوع العقار</label><select id="propertySearchType" onchange="loadPropertySubmissions()"><option value="">كل الأنواع</option></select></div>
+  </div>
+
   <div class="notice">يمكن لأي عضو مسجل إرسال طلب نشر عقار مع الصور. لن يظهر العقار أو التعليقات للزوار إلا بعد موافقة الإدارة.</div>
   <div class="card" style="margin-bottom:14px">
     <div class="row between"><h3>طلب نشر عقار</h3><button class="btn" type="button" onclick="togglePropertyRequestForm()">＋ طلب نشر عقار</button></div>
@@ -351,7 +361,7 @@
       <div class="form-grid">
         <div class="field"><label>عنوان العقار</label><input id="requestPropertyTitle" required maxlength="180"></div>
         <div class="field"><label>المحافظة / المدينة / المنطقة</label><input id="requestPropertyCity" required maxlength="120" placeholder="مثال: صنعاء - حدة، أو عدن - المنصورة"></div>
-        <div class="field"><label>نوع العقار</label><select id="requestPropertyType"><option>سكني</option><option>تجاري</option><option>أرض</option><option>مزرعة</option><option>أخرى</option></select></div>
+        <div class="field"><label>نوع العقار</label><select id="requestPropertyType"><option>بيت</option><option>شقة</option><option>فيلا</option><option>أرض</option><option>تجاري</option><option>مزرعة</option><option>أخرى</option></select></div>
         <div class="field"><label>نوع العملية</label><select id="requestTransactionType"><option value="sale">بيع</option><option value="rent">إيجار</option></select></div>
         <div class="field"><label>السعر بالريال اليمني (اختياري)</label><input id="requestPropertyPrice" type="number" min="0"></div>
         <div class="field full"><label>وصف العقار وبيانات التواصل المناسبة</label><textarea id="requestPropertyDescription" maxlength="4000" required></textarea></div>
@@ -595,7 +605,7 @@
       <form id="propertyForm" onsubmit="submitProperty(event)"><div class="form-grid">
         <div class="field"><label>عنوان العقار</label><input id="propertyTitle" required maxlength="180"></div>
         <div class="field"><label>المحافظة / المدينة / المنطقة</label><input id="propertyCity" required maxlength="100" placeholder="مثال: صنعاء - حدة، أو عدن - المنصورة"></div>
-        <div class="field"><label>نوع العقار</label><select id="propertyType"><option>سكني</option><option>تجاري</option><option>أرض</option><option>مزرعة</option><option>أخرى</option></select></div>
+        <div class="field"><label>نوع العقار</label><select id="propertyType"><option>بيت</option><option>شقة</option><option>فيلا</option><option>أرض</option><option>تجاري</option><option>مزرعة</option><option>أخرى</option></select></div>
         <div class="field"><label>نوع العملية</label><select id="transactionType"><option value="sale">بيع</option><option value="rent">إيجار</option></select></div>
         <div class="field"><label>السعر</label><input id="propertyPrice" type="number" min="0"></div>
         <div class="field full"><label>الوصف</label><textarea id="propertyDescription"></textarea></div>
@@ -1293,6 +1303,32 @@ async function removeAgentContentBlock(otherId){
   await loadAgentBlockSettings();await loadPropertySubmissions();await loadArticles();
 }
 
+let propertyMarketMode="";
+function openPropertyMarket(mode){
+  propertyMarketMode=mode==="rent"?"rent":"sale";
+  const view=$("propertyMarketView"),type=$("propertySearchType");
+  if(view)view.classList.remove("hidden");
+  $("propertyMarketTitle").textContent=propertyMarketMode==="rent"?"تأجير العقارات":"بيع العقارات";
+  $("propertyMarketHint").textContent=propertyMarketMode==="rent"?"اختر شقة أو فيلا أو أرضاً معروضة للإيجار.":"اختر بيتاً أو فيلا أو أرضاً معروضة للبيع.";
+  if(type){
+    const options=propertyMarketMode==="rent"?[["","كل أنواع الإيجار"],["شقة","شقة للإيجار"],["فيلا","فيلا للإيجار"],["أرض","أرض للإيجار"]]:[["","كل أنواع البيع"],["بيت","بيت للبيع"],["فيلا","فيلا للبيع"],["أرض","أرض للبيع"]];
+    type.innerHTML=options.map(([v,label])=>'<option value="'+v+'">'+label+'</option>').join("");
+  }
+  const transaction=$("propertySearchTransaction");if(transaction)transaction.value=propertyMarketMode;
+  $("propertySaleList").style.display=propertyMarketMode==="sale"?"grid":"none";
+  $("propertyRentList").style.display=propertyMarketMode==="rent"?"grid":"none";
+  loadPropertySubmissions();
+  view.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function closePropertyMarket(){
+  propertyMarketMode="";
+  $("propertyMarketView")?.classList.add("hidden");
+  $("propertySearchTransaction").value="";
+  $("propertySearchType").value="";
+  $("propertySaleList").style.display="";
+  $("propertyRentList").style.display="";
+  loadPropertySubmissions();
+}
 function normalizePropertySearchText(value){
   return String(value||"").toLocaleLowerCase("ar").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").trim();
 }
@@ -1317,7 +1353,8 @@ async function loadPropertySubmissions(){
   if(transaction)propertyQuery=propertyQuery.eq("transaction_type",transaction);
   const {data:rawData,error}=await propertyQuery;
   if(error){const msg='<div class="notice error">تعذر تحميل العقارات: '+esc(error.message)+'</div>';saleEl.innerHTML=msg;rentEl.innerHTML=msg;if(summary)summary.textContent="تعذر إتمام البحث.";return;}
-  const data=(rawData||[]).filter(p=>!keyword||normalizePropertySearchText([p.title,p.city,p.description,p.property_type].join(" ")).includes(keyword));
+  const selectedType=normalizePropertySearchText($("propertySearchType")?.value||"");
+  const data=(rawData||[]).filter(p=>(!selectedType||normalizePropertySearchText(p.property_type).includes(selectedType))&&(!keyword||normalizePropertySearchText([p.title,p.city,p.description,p.property_type].join(" ")).includes(keyword)));
   if(summary)summary.textContent="نتائج البحث: "+data.length+" عقار"+(governorate?" في "+governorate:" في جميع المحافظات")+(transaction?(transaction==="rent"?" — للإيجار":" — للبيع"):" — بيع وإيجار")+".";
   if(!data.length){const place=governorate?" في "+esc(governorate):"";saleEl.innerHTML='<div class="empty">لا توجد عقارات للبيع مطابقة لبحثك'+place+'.</div>';rentEl.innerHTML='<div class="empty">لا توجد عقارات للإيجار مطابقة لبحثك'+place+'.</div>';return;}
   const ids=data.map(x=>x.id);
