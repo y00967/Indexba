@@ -879,7 +879,7 @@ async function restoreSession(){
   else updateHeader();
   sb.auth.onAuthStateChange(async (event,session)=>{
     currentUser=session?.user||null;
-    if(currentUser) await loadProfile(); else {profile=null;isAdmin=false;updateHeader();}
+    if(currentUser) await loadProfile(); else {profile=null;isAdmin=false;isStaff=false;canStaffViewMessages=false;updateHeader();}
     if(event==="PASSWORD_RECOVERY"){go("settings");const n=$("passwordNotice");if(n)n.innerHTML='<div class="notice success">تم التحقق من رابط الاستعادة. أدخل كلمة المرور الجديدة وأكدها ثم اضغط حفظ كلمة المرور.</div>';}
     startNotificationChecks();
   });
@@ -915,7 +915,7 @@ async function submitAuth(e){
   }catch(err){notify(err.message||"تعذر إتمام العملية.","error");}
   finally{$("authSubmit").disabled=false;}
 }
-async function logout(){if(ready())await sb.auth.signOut();currentUser=null;profile=null;isAdmin=false;isStaff=false;updateHeader();go("home");}
+async function logout(){if(ready())await sb.auth.signOut();currentUser=null;profile=null;isAdmin=false;isStaff=false;canStaffViewMessages=false;updateHeader();go("home");}
 function menuGo(panel){$("accountMenu")?.removeAttribute("open");if(panel==="profile"){openMyProfile();return;}if(!currentUser){openAuth("login");return;}if(panel==="staffMessages"&&!isStaff&&!isAdmin)return;go(panel);if(panel==="settings")renderSettingsAvatar();}
 function renderSettingsAvatar(){var el=$("settingsAvatarPreview");if(el)el.innerHTML=profile?avatarMarkup(profile,""):'<span class="avatar">👤</span>';var bio=$("settingsBio");if(bio)bio.value=profile?.bio||"";}
 async function saveSettingsBio(){if(!currentUser||!ready())return;var bio=$("settingsBio").value.trim();try{var res=await sb.from("profiles").update({bio}).eq("id",currentUser.id);if(res.error)throw res.error;if(profile)profile.bio=bio;$("settingsBioNotice").innerHTML='<div class="notice success">تم حفظ النبذة التعريفية.</div>';}catch(err){$("settingsBioNotice").innerHTML='<div class="notice error">تعذر حفظ النبذة: '+esc(err.message||err)+'</div>';}}
@@ -2733,7 +2733,7 @@ async function renderChatMessages(){
    if(!signedError&&signed?.signedUrl)attachment='<img class="chat-attachment" src="'+esc(signed.signedUrl)+'" alt="صورة مرفقة" onclick="openImageViewer(this.src)">';
    else attachment='<div class="small muted">تعذر عرض الصورة المرفقة.</div>';
   }
-  return '<div class="chat-bubble '+(m.sender_id===currentUser.id?'mine':'')+'">'+(m.body?'<div>'+esc(m.body).replace(/\n/g,'<br>')+'</div>':'')+attachment+'<div class="chat-meta"><span>'+(m.sender_id===currentUser.id?"أنت":(isAdmin?"عضو المحادثة":"الطرف الآخر"))+'</span><span>'+new Date(m.created_at).toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})+'</span></div></div>';
+  return '<div class="chat-bubble '+(m.sender_id===currentUser.id?'mine':'')+'">'+(m.body?'<div>'+esc(m.body).replace(/\n/g,'<br>')+'</div>':'')+attachment+'<div class="chat-meta"><span>'+(m.sender_id===currentUser.id?(isStaff?"موظف الإدارة":"أنت"):(isAdmin?"عضو المحادثة":"الطرف الآخر"))+'</span><span>'+new Date(m.created_at).toLocaleTimeString("ar",{hour:"2-digit",minute:"2-digit"})+'</span></div></div>';
  }));
  el.innerHTML=rows.length?rows.join(""):'<div class="empty" style="background:#ffffffd9;padding:12px;border-radius:12px">لا توجد رسائل بعد. اكتب أول رسالة أو أرسل صورة.</div>';
  el.scrollTop=el.scrollHeight;
