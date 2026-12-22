@@ -944,6 +944,15 @@ async function loadProfile(){
   if(error)console.warn("profile:",error.message);
   const {data:adminData,error:adminError}=await sb.rpc("is_admin");
   isAdmin=!adminError&&adminData===true;
+  profile.post_subscription_active=false;
+  if(!isAdmin){
+   const [accessResult,catalogResult]=await Promise.all([sb.from("service_access").select("service_key,trial_started_at,paid_until").eq("user_id",currentUser.id).in("service_key",["lawyer_office","legal_tools","real_estate_services"]),sb.from("service_catalog").select("service_key,duration_days").in("service_key",["lawyer_office","legal_tools","real_estate_services"])]);
+   if(!accessResult.error&&!catalogResult.error){
+    const durations=Object.fromEntries((catalogResult.data||[]).map(x=>[x.service_key,Number(x.duration_days)||0]));
+    const now=Date.now();
+    profile.post_subscription_active=(accessResult.data||[]).some(x=>{const paid=x.paid_until?new Date(x.paid_until).getTime()>now:false;const trial=x.trial_started_at&&durations[x.service_key]>0?new Date(x.trial_started_at).getTime()+durations[x.service_key]*86400000>now:false;return paid||trial;});
+   }
+  }
   const {data:staffData,error:staffError}=await sb.from("admin_staff").select("user_id").eq("user_id",currentUser.id).eq("active",true).maybeSingle();
   // الموظف النشط يحصل على صندوق الدعم فقط؛ لا تُمنح له صلاحيات الإدارة أو المحادثات الخاصة.
   isStaff=!isAdmin&&!staffError&&!!staffData;
@@ -984,7 +993,7 @@ function updateHeader(){
   }
 }
 function accountTypeText(t){return ({lawyer:"محامٍ",agent:"وسيط عقاري",client:"عميل",judge:"قاضٍ"})[t]||"عضو";}
-function hasSubscriberPostAccess(){return !!isAdmin||!!(currentUser&&profile&&profile.status==="approved"&&profile.activated_at&&profile.service_access_enabled!==false);}
+function hasSubscriberPostAccess(){return !!isAdmin||profile?.post_subscription_active===true;}
 function subscriberPostLockMarkup(){return '<div class="subscriber-post-lock"><strong>هذا المنشور متاح للمشتركين فقط</strong><p>تواصل مع إدارة مستشارك لتفعيل صلاحية الاطلاع على المنشورات.</p><button class="btn light" type="button" onclick="requestContact(\'طلب تفعيل اشتراك الاطلاع على المنشورات\')">طلب الاشتراك من الإدارة</button></div>';}
 function avatarMarkup(p,small){var u=p&&p.avatar_path?sb.storage.from("profile-avatars").getPublicUrl(p.avatar_path).data.publicUrl:null;return u?'<img class="avatar '+(small||'')+'" src="'+esc(u)+'" alt="الصورة الشخصية">':'<span class="avatar '+(small||'')+'">'+esc((p&&p.full_name||"م").trim().charAt(0)||"م")+'</span>';}
 async function friendActionsHtml(uid,own){
