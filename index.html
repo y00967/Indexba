@@ -1469,6 +1469,7 @@ async function loadHomePublic(){
     sb.from("public_profiles").select("id,full_name,account_type,avatar_path,bio,city").eq("status","approved").order("created_at",{ascending:false}).limit(12)
   ]);
   if(postsResult.error)postsEl.innerHTML='<div class="notice error">تعذر تحميل المنشورات: '+esc(postsResult.error.message)+'</div>';
+  else if(!hasSubscriberPostAccess())postsEl.innerHTML=subscriberPostLockMarkup();
   else if(!postsResult.data?.length)postsEl.innerHTML='<div class="empty">لا توجد منشورات عامة منشورة حالياً.</div>';
   else{
     const ids=[...new Set(postsResult.data.map(x=>x.author_id))];
