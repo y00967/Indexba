@@ -1491,7 +1491,7 @@ async function loadArticles(){
   if(!ready()){$("feedList").innerHTML='<div class="empty">تعذر الاتصال بقاعدة البيانات.</div>';return;}
   const {data,error}=await sb.from("articles").select("id,author_id,title,content,category,publication_type,status,image_paths,created_at").eq("status","published").order("created_at",{ascending:false}).limit(100);
   if(error){$("feedList").innerHTML=`<div class="empty">${esc(error.message)}</div>`;return;}
-  if(!data?.length){$("feedList").innerHTML='<div class="empty">لا توجد منشورات منشورة حالياً. كن أول من ينشر.</div>';return;}
+  if(!data?.length){$("feedList").innerHTML=hasSubscriberPostAccess()?'<div class="empty">لا توجد منشورات منشورة حالياً. كن أول من ينشر.</div>':subscriberPostLockMarkup();return;}
   const ids=data.map(x=>x.id);
   const authorIds=[...new Set(data.map(x=>x.author_id))];
   const authorResult=await sb.from("public_profiles").select("id,full_name,account_type,avatar_path").in("id",authorIds);
