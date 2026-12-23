@@ -1125,6 +1125,18 @@ async function loadFriendCenter(){
   incoming.innerHTML=sent.innerHTML=friends.innerHTML=msg;
  }
 }
+function openMyProfile(){
+ if(!currentUser){
+  openAuth("login");
+  showGlobal("سجّل الدخول أولاً لفتح صفحتك الشخصية.","warn");
+  return;
+ }
+ if(!ready()){
+  showGlobal("الخدمة غير جاهزة حالياً. حدّث الصفحة ثم حاول مجدداً.","error");
+  return;
+ }
+ return openUserProfile(currentUser.id);
+}
 async function openUserProfile(uid){
  go("profile");loadFriendCenter();var el=$("profilePageContent");el.innerHTML='<div class="empty">جارٍ تحميل الصفحة الشخصية...</div>';
  var own=!!currentUser&&currentUser.id===uid,p=profile;el.dataset.openedUser=uid;
